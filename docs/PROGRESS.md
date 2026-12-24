@@ -2,6 +2,16 @@
 
 Each session adds its notes at the top. Say what works, what does not, and the next step.
 
+## 24 December 2026: the product itself
+
+- Works: the database runs on a real PostgreSQL 18 and in the test process. Built with all their actions: core, tenants, access, objects, records, approvals, catalog, messages, sales, quotes. Keys, webhooks and calls from outside are built from the module connect.
+- Works: the public API with sign-in, the worker, the file store, and the live line for the screens. `npm start` starts everything with a made-up company on http://localhost:4180.
+- Works: the web app with the screens list (table and board), record, approvals, audit log and admin, and a form for every action. `npm run check` runs 411 tests, `npm run check:screens` runs 31 in a real browser.
+- NOT DONE: automation, service, marketing, reports, the rest of connect, govern, agents, conversation, growth, care. The screens conversation, growth, reports and agent activity come with them.
+- NOT DONE: MCP server, SCIM, incoming addresses, public pages, containers and infrastructure, German words.
+- NOT DONE: no outside account exists, so mail, calendar, phone, signature and model services run only against stand-ins. The mandate isn't signed.
+- Next: automation, service and marketing.
+
 ## Before the first session
 
 - Works: the complete database (214 tables, one customer can't see another), the action layer, the door for reading, the safety rules and the freedom levels.

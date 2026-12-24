@@ -1,7 +1,7 @@
 // Deals, pipelines and playbooks. SPEC.md 6.5.
 import { z } from 'zod';
 import { broken, parse, wrong } from '../core/action.ts';
-import { action, question } from '../core/define.ts';
+import { action, question, When } from '../core/define.ts';
 import { titles } from '../core/kinds.ts';
 import { sound } from '../core/where.ts';
 import { clause } from '../access/rules.ts';
@@ -60,8 +60,9 @@ export const listStalled = question('deal.list_stalled', {
   },
 });
 
-const Stage = z.strictObject({ stageId: z.uuid().optional(), name: z.string().trim().min(1).max(100), kind: z.enum(['open', 'won', 'lost']).default('open'), needsFields: z.array(z.string().max(100)).max(30).default([]), forecast: z.enum(FORECASTS).default('pipeline'), chance: z.number().min(0).max(1).nullish() });
+const Stage = z.strictObject({ stageId: z.uuid().optional(), name: z.string().trim().min(1).max(100), kind: z.enum(['open', 'won', 'lost']).default('open'), needsFields: z.array(z.string().max(100)).max(30).meta({ is: 'fields' }).default([]), forecast: z.enum(FORECASTS).default('pipeline'), chance: z.number().min(0).max(1).nullish() });
 export const updatePipeline = action('pipeline.update', {
+  shapes: { stages: z.array(Stage).min(3).max(30) },
   description: 'Sets the stages of a pipeline, in their order. stages is the full new list: a stage with its stageId is kept, one without is new, and one that is missing goes away when it holds no deals. needsFields names the fields that a deal needs before it enters. forecast says how a deal there counts: commit, best case, pipeline or left out. Without pipelineId a new pipeline is added, and it needs a name.',
   touches: () => [],
   async run(w, i) {
@@ -93,6 +94,7 @@ export const updatePipeline = action('pipeline.update', {
 
 const Member = z.strictObject({ userId: z.uuid(), job: z.string().trim().min(1).max(100), access: z.enum(['read', 'write']).default('read') });
 export const setTeam = action('deal.set_team', {
+  shapes: { members: z.array(Member).max(50) },
   description: 'Sets who works on a deal besides its owner. members is the full new list, such as [{"userId": "…", "job": "engineer", "access": "read"}]. Everybody on it sees the deal within seconds, and loses it when they are taken off.',
   async run(w, i) {
     const list = parse(z.array(Member).max(50), i.members, 'members'); await active(w.tx, 'members', list.map((m) => m.userId)); await w.take('deal', i.dealId);
@@ -106,6 +108,7 @@ export const setTeam = action('deal.set_team', {
 });
 const Split = z.strictObject({ userId: z.uuid(), share: z.number().gt(0).max(1), kind: z.enum(['revenue', 'extra']).default('revenue') });
 export const setSplits = action('deal.set_splits', {
+  shapes: { splits: z.array(Split).max(50) },
   description: 'Shares the value of a deal between people, such as [{"userId": "…", "share": 0.6}, {"userId": "…", "share": 0.4}]. The revenue shares add up to 1. kind extra is a credit on top and doesn\'t count towards that. An empty list gives the whole deal back to its owner. Managers above both people see the deal once.',
   async run(w, i) {
     const list = parse(z.array(Split).max(50), i.splits, 'splits'), d = await w.take('deal', i.dealId), sum = list.filter((s) => s.kind === 'revenue').reduce((n, s) => n + Math.round(s.share * 100_000), 0);
@@ -123,6 +126,7 @@ export const setSplits = action('deal.set_splits', {
 });
 const Product = z.strictObject({ productId: z.uuid(), quantity: z.coerce.number().positive().max(1e9).default(1), amount: z.coerce.number().min(0).max(1e13).optional(), per: z.enum(['once', 'month', 'year', 'unit']).optional() });
 export const setProducts = action('deal.set_products', {
+  shapes: { products: z.array(Product).max(200) },
   description: 'Sets what a deal is about. products is the full new list, such as [{"productId": "…", "quantity": 40}]. amount is the price for the whole line and for one per: once, month, year or unit. Without it the price comes from the price list. A deal without an amount gets the value of the first year.',
   async run(w, i) {
     const list = parse(z.array(Product).max(200), i.products, 'products'), d = await w.take('deal', i.dealId);
@@ -144,8 +148,9 @@ export const setProducts = action('deal.set_products', {
   differences: false,
 });
 
-const Step = z.strictObject({ title: z.string().trim().min(1).max(200), doneWhen: z.any().default({}), help: z.string().max(2000).optional() });
+const Step = z.strictObject({ title: z.string().trim().min(1).max(200), doneWhen: When.default({}), help: z.string().max(2000).optional() });
 export const savePlaybook = action('playbook.save', {
+  shapes: { steps: z.array(Step).min(1).max(50) },
   description: 'Writes the steps for a type of deal. when says which deals follow it, such as {"field": "amount", "is": ">", "value": 50000}. Each step has a title, and doneWhen is the sign on the deal that it is done. A step without a sign waits until somebody moves on with playbook.set_step.',
   async run(w, i) {
     const steps = parse(z.array(Step).min(1).max(50), i.steps, 'steps'); await sound(w.tx, 'deal', i.when);

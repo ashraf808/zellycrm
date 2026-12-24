@@ -24,7 +24,7 @@ describe('policies', () => {
   it('starts again only the approvals that an edit affects', async () => {
     const { c, deal, record } = await sales(); await c.act('approval_policy.save', three(c));
     const run = await c.act('approval.request', { record, note: 'Please' }, 'rina'); expect(await steps(c)).toEqual(['1.1/1 Vera waiting', '2.1/1 Fin later', '2.2/1 Law later']);
-    const [card] = await waiting(c, 'vera'); expect(card).toMatchObject({ approvalId: run.record.id, kind: 'request', title: 'Deal Big deal', askedBy: { name: 'Rina' }, why: 'Please 0 of 3 have agreed.' }); expect(card.changes.map((x: any) => x.label).sort()).toEqual(['Amount', 'Expected close']);
+    const [card] = await waiting(c, 'vera'); expect(card).toMatchObject({ approvalId: run.record.id, kind: 'request', title: 'Deal Big deal', askedBy: { name: 'Rina' }, why: 'Please. 0 of 3 have agreed.' }); expect(card.changes.map((x: any) => x.label).sort()).toEqual(['Amount', 'Expected close']);
     expect(await refused(c.act('approval.decide', { approvalId: card.approvalId, answer: 'yes' }, 'fin'))).toMatchObject({ code: 'not_allowed' }); expect(await refused(c.act('approval.request', { record }, 'rina'))).toMatchObject({ code: 'rule_broken' });
     await c.act('approval.decide', { approvalId: card.approvalId, answer: 'yes', seen: card.seen }, 'vera'); await c.settle();
     expect((await waiting(c, 'fin')).length + (await waiting(c, 'law')).length).toBe(2);

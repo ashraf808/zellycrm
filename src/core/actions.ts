@@ -54,13 +54,13 @@ export const pauseJob = action('job.pause', {
 
 type State = 'waiting' | 'running' | 'paused' | 'done' | 'failed';
 export const getJob = question('job.get', {
-  description: 'Tells how far a long job is: how many records are done, how many had a problem, and the file with the result when there is one.',
+  description: 'Tells how far a long job is: how many records are done, how many had a problem, and the file with the result when there is one. When the whole job can still be taken back, it names the run to undo.',
   touches: () => [],
   async answer(tx, { jobId }, actor, around) {
-    const j = (await tx.query<{ state: State; done: number; total: number | null; problems: number; file_id: string | null; for_user_id: string | null }>('select state, done, total, jsonb_array_length(problems) as problems, file_id, for_user_id from app.job where id = $1', [jobId])).rows[0];
+    const j = (await tx.query<{ state: State; done: number; total: number | null; problems: number; file_id: string | null; for_user_id: string | null; error: string | null; run: string | null; action: string | null }>(`select j.state, j.done, j.total, jsonb_array_length(j.problems) as problems, j.file_id, j.for_user_id, j.error, r.id as run, r.action from app.job j left join app.action_run r on r.id = j.action_run_id and r.status = 'done' and r.undone_at is null where j.id = $1`, [jobId])).rows[0];
     const mine = j && (j.for_user_id === actor.userId || actor.kind === 'system' || !(await around.permissions.mayDo(tx, actor.userId, 'audit.search', [], actor)));
     if (!j || !mine) throw new Refused('there is no such job', 'not_found');
-    return { state: j.state, done: Number(j.done), ...(j.total === null ? {} : { all: Number(j.total) }), problems: j.problems, ...(j.file_id ? { fileId: j.file_id } : {}) };
+    return { state: j.state, done: Number(j.done), ...(j.total === null ? {} : { all: Number(j.total) }), problems: j.problems, ...(j.file_id ? { fileId: j.file_id } : {}), ...(j.state === 'failed' && j.error ? { why: j.error } : {}), ...(j.run && ['done', 'failed'].includes(j.state) && around.actions?.get(j.action!)?.undo ? { undoRunId: j.run } : {}) };
   },
 });
 

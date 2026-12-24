@@ -1,7 +1,7 @@
 // Forecasts, targets, exchange rates and territories. SPEC.md 6.5.
 import { z } from 'zod';
 import { broken, notFound, parse, Refused, wrong } from '../core/action.ts';
-import { action, pageAfter, pageFrom, pageSize, question } from '../core/define.ts';
+import { action, pageAfter, pageFrom, pageSize, question, When } from '../core/define.ts';
 import { queue, startJob } from '../core/jobs.ts';
 import { named } from '../core/kinds.ts';
 import { sound } from '../core/where.ts';
@@ -74,6 +74,7 @@ export const setQuota = action('quota.set', {
 });
 const Rate = z.strictObject({ from: z.string().regex(/^[A-Z]{3}$/), to: z.string().regex(/^[A-Z]{3}$/), rate: z.coerce.number().positive().max(1e9) });
 export const loadRates = action('fx_rate.load', {
+  shapes: { rates: z.array(Rate).min(1).max(500) },
   description: 'Loads the exchange rates of one day, such as [{"from": "EUR", "to": "USD", "rate": 1.08}]. The product works out what it needs for the main currency. Open deals count at the newest rate, and closed deals keep the rate of their day. Only our own connection to the bank calls this.',
   touches: () => [],
   async run(w, i) {
@@ -94,8 +95,9 @@ export const loadRates = action('fx_rate.load', {
   differences: false,
 });
 
-const Area = z.strictObject({ name: z.string().trim().min(1).max(100), parent: z.string().trim().max(100).optional(), when: z.any(), people: z.array(z.union([z.uuid(), z.strictObject({ userId: z.uuid(), job: z.string().trim().min(1).max(50).default('owner') })])).min(1).max(100) });
+const Area = z.strictObject({ name: z.string().trim().min(1).max(100), parent: z.string().trim().max(100).optional(), when: When, people: z.array(z.union([z.uuid(), z.strictObject({ userId: z.uuid(), job: z.string().trim().min(1).max(50).default('owner') })])).min(1).max(100).meta({ is: 'people' }) });
 export const draftTerritories = action('territory.draft', {
+  shapes: { territories: z.array(Area).min(1).max(500) },
   description: 'Drafts a new set of territories and changes nothing yet. Each one has a name, a condition on companies such as {"field": "country", "is": "in", "value": ["DE", "AT"]}, and its people. parent names a larger territory. Look at territory.preview next: it lists every company that would move.',
   async run(w, i) {
     const list = parse(z.array(Area).min(1).max(500), i.territories, 'territories'), ids = new Map<string, string>();

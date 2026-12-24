@@ -21,6 +21,7 @@ export const saveProduct = action('product.save', {
 
 const Items = z.array(z.strictObject({ productId: z.uuid(), quantity: z.coerce.number().positive().max(1e9).default(1), isOptional: z.boolean().default(false) })).max(100);
 export const saveBundle = action('bundle.save', {
+  shapes: { items: Items },
   description: 'Sets what a bundle contains. The list replaces the old one. A bundle without a price of its own costs what its fixed parts cost together. A bundle can\'t contain another bundle.',
   touches: () => [],
   async run(w, i) {
@@ -60,6 +61,7 @@ const isCurrency = (c: string): boolean => Intl.supportedValuesOf('currency').in
 
 const Tiers = z.array(z.strictObject({ from: z.coerce.number().positive().max(1e12), amount: z.coerce.number().min(0).max(1e12) })).max(50);
 export const setPrice = action('price.set', {
+  shapes: { tiers: Tiers },
   description: 'Sets what a product costs in one price list: an amount once, per month, per year or per unit, and if you like the cost and steps by quantity. With tierMode volume, all pieces get the price of the step that was reached. With graduated, each step has its own price.',
   touches: () => [],
   async run(w, i) {

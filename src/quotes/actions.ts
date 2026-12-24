@@ -15,7 +15,7 @@ import { changeRecord, createRecord } from '../objects/save.ts';
 import { isClosed } from '../sales/deals.ts';
 import { mustBeReady, problemsOf, yesFor } from './check.ts';
 import { nextNumber } from './numbers.ts';
-import { asGiven, hashOfVersion, headOf, linesFrom, linesOf, offerOf, plain, savedOffer, versionOf, writeVersion, type LineIn, type Terms } from './offer.ts';
+import { asGiven, hashOfVersion, headOf, LineIn, linesFrom, linesOf, offerOf, plain, savedOffer, versionOf, writeVersion, type Terms } from './offer.ts';
 import { canSign, mustBeOpen, stopAll } from './signatures.ts';
 
 const VALID_DAYS = 30;
@@ -45,6 +45,7 @@ async function fromDeal(tx: Tx, dealId: string, priceBookId: string): Promise<Li
   return out;
 }
 export const createQuote = action('quote.create', {
+  shapes: { lines: z.array(LineIn).max(500) },
   description: 'Starts a quote for a deal, as a draft that nobody outside sees. lines are maps such as {"productId": "…", "quantity": 100, "discount": 0.1}; per, fromDay, toDay and words are optional. Without lines it takes the products of the deal. Products that are paid by month or year need months and startsOn. The prices come from the price list and never from you. With contractId the offer changes that running contract: its lines end with the contract, and a line with "less": true takes seats away.',
   async run(w, i) {
     const d = await w.take('deal', i.dealId);
@@ -63,6 +64,7 @@ export const createQuote = action('quote.create', {
 const Change = z.strictObject({ months: z.int().min(1).max(120).nullable().optional(), startsOn: z.iso.date().nullable().optional(), priceBookId: z.uuid().optional(), termsFileId: z.uuid().nullable().optional() });
 const TERMS: Readonly<Record<string, keyof z.output<typeof Change>>> = { months: 'months', startsOn: 'startsOn', starts_on: 'startsOn', priceBookId: 'priceBookId', price_book_id: 'priceBookId', termsFileId: 'termsFileId', terms_file_id: 'termsFileId' };
 export const updateQuote = action('quote.update', {
+  shapes: { lines: z.array(LineIn).max(500), change: Change },
   description: 'Changes the lines or the terms of a quote. lines is the full new list. change takes months, startsOn, validUntil, priceBookId, termsFileId and your own fields. A quote that was sent never changes: this makes the next version as a new draft, and the old one can\'t be signed any more. Only the approvals that the change affects are asked again. Without lines and change, the draft takes the prices of today.',
   async run(w, i) {
     const q = await w.take('quote', i.quoteId, { version: i.version }), old = await versionOf(w.tx, i.quoteId, q.version_no), given = (i.change ?? {}) as Record<string, unknown>, defs = await fieldsOf(w.tx, 'quote');

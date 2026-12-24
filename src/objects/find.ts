@@ -82,7 +82,7 @@ export async function find(tx: Tx, userId: string, q: Find, action = 'record.fin
       if (s.v.labels) cond += ` and not exists (select 1 from app.value_label l join app.label n on n.name = l.label where l.record_type = ${s.p(s.type)} and l.record_id = r.id and l.field = ${s.p(by)} and not n.roles && ${s.p(s.v.roles)}::uuid[])`;
     } else cond += ` and position(lower(${s.p(words)}) in lower(r."${by}"::text)) > 0`;
   }
-  const at = q.sort?.field ?? (by in t.columns ? by : t.key[0]!), col = rank ? { sql: rank, is: 'number' as Sort } : s.open(at, 'sort'), down = !rank && (q.sort?.down ?? false), dir = down ? 'desc' : 'asc';
+  const at = q.sort?.field ?? (by in t.columns ? by : t.key[0] ?? Object.keys(t.columns).find((c) => c !== 'tenant_id')!), col = rank ? { sql: rank, is: 'number' as Sort } : s.open(at, 'sort'), down = !rank && (q.sort?.down ?? false), dir = down ? 'desc' : 'asc';
   if (col.is === 'list') throw wrong('sort', 'a list of values has no order');
   const kept = !rank && !s.v.labels && (FULL.has(at) || Boolean(KINDS[s.type]?.fields.some((f) => f.name === at && f.needed)) || (isCustom(s.type) && at === 'name'));
   // Rows with the same number of a row are told apart by their key, so no page skips one or shows it twice.

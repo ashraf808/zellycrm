@@ -8,7 +8,7 @@ import { countryRule, mayContact, peopleAt, personBy, purposeOf, type Person } f
 import { bare, placesFor, putExactly, putOn } from './mail.ts';
 import { boxOf, colleagues, mailboxOf, plan, startDelivery } from './outbound.ts';
 import type { Box, OpenHours, Span } from './ports.ts';
-import { freeTimes, guestSide, holdTime, meetingsOf, soundHours, spanOf, WORKDAYS, type Side } from './times.ts';
+import { freeTimes, guestSide, holdTime, Hours, meetingsOf, soundHours, spanOf, WORKDAYS, type Side } from './times.ts';
 
 interface Asked { host: Side; guests: Side[]; boxes: Box[]; now: string }
 export const findTimes = question('meeting.find_times', {
@@ -101,6 +101,7 @@ export const cancelMeeting = action('meeting.cancel', {
   differences: (_i, s) => (s.done_at ? [] : ['status']),
 });
 export const savePage = action('meeting_page.save', {
+  shapes: { openHours: Hours },
   description: 'Sets up the page where others book a time with the person who saves it. openHours looks like {"mon": [["09:00", "12:00"]]}, in the time zone of the person. slug is the end of its address. Two bookings for one time are impossible.',
   async run(w, i) {
     if (!w.by) throw broken('a page belongs to a person');

@@ -1,6 +1,6 @@
 // People, teams, roles, sharing and sign-in.
 import { randomBytes } from 'node:crypto';
-import { broken, notFound, Refused, wrong, type Ref } from '../core/action.ts';
+import { broken, NOBODY, notFound, Refused, wrong, type Ref } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
 import { startJob } from '../core/jobs.ts';
 import { KINDS, columnsOf, named, readBack } from '../core/kinds.ts';
@@ -71,6 +71,9 @@ export const deactivateUser = action('user.deactivate', {
   touches: () => [],
   async run(w, i) {
     const u = await w.take('app_user', i.userId);
+    // A manager may do this for the people below them. For anybody else it takes somebody who may change people at all.
+    const me = w.by ?? NOBODY, rights = await rightsOf(w.tx, me), v = await viewerFor(w.tx, me, 'user.deactivate');
+    if (me !== NOBODY && !rights?.roles.some((r) => allows(r.actions, 'user.update')) && !v.owners.includes(i.userId)) throw new Refused('only an admin or a manager of this person may do that', 'not_allowed', { rule: 'role' });
     if (u.status !== 'active') throw broken('this person is already switched off');
     if (i.userId === w.by) throw wrong('userId', 'nobody can switch themselves off');
     if (i.userId === i.newOwnerId) throw wrong('newOwnerId', 'somebody else has to take over');

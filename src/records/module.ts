@@ -12,6 +12,7 @@ import { completeTask, convertLead, createAccount, createContact, createLead, cr
 import { FIRST_RULES, lookForTwins, ruleFor, winners } from './duplicates.ts';
 import { endExports, endImports, runExport } from './exports.ts';
 import { runImport, undoImport } from './imports.ts';
+import { panels } from './panels.ts';
 
 const setUp = async (w: Work, _start: Start): Promise<void> => { for (const r of FIRST_RULES) await w.add('duplicate_rule', { record_type: r.type, compare: r.compare as never, sure_from: r.sureFrom, maybe_from: r.maybeFrom, which_wins: r.whichWins }, { quiet: true }); };
 const wholeKind = (tx: Tx, type: string, run: string): Promise<unknown> => queue(tx, 'duplicates.check', { type }, { run: run.length === 36 ? run : null });
@@ -38,7 +39,7 @@ async function compare(tx: Tx, e: Event): Promise<void> {
 export const records: Module = {
   id: 'records', setUp,
   actions: [createAccount, updateAccount, createContact, updateContact, createLead, updateLead, convertLead, logActivity, updateActivity, createTask, completeTask, dismissDuplicate, saveDuplicateRule, startImport, startExport],
-  questions: [findDuplicates, previewImport],
+  questions: [findDuplicates, previewImport], panels,
   guards: [{ name: 'records: which value wins a merge', module: 'records', on: ['record.merge'], async check(w, [keep, other]) {
     if (!keep || !other) return;
     const rule = await ruleFor(w.tx, keep.type);

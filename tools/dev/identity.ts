@@ -36,7 +36,7 @@ export async function identityServer(o: { port?: number; host?: string; people: 
     const who = at[2] === undefined ? undefined : people.find((p) => p.email === decodeURIComponent(at[2]!));
     if (who) { await oidc.interactionFinished(req, res, { login: { accountId: who.email, acr: who.passkey === false ? '0' : 'passkey', amr: who.passkey === false ? ['pwd'] : ['passkey'], remember: false } }, { mergeWithLastSubmission: false }); return; }
     const { params, prompt } = await oidc.interactionDetails(req, res), first = typeof params.login_hint === 'string' ? params.login_hint : '';
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': pagePolicy() });
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': pagePolicy(`'self' ${o.redirects.map((e) => new URL(e).origin).join(' ')}`) });
     if (prompt.name === 'consent') { res.end(page('Let this program work for you?', `<p>${escape(String(params.client_id))} asks to act as you in the CRM.</p><form method="post" action="/who/${escape(at[1]!)}?as=yes"><button>Allow it</button></form>`)); return; }
     res.end(page('Who are you today?', `<p>These people are made up. This page exists only on a computer where the product is tried out.</p>${[...people].sort((a, b) => Number(b.email === first) - Number(a.email === first)).map((p) => `<form method="post" action="/who/${escape(at[1]!)}?as=${encodeURIComponent(p.email)}"><button>${escape(p.name)}${p.note ? ` · ${escape(p.note)}` : ''}</button></form>`).join('')}`));
   })().catch((e: unknown) => { res.writeHead(400, { 'content-type': 'text/plain' }); res.end(e instanceof Error ? e.message : 'no'); }); });

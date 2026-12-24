@@ -7,6 +7,7 @@ import type { Config } from './config.ts';
 import type { Ports } from './core/action.ts';
 import { Runtime } from './core/runtime.ts';
 import type { Database } from './database.ts';
+import { described } from './describe.ts';
 import { signIn } from './identity.ts';
 import { inMemory, inValkey } from './limits.ts';
 import { live } from './live.ts';
@@ -24,7 +25,7 @@ export async function start(o: { config: Config; roles: readonly Role[]; databas
   if (o.roles.includes('api')) {
     const line = live(rt, (e) => log('error', 'live line', trouble(e))), buckets = config.valkey ? inValkey(config.valkey, (why) => log('warn', 'the shared counters are away', { why })) : inMemory();
     const { app, door } = await createApi({
-      rt, config, plain: database.plain, identity: signIn(config.identity, config.address), buckets, live: line, log, web: o.web ? webFiles(o.web, config.filesAddress) : undefined, description: fs.readFileSync(new URL('../docs/api/openapi.json', import.meta.url), 'utf8').replace('https://{region}.api.example.com', config.address.origin), trustProxy: config.proxies,
+      rt, config, plain: database.plain, identity: signIn(config.identity, config.address), buckets, live: line, log, web: o.web ? webFiles(o.web, config.filesAddress) : undefined, description: described(fs.readFileSync(new URL('../docs/api/openapi.json', import.meta.url), 'utf8'), modules).replace('https://{region}.api.example.com', config.address.origin), trustProxy: config.proxies,
       async ready() { const database_ = await database.plain('select 1').then(() => true, () => false); return { database: database_ }; },
     });
     await app.listen(config.port, config.host); heard.push(line.heard); ends.push(async () => { await door.close(); await app.close(); await buckets.close(); });

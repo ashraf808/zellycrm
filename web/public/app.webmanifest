@@ -1,0 +1,1 @@
+{ "name": "CRM", "short_name": "CRM", "start_url": "/", "display": "standalone", "background_color": "#f4f7f5", "theme_color": "#0b6a4c", "icons": [{ "src": "/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

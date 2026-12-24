@@ -1,6 +1,7 @@
 // What an admin builds without a software release: kinds of record, fields, forms, rules, kinds of link and labels. No change to the database is needed for any of it.
+import { z } from 'zod';
 import { broken, notFound, wrong } from '../core/action.ts';
-import { action } from '../core/define.ts';
+import { action, When } from '../core/define.ts';
 import type { MaybeFilter } from '../core/filter.ts';
 import { KINDS, type FieldKind } from '../core/kinds.ts';
 import { isCustom, nameOf, tableOf } from '../core/names.ts';
@@ -13,6 +14,13 @@ import { nothingUses, useFields } from './uses.ts';
 
 const FIELD_KINDS: readonly FieldKind[] = ['text', 'long text', 'number', 'money', 'date', 'time', 'yes or no', 'choice', 'choices', 'link', 'email', 'phone', 'web address', 'formula', 'roll-up'];
 const PLAIN = /^[a-z][a-z0-9_]{1,40}$/, MOST_FIELDS = 500, MOST_KINDS = 200;
+/** What the rows of an input look like. The checks themselves stand in addField() and soundSections(), because they need the other fields. */
+const Settings = z.object({
+  choices: z.array(z.string()).optional(), to: z.string().meta({ is: 'kind' }).optional(), formula: z.string().optional(), gives: z.enum(['number', 'text', 'date', 'yes or no']).optional(), of: z.string().meta({ is: 'kind' }).optional(), via: z.string().optional(),
+  how: z.enum(['sum', 'count', 'min', 'max', 'average']).optional(), field: z.string().optional(), when: When.optional(), min: z.number().optional(), max: z.number().optional(), unique: z.boolean().optional(),
+});
+const FieldIn = z.object({ name: z.string(), label: z.string(), kind: z.enum(FIELD_KINDS as [FieldKind, ...FieldKind[]]), settings: Settings.optional(), isNeeded: z.boolean().optional(), canFilter: z.boolean().optional(), holdsPersonalData: z.boolean() });
+const Sections = z.array(z.object({ title: z.string(), fields: z.array(z.string()).meta({ is: 'fields' }), showWhen: When.optional() })).min(1);
 /** Names that already mean something on every record. */
 const TAKEN = new Set(['id', 'version', 'created', 'deleted', 'custom', 'record', 'object_type', 'tenant_id', 'owner', 'last_activity_at', 'created_at', 'changed_at', 'deleted_at', 'created_by', 'changed_by']);
 /** Words that people use for a standard kind, so a new kind can't take them. */
@@ -55,6 +63,7 @@ async function soundRollUp(w: Work, type: string, s: Record<string, any>): Promi
 const needs = (f: { kind: string; settings: Record<string, any> }): { type: string; fields: string[] } | undefined => (f.kind === 'roll-up' ? { type: String(f.settings.of), fields: [String(f.settings.via), ...(f.settings.field ? [String(f.settings.field)] : [])] } : undefined);
 
 export const createObject = action('object.create', {
+  shapes: { fields: z.array(FieldIn).max(50) },
   description: 'Adds a kind of record of the customer\'s own, such as project or vehicle, with its fields, a form and a list. Every record of it has a name and an owner by itself. No software release is needed.',
   touches: () => [],
   async run(w, i) {
@@ -113,6 +122,7 @@ export const deleteObject = action('object.delete', {
 });
 
 export const createField = action('field.create', {
+  shapes: { settings: Settings },
   description: `Adds a field to a kind of record. The kind is one of ${FIELD_KINDS.join(', ')}. Settings: choices for a choice, to for a link, formula and gives for a formula, of, via, how, field and when for a roll-up, min and max for a number, unique for a value that may exist only once. Say whether it holds personal data, because that decides what happens when somebody asks to be deleted.`,
   touches: () => [],
   async run(w, i) {
@@ -127,6 +137,7 @@ export const createField = action('field.create', {
   differences: false,
 });
 export const updateField = action('field.update', {
+  shapes: { settings: Settings },
   description: 'Changes the label or the rules of a field: whether it is needed, can be searched, keeps its history, and its settings, such as the choices. The kind of a field never changes, because its values would no longer fit.',
   touches: () => [],
   async run(w, i) {
@@ -188,6 +199,7 @@ async function soundSections(w: Work, type: string, sections: readonly Record<st
 }
 async function rolesExist(w: Work, ids: readonly string[]): Promise<void> { const n = (await w.row<{ n: number }>('select count(*)::int as n from app.role where id = any ($1::uuid[])', [ids]))!.n; if (n !== new Set(ids).size) throw notFound('role'); }
 export const createLayout = action('layout.create', {
+  shapes: { sections: Sections },
   description: 'Adds a form that only some roles see for one kind of record. Each section has a title, its fields and, if you like, a condition for when it shows. Everybody else keeps the standard form.',
   touches: () => [],
   async run(w, i) {
@@ -198,6 +210,7 @@ export const createLayout = action('layout.create', {
   differences: false,
 });
 export const updateLayout = action('layout.update', {
+  shapes: { sections: Sections },
   description: 'Changes a form: its sections, the order of the fields in them, and when a section shows. A field that is needed has to stay on the form.',
   touches: () => [],
   async run(w, i) {

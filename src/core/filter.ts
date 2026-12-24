@@ -29,7 +29,7 @@ export function fits(f: MaybeFilter | null | undefined, record: Record<string, u
   if (!f || isEmpty(f)) return true;
   if ('all' in f) return (f as { all: Filter[] }).all.every((x) => fits(x, record, today));
   if ('any' in f) return (f as { any: Filter[] }).any.some((x) => fits(x, record, today));
-  const c = f as Condition, have = plain(record[c.field]), want = plain(c.value);
+  const c = f as Condition, have = plain(record[c.field]), dated = typeof have === 'string' && /^\d{4}-\d{2}-\d{2}/.test(have), want = dated && c.is !== 'within' ? dayOf(plain(c.value), today) : plain(c.value);
   const nothing = have === null || have === undefined || have === '' || (Array.isArray(have) && have.length === 0);
   if (c.is === 'empty') return nothing;
   if (c.is === 'filled') return !nothing;
@@ -66,6 +66,13 @@ export function compare(a: unknown, b: unknown): number {
   if (isTime(a) && isTime(b)) return new Date(String(a)).getTime() - new Date(String(b)).getTime();
   const x = String(a ?? '').toLowerCase(), y = String(b ?? '').toLowerCase();
   return x < y ? -1 : x > y ? 1 : 0;
+}
+/** Words for a day count from today, so that a saved view stays right: "today", "yesterday", "tomorrow", "14 days ago", "in 30 days". Anything else stays as it is. */
+export function dayOf(value: unknown, today: Date = new Date()): unknown {
+  if (typeof value !== 'string') return value;
+  const m = /^(?:(today)|(yesterday)|(tomorrow)|(\d{1,4}) days? ago|in (\d{1,4}) days?)$/i.exec(value.trim()); if (!m) return value;
+  const n = m[1] ? 0 : m[2] ? -1 : m[3] ? 1 : m[4] ? -Number(m[4]) : Number(m[5]);
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + n)).toISOString().slice(0, 10);
 }
 /** "within" takes { from, to }, or words such as "last 30 days", "next 14 days", "this month", "last quarter", "today". The end is the first moment after it. */
 export function span(value: unknown, today: Date = new Date()): [Date, Date] {

@@ -25,6 +25,13 @@ describe('customers', () => {
     await duties(w.rt, near.id, new Set(['check the sanctions lists']));
     expect(await status()).toBe('active');
   });
+  it('lets a manager switch off only the people below them', async () => {
+    const c = await customer(w, { vera: 'Sales manager', rina: { role: 'Sales', manager: 'vera' }, noor: 'Service manager', eli: 'Admin' }), off = (who: string, by: string) => c.act('user.deactivate', { userId: c.people[who], newOwnerId: c.people.vera }, by);
+    for (const who of ['noor', 'eli']) expect(await refused(off(who, 'vera'))).toMatchObject({ code: 'not_allowed' });
+    await off('rina', 'vera');
+    expect((await c.sql(`select status from app.app_user where id = '${c.people.rina}'`))[0]).toEqual({ status: 'deactivated' });
+    await off('eli', 'admin');
+  });
   it('refuses more people than seats, and fewer seats than people', async () => {
     const c = await customer(w, { rina: 'Sales' }, { seats: 2 });
     const role = (await c.sql<{ id: string }>(`select id from app.role where name = 'Sales'`))[0]!.id;

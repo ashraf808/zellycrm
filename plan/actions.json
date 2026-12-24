@@ -2190,11 +2190,13 @@
 "jobId": "id"
 },
 "gives": {
-"state": "waiting|running|paused|done|failed",
-"done": "int",
-"all?": "int",
-"problems": "int",
-"fileId?": "id"
+  "state": "waiting|running|paused|done|failed",
+  "done": "int",
+  "all?": "int",
+  "problems": "int",
+  "fileId?": "id",
+  "why?": "text",
+    "undoRunId?": "id"
 }
 },
 {

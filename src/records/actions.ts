@@ -1,4 +1,5 @@
 // Companies, people, leads and what happened with them: the everyday work of everybody in sales and service.
+import { z } from 'zod';
 import { broken, NOBODY, notFound, Refused, wrong, type Touched } from '../core/action.ts';
 import { action, question, type In } from '../core/define.ts';
 import type { ChangeName } from '../core/plan.ts';
@@ -15,6 +16,7 @@ import { ruleFor, soundRule, twinsOf } from './duplicates.ts';
 import { startUndo, matchFor, planFor, readFile, tryRows, type Read } from './imports.ts';
 import { cantExport } from './exports.ts';
 
+const Compare = z.object({ field: z.string().meta({ is: 'field' }), how: z.enum(['same', 'similar']), points: z.number().gt(0).max(1) });
 const own = <N extends ChangeName>(i: In<N>) => { const { custom, ...rest } = i as Record<string, unknown> & { custom?: Record<string, unknown> }; return { ...custom, ...rest }; };
 const pick = (o: Record<string, unknown>, ...names: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !names.includes(k)));
 
@@ -197,6 +199,7 @@ export const dismissDuplicate = action('duplicate.dismiss', {
   differences: (_i, s) => (s.status === 'different' ? [] : ['status']),
 });
 export const saveDuplicateRule = action('duplicate_rule.save', {
+  shapes: { compare: z.array(Compare).min(1).max(20) },
   description: 'Sets when two records of a kind count as the same. compare lists fields with how (same or similar) and points between 0 and 1. From sureFrom on a pair is sure, and from maybeFrom on a person should look. whichWins says for each field which value a merge keeps: kept, other, newest or longest. "*" stands for all other fields. Then every record is compared again.',
   touches: () => [],
   async run(w, i) {

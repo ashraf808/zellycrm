@@ -10,13 +10,13 @@ import type { Work } from '../core/work.ts';
 import { rebuildAccess } from '../access/groups.ts';
 import { afterEdit, allAgreed, open, seen, type Step } from './again.ts';
 
-const Who = z.union([z.literal('manager'), z.strictObject({ manager: z.int().min(1).max(5) }), z.strictObject({ type: z.enum(['app_user', 'role']), id: z.uuid(), name: z.string().optional() })]);
+const Who = z.union([z.literal('manager'), z.strictObject({ manager: z.int().min(1).max(5) }), z.strictObject({ type: z.enum(['app_user', 'role']), id: z.uuid(), name: z.string().optional() })]).meta({ is: 'who' });
 export const PolicyStep = z.strictObject({
   /** Steps with the same number run side by side. */
   n: z.int().min(1).max(20).optional(), who: Who,
   /** The fields that this person agrees to. When one of them changes, the yes counts no more. */
-  looksAt: z.array(z.string().min(1).max(100)).max(30).optional(),
-  when: z.union([z.strictObject({}), Filter]).optional(), remindAfterHours: z.int().min(1).max(720).optional(), escalateAfterHours: z.int().min(1).max(2160).optional(),
+  looksAt: z.array(z.string().min(1).max(100)).max(30).meta({ is: 'fields' }).optional(),
+  when: z.union([z.strictObject({}), Filter]).meta({ is: 'filter' }).optional(), remindAfterHours: z.int().min(1).max(720).optional(), escalateAfterHours: z.int().min(1).max(2160).optional(),
 });
 export type PolicyStep = z.output<typeof PolicyStep>;
 const namesIn = (f: MaybeFilter | undefined): string[] => (!f || isEmpty(f) ? [] : 'all' in f ? (f as { all: Filter[] }).all.flatMap(namesIn) : 'any' in f ? (f as { any: Filter[] }).any.flatMap(namesIn) : [(f as { field: string }).field]);

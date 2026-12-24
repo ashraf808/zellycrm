@@ -38,6 +38,7 @@ export const acceptAssignment = action('assignment.accept', {
   differences: (_i, s) => (s.answered_at ? [] : ['answer']),
 });
 export const publishModel = action('score_model.publish', {
+  shapes: { factors: z.array(Factor).min(1).max(50) },
   description: 'Puts a new way of scoring live. Each factor has a reason in plain words, its points, and either when, a condition on the record, or happened, something on the timeline: {"why": "wrote to us", "points": 30, "happened": {"kind": "email", "days": 14}}. The product tests it on old leads first and keeps the result with the model. All open leads get their new score within an hour.',
   touches: () => [],
   async run(w, i) {

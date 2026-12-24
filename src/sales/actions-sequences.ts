@@ -5,11 +5,12 @@ import { action } from '../core/define.ts';
 import { startJob } from '../core/jobs.ts';
 import { personBy } from '../messages/consent.ts';
 import { mailboxOf } from '../messages/outbound.ts';
-import { soundHours, WORKDAYS } from '../messages/times.ts';
+import { Hours, soundHours, WORKDAYS } from '../messages/times.ts';
 import { end } from './sequences.ts';
 
 const Step = z.strictObject({ kind: z.enum(['email', 'call', 'task', 'message']), waitDays: z.int().min(0).max(365).default(0), templateId: z.uuid().optional(), words: z.string().trim().min(1).max(1000).optional() });
 export const saveSequence = action('sequence.save', {
+  shapes: { steps: z.array(Step).min(1).max(50), sendHours: Hours },
   description: 'Writes a sequence: emails, text messages, calls and tasks with days between them. steps is the full list, such as [{"kind": "email", "waitDays": 0, "templateId": "…"}, {"kind": "call", "waitDays": 3, "words": "Ask about the demo"}]. An email needs a template. A call or a task becomes a task for the sender. sendHours are the hours in which the reader gets it, in their own time zone. mostADay is 50 when it is not given. People who are in it already finish the version that they began with.',
   touches: () => [],
   async run(w, i) {

@@ -1,0 +1,31 @@
+// What the screens know about the standard kinds of record: which action adds or changes one, and what a list shows first.
+import { BadgeEuro, Boxes, BriefcaseBusiness, Building2, FileSignature, FileText, LifeBuoy, ListTodo, Megaphone, Package, UserRound, UserRoundPlus } from 'lucide-react';
+import type { Icon } from '../ui/base.tsx';
+import type { Defs } from './defs.tsx';
+
+export interface BuiltView { id: string; words: 'all' | 'mine' | 'team' | 'open' | 'closing' | 'quiet' | 'won' | 'fresh' | 'dueNow' | 'done' | 'running' | 'drafts'; filter?: any; sort?: { field: string; down?: boolean }; columns?: string[]; board?: boolean }
+export interface KindInfo { icon: Icon; add?: string; change?: string; key: string; columns: string[]; views: BuiltView[]; sort?: { field: string; down?: boolean }; /** Fields in the head of the record, beside its name. */ head?: string[] }
+const mine = { field: 'owner_id', is: '=', value: '@me' }, team = { field: 'owner_id', is: 'in', value: '@my team' }, open = { field: 'stage.kind', is: '=', value: 'open' };
+const usual: BuiltView[] = [{ id: 'all', words: 'all' }, { id: 'mine', words: 'mine', filter: mine }, { id: 'team', words: 'team', filter: team }];
+const KNOWN: Record<string, KindInfo> = {
+  deal: { icon: BriefcaseBusiness, add: 'deal.create', change: 'deal.update', key: 'dealId', columns: ['name', 'account_id', 'stage_id', 'amount', 'close_date', 'next_step', 'last_activity_at', 'owner_id'], sort: { field: 'close_date' }, head: ['stage_id', 'amount', 'close_date', 'owner_id'],
+    views: [{ id: 'open', words: 'open', filter: open }, { id: 'mine', words: 'mine', filter: { all: [open, mine] } }, { id: 'closing', words: 'closing', filter: { all: [open, { field: 'close_date', is: 'within', value: 'next 30 days' }] } }, { id: 'quiet', words: 'quiet', filter: { all: [open, { field: 'last_activity_at', is: '<', value: '14 days ago' }] }, sort: { field: 'last_activity_at' } }, { id: 'won', words: 'won', filter: { field: 'stage.kind', is: '=', value: 'won' }, sort: { field: 'closed_on', down: true } }, { id: 'all', words: 'all' }] },
+  account: { icon: Building2, add: 'account.create', change: 'account.update', key: 'accountId', columns: ['name', 'country', 'domain', 'last_activity_at', 'owner_id'], views: usual, head: ['country', 'domain', 'owner_id'] },
+  contact: { icon: UserRound, add: 'contact.create', change: 'contact.update', key: 'contactId', columns: ['name', 'email', 'phone', 'country', 'last_activity_at', 'owner_id'], views: usual, head: ['email', 'phone', 'owner_id'] },
+  lead: { icon: UserRoundPlus, add: 'lead.create', change: 'lead.update', key: 'leadId', columns: ['name', 'company', 'status', 'source', 'country', 'created_at', 'owner_id'], sort: { field: 'created_at', down: true }, views: [{ id: 'all', words: 'all' }, { id: 'mine', words: 'mine', filter: mine }, { id: 'fresh', words: 'fresh', filter: { field: 'created_at', is: 'within', value: 'last 7 days' } }], head: ['status', 'source', 'owner_id'] },
+  quote: { icon: BadgeEuro, change: 'quote.update', key: 'quoteId', columns: ['number', 'account_id', 'deal_id', 'status', 'net_total', 'discount', 'valid_until'], sort: { field: 'number', down: true }, views: [{ id: 'all', words: 'all' }, { id: 'running', words: 'running', filter: { field: 'status', is: 'in', value: ['in approval', 'approved', 'sent'] } }, { id: 'drafts', words: 'drafts', filter: { field: 'status', is: '=', value: 'draft' } }], head: ['status', 'net_total', 'valid_until'] },
+  contract: { icon: FileSignature, key: 'contractId', columns: ['number', 'account_id', 'status', 'from_day', 'to_day', 'renews'], sort: { field: 'to_day' }, views: [{ id: 'running', words: 'running', filter: { field: 'status', is: '=', value: 'active' } }, { id: 'all', words: 'all' }], head: ['status', 'from_day', 'to_day'] },
+  support_case: { icon: LifeBuoy, add: 'case.create', change: 'case.update', key: 'caseId', columns: ['number', 'subject', 'status', 'priority', 'account_id', 'opened_at', 'owner_id'], sort: { field: 'opened_at', down: true }, views: [{ id: 'open', words: 'open', filter: { field: 'status', is: 'in', value: ['new', 'open', 'waiting'] } }, { id: 'mine', words: 'mine', filter: { all: [mine, { field: 'status', is: 'in', value: ['new', 'open', 'waiting'] }] } }, { id: 'all', words: 'all' }], head: ['status', 'priority', 'owner_id'] },
+  campaign: { icon: Megaphone, add: 'campaign.save', key: 'campaignId', columns: ['name', 'kind', 'status', 'budget', 'from_day', 'to_day'], views: [{ id: 'all', words: 'all' }, { id: 'running', words: 'running', filter: { field: 'status', is: '=', value: 'running' } }], head: ['status', 'budget'] },
+  product: { icon: Package, add: 'product.save', key: 'productId', columns: ['code', 'name', 'kind', 'unit', 'is_active'], sort: { field: 'code' }, views: [{ id: 'all', words: 'all' }], head: ['kind', 'unit'] },
+  activity: { icon: ListTodo, add: 'task.create', key: 'activityId', columns: ['subject', 'due_at', 'owner_id'], sort: { field: 'due_at' }, views: [{ id: 'dueNow', words: 'dueNow', filter: { all: [{ field: 'kind', is: '=', value: 'task' }, { field: 'done_at', is: 'empty' }, mine] } }, { id: 'team', words: 'team', filter: { all: [{ field: 'kind', is: '=', value: 'task' }, { field: 'done_at', is: 'empty' }, team] } }, { id: 'done', words: 'done', filter: { all: [{ field: 'kind', is: '=', value: 'task' }, { field: 'done_at', is: 'filled' }] }, sort: { field: 'done_at', down: true } }], head: ['kind', 'due_at', 'owner_id'] },
+};
+/** The order of the kinds in the menu at the side. */
+export const ORDER = ['deal', 'account', 'contact', 'lead', 'quote', 'contract', 'support_case', 'campaign', 'product'];
+export const iconOf = (type: string): Icon => KNOWN[type]?.icon ?? (type === 'file' ? FileText : Boxes);
+/** A kind of the customer's own gets its list from its form. */
+export function infoFor(d: Defs, type: string): KindInfo {
+  const k = KNOWN[type]; if (k) return k;
+  const fields = d.layout(type)?.sections.flatMap((s) => s.fields) ?? d.fields(type).map((f) => f.name);
+  return { icon: Boxes, add: 'custom_record.create', change: 'custom_record.update', key: 'recordId', columns: [...new Set(['name', ...fields.filter((f) => f !== 'owner_id').slice(0, 5), 'owner_id'])], views: usual, head: ['owner_id'] };
+}

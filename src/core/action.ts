@@ -53,6 +53,8 @@ export interface Action<I, O> {
   /** The kind of work in agent/autonomy.json that sets the agent's level. */
   work: string;
   input: z.ZodType<I>;
+  /** What stands inside the rows and maps of the input. */
+  shapes?: Readonly<Record<string, z.ZodType>>;
   output: z.ZodType<O>;
   /** The records this input touches. The permission service is asked about each one. */
   touches(input: I): Touched[];

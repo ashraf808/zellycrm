@@ -1,0 +1,20 @@
+/* The one set of design tokens. Nothing else in the app names a colour, a size of text or a distance by its value. */
+:root {
+  color-scheme: light;
+  --ground: #fff; --panel: #f4f7f5; --sunk: #e9efeb; --line: #dce4df; --edge: #7b8981; --ink: #14211b; --soft: #54635b;
+  --act: #0b6a4c; --act-over: #084f39; --act-ink: #fff; --act-wash: #e2f0e9;
+  --hot: #b03810; --hot-wash: #fbe9e1; --wait: #775000; --wait-wash: #fbf0d5; --info: #1f5a87; --info-wash: #e4eef6;
+  --shade: 0 1px 2px rgb(20 33 27 / .08), 0 8px 28px rgb(20 33 27 / .16); --veil: rgb(20 33 27 / .36);
+  --sans: Barlow, "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif; --slim: "Barlow Semi Condensed", Barlow, "Segoe UI", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+  --t-1: .8125rem; --t0: .9375rem; --t1: 1.0625rem; --t2: 1.375rem; --t3: 1.75rem;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --r1: 4px; --r2: 6px; --r3: 10px; --row: 36px; --tap: 32px; --quick: 120ms;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #131a16; --panel: #0f1512; --sunk: #202a25; --line: #29342e; --edge: #75867d; --ink: #e8eeea; --soft: #a2b0a8;
+  --act: #58c79d; --act-over: #7bd8b5; --act-ink: #06251a; --act-wash: #17342a;
+  --hot: #ff9470; --hot-wash: #3a2018; --wait: #e8bd5c; --wait-wash: #332a14; --info: #8cc0ea; --info-wash: #182b3a;
+  --shade: 0 1px 2px rgb(0 0 0 / .4), 0 10px 32px rgb(0 0 0 / .55); --veil: rgb(0 0 0 / .6);
+}
+@media (pointer: coarse) { :root { --row: 46px; --tap: 44px; } }

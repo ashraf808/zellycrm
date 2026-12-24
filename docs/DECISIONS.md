@@ -31,3 +31,64 @@ One line for each choice: the date, what was chosen, why, and what would change 
 | 2026-12-24 | The loop puts protected files back itself, also the settings of Claude Code | A changed setting would already work in the next session | |
 | 2026-12-24 | Agents may change the lists of the design, but never make a rule, a threat or a risk weaker | They need the lists to build. Without a floor, an agent could give itself more freedom by changing one word | |
 | 2026-12-24 | Every address of the API is a POST | Names and email addresses never land in a log | |
+| 2026-12-24 | Composition roots stand directly in `src/`, and `web/`, `infra/`, `tools/generate/` and `tools/dev/` stand beside it | A module may import only what `plan/modules.json` allows, and something has to put the modules together | |
+| 2026-12-24 | One list of rules (`src/access/rules.ts`) answers both "may this person see it" and "which rows are in this list" | Two lists would sooner or later disagree, and the difference would be a leak | |
+| 2026-12-24 | A record that is missing and one that is out of reach give the same answer | Otherwise somebody could find out which records exist | |
+| 2026-12-24 | Every record is written through one place (`save.ts`) with one journal | History, undo, events and the audit entry then can't drift apart | |
+| 2026-12-24 | An undo runs through the same path as every change, and needs the same rights as the change itself | An undo without a check of rights would be a way around them | |
+| 2026-12-24 | A worker listens for work and looks again every few seconds. Temporal carries the long jobs in production | The product has to work without Temporal on one machine, and has to survive a dead worker in a large one | The jobs in the table are enough for the load test |
+| 2026-12-24 | The product's own acts run as "system" with the person they act for | The audit log shows who is responsible also when nobody pressed a button | |
+| 2026-12-24 | NestJS decorators are applied as plain function calls, and one controller serves all actions | Node runs our TypeScript without a build, and it can't read decorators. 263 controllers would say the same thing 263 times | Node reads decorators |
+| 2026-12-24 | Tests run on PGlite in the test process, a new customer for each test, and again on a real PostgreSQL 18 | Fast enough to run after each step, and the real server shows what the small one hides | |
+| 2026-12-24 | Every action passes the same eight checks | Right input, try-only, the same call twice, another customer, no right, an old version, undo, event and audit entry. Written once, nobody forgets one | |
+| 2026-12-24 | A new customer gets its defaults in the same transaction as the customer itself | A half set-up customer can't exist | |
+| 2026-12-24 | When somebody leaves, one job hands over everything in parts of 200, and an undo gives all of it back | A person may own 50,000 records | |
+| 2026-12-24 | Lists of sanctions that are missing or old stop new customers, and a near hit waits for a person | A wrong yes here breaks the law | |
+| 2026-12-24 | Merges and imports can be undone for 30 days | Mistakes of this size are found after days, not after minutes | |
+| 2026-12-24 | Files: at most 50 MB, no programs, a link of five minutes only after a clean scan | One customer's file must never harm another one | |
+| 2026-12-24 | Imports run in pieces of 500 rows, and each row's changes are told only up to 1,000 rows | A million events would hold up the work of everybody else | |
+| 2026-12-24 | Points for duplicates add up like independent witnesses | Two weak hints together say more than one, and never more than certain | |
+| 2026-12-24 | CSV and Excel files are read and written by our own code | The formats we need are small, and a library would read files from strangers with far more code | |
+| 2026-12-24 | The price function lives in `catalog`, and `quotes` hands it on | Sales needs prices too, and may not call upwards | |
+| 2026-12-24 | A yes counts for exactly the values that the person saw | Otherwise somebody could change the record between the question and the answer | |
+| 2026-12-24 | Nobody approves their own request, also not as a stand-in | | |
+| 2026-12-24 | A batch starts by the yes itself, after a random sample of up to 300 | A second button after the yes would only be forgotten | |
+| 2026-12-24 | An email is "planned" until the provider has it, and "not sure" when the line broke. The provider's state decides, and after six looks a person | Nothing goes out twice, and nothing is called sent that wasn't | |
+| 2026-12-24 | Hours and consent follow the country of the reader, and the strictest rule counts when the country isn't known | See `db/110_country_rules.sql`. A lawyer has to look at the rules before the first real message | A lawyer has cleared a country |
+| 2026-12-24 | A voice that isn't a person's never calls until a lawyer cleared the country | | |
+| 2026-12-24 | Personal mailboxes keep only mail with people the CRM knows. A shared inbox keeps everything | SPEC.md asks for it, and it is the least surprise for the person | |
+| 2026-12-24 | The key of a mailbox stands in the vault, and the database holds only its name | | |
+| 2026-12-24 | Skills belong to `access`, because lead routing and case routing both need them | | |
+| 2026-12-24 | Closed deals keep their value, rate and owner, also when the owner leaves | A quarter that is over has to stay the same number | |
+| 2026-12-24 | Forecast categories include the ones above them, and deals without an amount are counted as gaps | It is how sales leads read a forecast, and a silent zero would hide a mistake | |
+| 2026-12-24 | Only leads without an owner are routed by themselves, and the clock for the answer counts working hours only | Nobody should lose a lead over a weekend | |
+| 2026-12-24 | At most one message a day to one person, over all sequences | | |
+| 2026-12-24 | A company that somebody moved by hand after the preview of a territory plan stays where it is | A person beats a plan | |
+| 2026-12-24 | The sums of an offer stand on the quote, and the version holds the whole offer | Lists and approvals need the sums fast, and a sent version must never change | |
+| 2026-12-24 | A signature counts only after we asked the service ourselves | A message to our address could come from anybody | |
+| 2026-12-24 | Contracts that follow each other share one line of revenue | Growth, loss and renewal would otherwise count twice | |
+| 2026-12-24 | PDF files use DejaVu fonts: Latin, Greek, Cyrillic, Arabic and Hebrew | The licence allows it, and no text goes to a font service | A customer needs Chinese, Japanese or Korean offers |
+| 2026-12-24 | Numbers of quotes and contracts are never given out twice, also not after an undo | Two papers with one number are a problem in every audit | |
+| 2026-12-24 | Migration files never change after they ran | | |
+| 2026-12-24 | Databases sort names by the ICU rules, and moments keep millionths of a second | "Ä" next to "A" in every language, and paging never skips a row | |
+| 2026-12-24 | Keys and webhook secrets are shown once. The database keeps a fingerprint, or the value locked in the vault | | |
+| 2026-12-24 | The vault locks each value with a key per customer, made from a main key that never stands in the database | Works on one machine. A cloud vault takes its place through the same port | A customer brings a key of their own |
+| 2026-12-24 | One job per webhook address, in order. The first failure holds up the rest | An outside system must never see the second change before the first | |
+| 2026-12-24 | A company's own sign-in counts only after an entry in its DNS, and only for its own domains | Otherwise anybody could claim somebody else's people | |
+| 2026-12-24 | People and programs have separate limits of calls | A program that runs wild must not lock people out | |
+| 2026-12-24 | A caller is remembered for five seconds at most | Access has to end within 60 seconds everywhere | |
+| 2026-12-24 | A program needs the scope `crm.write` to change anything | | |
+| 2026-12-24 | Uploads are raw bytes with the name in a header | Names of files hold names of people, and addresses land in logs | |
+| 2026-12-24 | The stand-in for the identity server starts only from the development command and the tests | The product itself has no way in without a real one | |
+| 2026-12-24 | Files open from an address of their own, and only pictures, PDF and plain text are shown | A file from a stranger must never run inside the product's address | |
+| 2026-12-24 | Exchange rates come from the daily file of the European Central Bank | Free, official and without a key | A customer needs a currency that isn't in it |
+| 2026-12-24 | The web app has its own small store, router and word files instead of libraries, and native dialogs and popovers | Less than 250 KB for the first screen, and fewer strangers in the code | |
+| 2026-12-24 | Words that may name a person never stand in an address | Addresses land in logs, histories and emails | |
+| 2026-12-24 | Each action describes the rows inside its input once. The forms, the API description and the tools for agents take it from there | | |
+| 2026-12-24 | Conditions know day words such as "14 days ago" | A saved view has to be right tomorrow as well | |
+| 2026-12-24 | Panels on a record are added by the modules that own the data | The record screen never has to know all modules | |
+| 2026-12-24 | A manager may switch off only the people below them. For anybody else it takes the right to change people | A test showed that a sales lead could switch off an admin | |
+| 2026-12-24 | An action that isn't built yet never shows a button | | |
+| 2026-12-24 | Browser tests start the product with the same command as everybody | So the command itself is tested | |
+| 2026-12-24 | The menu shows changes first and questions second, and what matches best stands on top | SPEC.md 8 asks that the menu reaches every action | |
+| 2026-12-24 | A finished long job names the run that takes it back | An undo that nobody finds isn't one | |

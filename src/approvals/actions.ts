@@ -1,20 +1,23 @@
 // Everything that waits for a yes: the cards of the agent, and records on their way through a policy.
+import { z } from 'zod';
 import { hiderFor, reachOf, viewerFor } from '../access/reach.ts';
 import { broken, NOBODY, notFound, Refused, versionsOf, wrong, type Change, type Ref } from '../core/action.ts';
 import { action, pageAfter, pageFrom, pageSize, question } from '../core/define.ts';
 import type { MaybeFilter } from '../core/filter.ts';
 import { titles, whoIs } from '../core/kinds.ts';
 import { isCustom, nameOf } from '../core/names.ts';
+import { factsOf } from '../core/where.ts';
 import type { Rows } from '../core/tables.ts';
-import type { Work } from '../core/work.ts';
+import { tidy, type Work } from '../core/work.ts';
 import { fieldsOf } from '../objects/fields.ts';
 import { kindOf, say } from '../objects/find.ts';
-import { answer, begin, close, factsFor, fingerprint, soundSteps, stepsOf } from './flow.ts';
+import { answer, begin, close, factsFor, fingerprint, PolicyStep, soundSteps, stepsOf } from './flow.ts';
 
 const isAdmin = async (w: Work): Promise<boolean> => !(await w.around.permissions.mayDo(w.tx, w.by ?? '', 'agent.set_level', [], w.actor));
 const WITHOUT = new Set(['app_user', 'agent', 'role', 'approval', 'approval_request']);
 
 export const savePolicy = action('approval_policy.save', {
+  shapes: { steps: z.array(PolicyStep).min(1).max(20) },
   description: 'Sets who has to agree to what: a kind of record, a condition such as a discount above 20 percent, and the steps. Each step names a person, a role or the manager, and the fields that this person agrees to. Steps with the same number run side by side, and the others run one after another.',
   touches: () => [],
   async run(w, i) {
@@ -120,11 +123,11 @@ export const listApprovals = question('approval.list', {
         out.push({ approvalId: a.id, kind: a.kind, status: a.status, title: input.batchId ? `${input.calls} × ${input.title}` : `${act?.title ?? a.action}${record ? `: ${record.name}` : ''}`, ...(record ? { record } : {}), changes: (await say(tx, me, a.preview as Change[], 1000)).map((c) => ({ ...c })), askedBy: who.get(a.asked_by)!, why: a.why, ...((a.evidence as unknown[]).length ? { evidence: a.evidence as Record<string, unknown>[] } : {}), canUndo: input.batchId ? true : Boolean(act?.undo), ...(input.batchId ? { batch: { batchId: input.batchId, calls: input.calls, sample: input.sample, problems: input.problems } } : {}), dueAt: new Date(a.expires_at).toISOString() });
         continue;
       }
-      const r = x.request!, record = named({ type: r.record_type, id: r.record_id }), rows = await stepsOf(tx, r.id), mine = rows.filter((s) => (s.decided_by ?? s.approver_id) === me && steps.includes(s.status as 'waiting')), facts = await factsFor(tx, record, mine), defs = await fieldsOf(tx, r.record_type), hide = await hiderFor(tx, me, [record]);
+      const r = x.request!, record = named({ type: r.record_type, id: r.record_id }), rows = await stepsOf(tx, r.id), mine = rows.filter((s) => (s.decided_by ?? s.approver_id) === me && steps.includes(s.status as 'waiting')), facts = await factsFor(tx, record, mine), defs = await fieldsOf(tx, r.record_type), hide = await hiderFor(tx, me, [record]), money = Object.keys(facts).some((f) => defs.get(f)?.kind === 'money') ? (await factsOf(tx, r.record_type, r.record_id, ['currency']))?.currency : undefined;
       const live = rows.filter((s) => s.status !== 'starts again'), again = mine.some((s) => s.round > 1);
       out.push({ approvalId: r.id, kind: 'request', status: mine[0]?.status ?? r.status, title: `${isCustom(r.record_type) ? 'Record' : nameOf(r.record_type)[0]!.toUpperCase() + nameOf(r.record_type).slice(1)} ${record.name}`, record,
-        changes: Object.entries(facts).filter(([f]) => !hide(record, f)).map(([f, value]) => ({ field: f, label: defs.get(f)?.label ?? f.replaceAll('_', ' '), value })), askedBy: who.get(r.asked_by)!,
-        why: [r.note, again ? 'It changed after your last yes, so it needs a new one.' : null, `${live.filter((s) => s.status === 'approved').length} of ${live.length} have agreed.`].filter(Boolean).join(' '), canUndo: false, ...(mine[0]?.escalate_at ? { dueAt: new Date(mine[0].escalate_at).toISOString() } : {}), seen: fingerprint(facts, mine) });
+        changes: Object.entries(facts).filter(([f]) => !hide(record, f)).map(([f, value]) => ({ field: f, label: defs.get(f)?.label ?? f.replaceAll('_', ' '), value: money && value !== null && defs.get(f)?.kind === 'money' ? { amount: tidy('numeric', String(value)), currency: money } : value })), askedBy: who.get(r.asked_by)!,
+        why: [r.note?.trim().replace(/([^.!?])$/, '$1.'), again ? 'It changed after your last yes, so it needs a new one.' : null, `${live.filter((s) => s.status === 'approved').length} of ${live.length} have agreed.`].filter(Boolean).join(' '), canUndo: false, ...(mine[0]?.escalate_at ? { dueAt: new Date(mine[0].escalate_at).toISOString() } : {}), seen: fingerprint(facts, mine) });
     }
     return { waiting: out as never, ...(all.length > most ? { next: pageAfter({ id: page.at(-1)!.id }) } : {}) };
   },

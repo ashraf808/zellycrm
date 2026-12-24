@@ -1,6 +1,6 @@
 // Turns a condition into SQL. fits() in filter.ts answers for one record, and this answers for millions. A test compares both on the same records.
 import { wrong, type Tx } from './action.ts';
-import { isEmpty, plain, span, type Condition, type Filter, type MaybeFilter } from './filter.ts';
+import { dayOf, isEmpty, plain, span, type Condition, type Filter, type MaybeFilter } from './filter.ts';
 import { columnsOf, KINDS, takesFields, type FieldKind } from './kinds.ts';
 import { isCustom, tableOf } from './names.ts';
 import { tables } from './tables.ts';
@@ -57,7 +57,7 @@ export function where(type: string, filter: MaybeFilter | null | undefined, extr
     // Emails and web domains are kept in small letters, so their index can be used.
     const x = col.sql, want = plain(c.value), low = col.is === 'text' && !/^r\."(email|domain)"$/.test(x) ? `lower(${x})` : x, list = () => (Array.isArray(want) ? want.map(plain) : typeof want === 'string' ? want.split(',').map((s) => s.trim()) : [want]);
     const num = (v: unknown) => { if (!/^-?\d+(\.\d+)?$/.test(String(v).trim())) throw wrong(c.field, `"${String(v)}" is not a number`); return `${p(String(v))}::numeric`; };
-    const moment = (v: unknown) => { const d = new Date(String(v)); if (Number.isNaN(d.getTime())) throw wrong(c.field, `"${String(v)}" is not a date`); return `${p(d.toISOString())}::timestamptz`; };
+    const moment = (v: unknown) => { const d = new Date(String(dayOf(v, today))); if (Number.isNaN(d.getTime())) throw wrong(c.field, `"${String(v)}" is not a date`); return `${p(d.toISOString())}::timestamptz`; };
     const at = col.is === 'date' ? `(${x}::timestamp at time zone 'utc')` : x;
     const id = (v: unknown) => { if (!/^[0-9a-f-]{36}$/i.test(String(v))) throw wrong(c.field, 'needs the number of a record'); return `${p(String(v))}::uuid`; };
     const value = (v: unknown): string => (col.is === 'number' ? num(v) : col.is === 'date' || col.is === 'time' ? moment(v) : col.is === 'bool' ? `${p(String(v) === 'true')}::boolean` : col.is === 'id' ? id(v) : `lower(${p(String(v))})`);

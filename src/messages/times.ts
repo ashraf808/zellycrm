@@ -1,4 +1,5 @@
 // Free times and meetings. Working hours come from the calendar of each person, or from the page where others book.
+import { z } from 'zod';
 import { broken, type Tx } from '../core/action.ts';
 import type { Rows } from '../core/tables.ts';
 import { clockAt, zonesOf } from './consent.ts';
@@ -6,6 +7,9 @@ import type { OpenHours, Span } from './ports.ts';
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 export const WORKDAYS: OpenHours = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri'].map((d) => [d, [['09:00', '17:00']]])) as OpenHours;
+const Spans = z.array(z.tuple([z.string(), z.string()])).optional();
+/** The open hours of a week, day by day, each with a start and an end such as "09:00". */
+export const Hours = z.object({ mon: Spans, tue: Spans, wed: Spans, thu: Spans, fri: Spans, sat: Spans, sun: Spans }).meta({ is: 'hours' });
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 /** Hours as people write them, such as {"mon": [["09:00", "12:00"], ["13:00", "17:00"]]}. */
 export function soundHours(given: unknown): OpenHours {

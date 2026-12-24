@@ -39,6 +39,8 @@ export function notAsAsked(input: Record<string, unknown>, saved: Saved): string
 export interface ChangeSpec<N extends ChangeName> {
   /** Plain words that an AI model can follow: what it does, when to use it, what it needs. */
   description: string;
+  /** What stands inside the rows and maps of the input. The API, the forms and the tools for agents tell it to whoever calls. */
+  shapes?: { [K in keyof In<N>]?: z.ZodType };
   touches?(input: In<N>): Touched[];
   /** The work itself, through the journal alone. It gives back the main record. */
   run(w: Work, input: In<N>): Promise<Ref>;
@@ -53,6 +55,8 @@ export interface ChangeSpec<N extends ChangeName> {
   afterUndo?(w: Work, changes: Change[]): Promise<void>;
 }
 const SAVED = z.record(z.string(), z.unknown());
+/** Marks a condition on the fields of a record, for the forms and for the description of the API. */
+export const When = z.any().meta({ is: 'filter' });
 
 export function action<N extends ChangeName>(name: N, spec: ChangeSpec<N>): Action<In<N>, Saved> {
   const plan = changes[name] as { title: string; risk: 'internal' | 'external' | 'restricted'; work: string; event: string; undo: boolean; noUndo?: string; peopleOnly?: boolean; connectionOnly?: boolean; long?: boolean; input: z.ZodType };
@@ -70,7 +74,7 @@ export function action<N extends ChangeName>(name: N, spec: ChangeSpec<N>): Acti
     read: spec.read ?? readBack,
     differences: differences === false ? () => [] : differences ?? ((i, saved) => (saved.deleted ? [] : notAsAsked(i as Record<string, unknown>, saved))),
     ...(plan.undo ? { undo: async (tx, list, actor) => { await reverse(tx, list, actor); if (spec.afterUndo) await spec.afterUndo(new Work(tx, actor, { permissions: { mayDo: async () => null }, runId: '' }), list); } } : {}),
-    ...(spec.undoDays ? { undoDays: spec.undoDays } : {}), ...(spec.goesTo ? { goesTo: spec.goesTo } : {}), ...(spec.safeReply ? { safeReply: spec.safeReply } : {}),
+    ...(spec.shapes ? { shapes: spec.shapes as Record<string, z.ZodType> } : {}), ...(spec.undoDays ? { undoDays: spec.undoDays } : {}), ...(spec.goesTo ? { goesTo: spec.goesTo } : {}), ...(spec.safeReply ? { safeReply: spec.safeReply } : {}),
   };
 }
 

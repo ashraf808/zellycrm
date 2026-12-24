@@ -1,6 +1,7 @@
 // How sure a lead is, with its reasons, and who should call it back. SPEC.md 6.5.
 import { z } from 'zod';
 import { broken, type Tx } from '../core/action.ts';
+import { When } from '../core/define.ts';
 import type { Runtime } from '../core/runtime.ts';
 import type { Rows } from '../core/tables.ts';
 import { alive, extraFields, meets, where } from '../core/where.ts';
@@ -12,7 +13,7 @@ import { isOpen, WORKDAYS } from '../messages/times.ts';
 import type { OpenHours } from '../messages/ports.ts';
 
 const Happened = z.strictObject({ kind: z.enum(['email', 'message', 'call', 'meeting', 'any']), days: z.int().min(1).max(365), fromThem: z.boolean().default(true) });
-export const Factor = z.strictObject({ why: z.string().trim().min(1).max(200), points: z.number().min(-100).max(100), when: z.any().optional(), happened: Happened.optional() }).refine((f) => Boolean(f.when) !== Boolean(f.happened), { message: 'needs either when or happened' });
+export const Factor = z.strictObject({ why: z.string().trim().min(1).max(200), points: z.number().min(-100).max(100), when: When.optional(), happened: Happened.optional() }).refine((f) => Boolean(f.when) !== Boolean(f.happened), { message: 'needs either when or happened' });
 export type Factor = z.output<typeof Factor>;
 export interface Score { score: number; reasons: { why: string; points: number }[] }
 /** What a new customer starts with. It is a first guess, and the test against old leads shows how good it is. */

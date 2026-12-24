@@ -7,6 +7,7 @@ import { tables } from '../core/tables.ts';
 import { decide, delegate, listApprovals, requestApproval, savePolicy, withdrawApproval } from './actions.ts';
 import { batchJob, prepareBatch, runBatch } from './batch.ts';
 import { chase, edited, passOn, runOut } from './flow.ts';
+import { panels } from './panels.ts';
 
 
 const RECORDS = ['quote.changed', 'deal.changed', 'deal.stage_changed', 'contract.changed', 'account.*', 'contact.*', 'lead.*', 'case.*', 'record.*'];
@@ -18,7 +19,7 @@ async function records(tx: Tx, e: Event): Promise<Ref[]> {
 export const approvals: Module = {
   id: 'approvals',
   actions: [savePolicy, requestApproval, withdrawApproval, decide, delegate, prepareBatch, runBatch],
-  questions: [listApprovals],
+  questions: [listApprovals], panels,
   listeners: [
     { name: 'approvals: start again what an edit affects', module: 'approvals', on: RECORDS, within: 5, async run(tx, e, rt) {
       const list = await records(tx, e);
