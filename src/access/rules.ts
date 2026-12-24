@@ -31,11 +31,11 @@ export const RULES: Readonly<Partial<Record<TableName, Rule>>> = {
   deal_stage_history: parent('deal_id', 'deal'), deal_product: parent('deal_id', 'deal'), deal_member: parent('deal_id', 'deal'), deal_split: parent('deal_id', 'deal'), deal_playbook: parent('deal_id', 'deal'), deal_credit: parent('deal_id', 'deal'), pipeline_snapshot: parent('deal_id', 'deal'),
   account_contact: parent('account_id', 'account'), account_territory: parent('account_id', 'account'), outside_object: parent('account_id', 'account'), case_clock: parent('case_id', 'support_case'), survey_answer: parent('case_id', 'support_case'), article_use: parent('case_id', 'support_case'),
   activity: { by: 'links', table: 'activity_link', column: 'activity_id', person: 'owner_id', hidden: 'is_private' }, activity_link: parent('activity_id', 'activity'), file: { by: 'links', table: 'file_link', column: 'file_id', person: 'made_by' }, file_link: parent('file_id', 'file'),
-  meeting: parent('activity_id', 'activity'), meeting_guest: parent('activity_id', 'activity'), mail_message: parent('activity_id', 'activity'), phone_call: parent('activity_id', 'activity'), chat_message: parent('chat_id', 'chat'),
+  outbound: parent('activity_id', 'activity'), meeting: parent('activity_id', 'activity'), meeting_guest: parent('activity_id', 'activity'), mail_message: parent('activity_id', 'activity'), phone_call: parent('activity_id', 'activity'), chat_message: parent('chat_id', 'chat'),
   link: { by: 'ends' }, value_source: { by: 'record' }, value_label: { by: 'record' }, record_share: { by: 'record' }, field_change: { by: 'record' }, record_score: { by: 'record' }, memory: { by: 'record' },
   report: { by: 'shared' }, dashboard: { by: 'shared' }, saved_view: { by: 'shared' }, dashboard_tile: parent('dashboard_id', 'dashboard'), report_delivery: right('delivery.save'),
   what_if: { by: 'self', column: 'owner_id' }, conversation: { by: 'self', column: 'user_id' }, message: parent('conversation_id', 'conversation'), notice: { by: 'self', column: 'user_id' }, notice_choice: { by: 'self', column: 'user_id' }, device: { by: 'self', column: 'user_id' }, channel_identity: { by: 'self', column: 'user_id' },
-  agent_run: { by: 'self', column: 'for_user_id', right: 'agent.save' }, agent_step: parent('run_id', 'agent_run'), job: { by: 'self', column: 'for_user_id', right: 'audit.search' }, user_session: { by: 'self', column: 'user_id', right: 'user.update' }, assignment: { by: 'self', column: 'user_id', right: 'lead.route' }, mailbox: { by: 'self', column: 'owner_id', right: 'mailbox.connect' },
+  agent_run: { by: 'self', column: 'for_user_id', right: 'agent.save' }, agent_step: parent('run_id', 'agent_run'), job: { by: 'self', column: 'for_user_id', right: 'audit.search' }, user_session: { by: 'self', column: 'user_id', right: 'user.update' }, assignment: { by: 'self', column: 'user_id', right: 'lead.route' }, mailbox: { by: 'self', column: 'user_id', right: 'mailbox.connect' },
   stand_in: { by: 'self', column: 'user_id', right: 'user.update' }, forecast: { by: 'self', column: 'user_id', right: 'forecast.adjust' }, quota: { by: 'self', column: 'user_id', right: 'quota.set' }, growth_move: right('plan.start'),
   app_user: all, team: all, role: all, user_role: all, pipeline: all, stage: all, product: all, bundle_item: all, price_book: all, price: all, price_tier: all, label: all, link_type: all, object_type: all, field_def: all, layout: all, validation_rule: all, queue: all, queue_member: all, macro: all, skill: all, user_skill: all,
   template: all, campaign: all, segment: all, sequence: all, sequence_step: all, playbook: all, playbook_step: all, help_site: all, article: all, article_version: all, metric: all, meeting_page: all, service_target: all, work_hours: all, holiday: all, goal: all, growth_plan: all, territory_plan: all, territory: all, territory_member: all, fx_rate: all, score_model: all,
@@ -83,7 +83,10 @@ function reachClause(type: string, v: Viewer, level: Level, p: (x: unknown) => s
     case 'links': {
       const person = v.seesAll ? 'true' : `coalesce(${row}."${rule.person}" = any (${p(v.owners)}::uuid[]), false)`, l = `l${deep}`;
       const linked = v.seesAll ? 'true' : `(${person} or exists (select 1 from app."${rule.table}" ${l} where ${l}."${rule.column}" = ${row}.id and ${anyRecord(`${l}.record_type`, `${l}.record_id`, v, level, p, deep + 1)}))`;
-      return rule.hidden ? `(${row}."${rule.person}" is not distinct from ${me()} or (not ${row}."${rule.hidden}" and ${linked}))` : linked;
+      if (!rule.hidden) return linked;
+      // What arrives in a shared inbox belongs to the whole team, even when nobody in the CRM is on it.
+      const team = v.seesAll ? 'false' : `exists (select 1 from app.mail_message mm join app.mail_thread mt on mt.id = mm.thread_id join app.mailbox mb on mb.id = mt.mailbox_id where mm.activity_id = ${row}.id and mb.team_id = any (${p(v.groups)}::uuid[]))`;
+      return `(${row}."${rule.person}" is not distinct from ${me()} or (not ${row}."${rule.hidden}" and (${linked} or ${team})))`;
     }
   }
 }

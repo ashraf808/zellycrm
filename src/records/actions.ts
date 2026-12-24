@@ -82,12 +82,12 @@ export const convertLead = action('lead.convert', {
     const lead = await w.take('lead', i.leadId);
     if (lead.status === 'converted') throw broken('this lead turned into a customer already');
     const owner = lead.owner_id ?? w.by, name = (lead.company ?? '').trim() || lead.name, domain = lead.email ? domainOf(lead.email.split('@')[1]!) : null;
-    const accountId = i.accountId ?? await createRecord(w, 'account', { name, ...(domain && !FREE_MAIL.has(domain) ? { domain } : {}), ...(owner ? { owner_id: owner } : {}) });
+    const accountId = i.accountId ?? await createRecord(w, 'account', { name, ...(domain && !FREE_MAIL.has(domain) ? { domain } : {}), ...(lead.country ? { country: lead.country } : {}), ...(owner ? { owner_id: owner } : {}) });
     if (!i.accountId) w.tell({ type: 'account', id: accountId }, 'account.created');
     // The same person may be there already. Nobody learns about a person that they can't see: then a new one is added, and the duplicates show the pair to somebody who may.
     const known = lead.email ? (await w.rows<{ id: string }>('select id from app.contact where email = $1 and deleted_at is null order by id limit 5', [lead.email])).map((r) => r.id) : [];
     const mine = known.length && w.by ? await reachOf(w.tx, await viewerFor(w.tx, w.by, 'lead.convert'), known.map((id) => ({ type: 'contact', id }))) : new Map(known.map((id) => [`contact ${id}`, 'write'])), old = known.find((id) => mine.has(`contact ${id}`));
-    const contactId = old ?? await createRecord(w, 'contact', { name: lead.name, ...(lead.email ? { email: lead.email } : {}), ...(owner ? { owner_id: owner } : {}) });
+    const contactId = old ?? await createRecord(w, 'contact', { name: lead.name, ...(lead.email ? { email: lead.email } : {}), ...(lead.country ? { country: lead.country } : {}), ...(lead.phone ? { phone: lead.phone } : {}), ...(owner ? { owner_id: owner } : {}) });
     if (!old) w.tell({ type: 'contact', id: contactId }, 'contact.created');
     await atCompanies(w, contactId, [accountId], false);
     let dealId: string | null = null;
@@ -119,12 +119,13 @@ export const logActivity = action('activity.log', {
   },
 });
 export const updateActivity = action('activity.update', {
-  description: 'Changes the subject or the text of an entry on the timeline, or puts it on other records. records is the full new list. What an email or a message from outside says can\'t be changed, only where it belongs.',
+  description: 'Changes the subject or the text of an entry on the timeline, or puts it on other records. records is the full new list. isPrivate hides it from everybody but the person it belongs to. What an email or a message from outside says can\'t be changed, only where it belongs.',
   async run(w, i) {
     const a = await w.take('activity', i.activityId);
     if (a.from_outside && (i.subject !== undefined || i.body !== undefined)) throw broken('this came from somebody outside, so its text stays as it is');
     if (w.by && a.owner_id && a.owner_id !== w.by && (i.subject !== undefined || i.body !== undefined) && a.kind !== 'task') throw new Refused('only the person who wrote this entry can change its text', 'not_allowed', { rule: 'owner' });
-    if (i.subject !== undefined || i.body !== undefined) await w.set('activity', i.activityId, { subject: i.subject?.trim(), body: i.body });
+    if (i.isPrivate !== undefined && a.owner_id !== w.by) throw new Refused('only the person whose entry this is can hide or show it', 'not_allowed', { rule: 'owner' });
+    if (i.subject !== undefined || i.body !== undefined || i.isPrivate !== undefined) await w.set('activity', i.activityId, { subject: i.subject?.trim(), body: i.body, is_private: i.isPrivate });
     if (i.records) {
       if (!i.records.length) throw wrong('records', 'needs at least one record');
       const want = new Set(i.records.map((r) => `${r.type} ${r.id}`)), have = await w.rows<{ record_type: string; record_id: string }>('select record_type, record_id from app.activity_link where activity_id = $1', [i.activityId]);

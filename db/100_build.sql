@@ -38,6 +38,27 @@ create index on app.approval_step (tenant_id, approver_id) where status = 'waiti
 create index on app.approval (tenant_id, approver_id) where status = 'waiting';
 create index on app.approval_request (tenant_id, record_type, record_id, id desc);
 
+-- ---------- records ----------
+-- The rules of a country decide whether somebody may be written to, so a lead needs its country and its phone as much as a person does.
+alter table app.lead add column phone text check (phone ~ '^\+[1-9][0-9]{6,14}$'), add column phone_as_typed text, add column country char(2);
+
+-- ---------- messages ----------
+-- A lawyer has looked at this line. Until then an AI voice stays off in that country, whatever a source says.
+alter table ref.country_rule add column cleared_on date;
+-- The calendar of a person says when they work. A page for bookings has hours of its own.
+alter table app.mailbox add column time_zone text not null default 'UTC', add column error text, add column looked_at timestamptz, add column meetings_cursor text,
+  add column open_hours jsonb not null default '{"mon": [["09:00", "17:00"]], "tue": [["09:00", "17:00"]], "wed": [["09:00", "17:00"]], "thu": [["09:00", "17:00"]], "fri": [["09:00", "17:00"]]}';
+-- A shared inbox gives each conversation to one person.
+alter table app.mail_thread add column mailbox_id uuid, add column owner_id uuid, add foreign key (tenant_id, mailbox_id) references app.mailbox (tenant_id, id), add foreign key (tenant_id, owner_id) references app.app_user (tenant_id, id);
+-- Who sends it, whether an agent wrote it, and when it may go at the earliest.
+alter table app.outbound add column by_user_id uuid, add column by_agent boolean not null default false, add column send_after timestamptz, add column tries smallint not null default 0, add foreign key (tenant_id, by_user_id) references app.app_user (tenant_id, id);
+create index on app.outbound (tenant_id, provider_id) where provider_id is not null;
+create index on app.meeting (tenant_id, outside_id) where outside_id is not null;
+alter table app.chat add column summary text, add column activity_id uuid, add foreign key (tenant_id, activity_id) references app.activity (tenant_id, id);
+alter table app.chat_message add unique (tenant_id, provider_id);
+-- A yes counts for exactly what somebody saw. So an entry counts its changes, and a draft that was edited after the yes doesn't go out.
+alter table app.activity add column version integer not null default 1, add column created_by uuid, add column changed_at timestamptz not null default now(), add column changed_by uuid;
+
 -- ---------- the same protection as for every other table ----------
 do $$
 declare t text;

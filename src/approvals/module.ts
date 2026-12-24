@@ -1,18 +1,14 @@
 import { changesOf } from '../core/events.ts';
 import { isCustom } from '../core/names.ts';
 import { system, type Ref, type Tx } from '../core/action.ts';
-import type { Event, Module, Runtime } from '../core/runtime.ts';
+import { byItself } from '../core/itself.ts';
+import type { Event, Module } from '../core/runtime.ts';
 import { tables } from '../core/tables.ts';
-import { Work } from '../core/work.ts';
 import { decide, delegate, listApprovals, requestApproval, savePolicy, withdrawApproval } from './actions.ts';
 import { batchJob, prepareBatch, runBatch } from './batch.ts';
 import { chase, edited, passOn, runOut } from './flow.ts';
 
-/** The product at work by itself. What it changes stands in the tables, and its events go out at the end. */
-export async function byItself(tx: Tx, rt: Runtime, run: string, work: (w: Work) => Promise<unknown>): Promise<void> {
-  const w = new Work(tx, system(), { ...rt.around, permissions: rt.permissions, runId: '' });
-  await work(w); await w.send(run);
-}
+
 const RECORDS = ['quote.changed', 'deal.changed', 'deal.stage_changed', 'contract.changed', 'account.*', 'contact.*', 'lead.*', 'case.*', 'record.*'];
 async function records(tx: Tx, e: Event): Promise<Ref[]> {
   const all = [...(e.record ? [e.record] : []), ...(await changesOf(tx, e.run)).filter((c) => !c.quiet).map((c) => c.record)].filter((r) => r.id.length === 36 && (isCustom(r.type) || tables[r.type as 'deal'].version));

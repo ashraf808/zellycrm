@@ -128,12 +128,13 @@
 "event": "contact.created",
 "direct": true,
 "input": {
-"name": "text",
-"email?": "email",
-"phone?": "phone",
-"accountIds?": "ids",
-"ownerId?": "id",
-"custom?": "map"
+  "name": "text",
+  "email?": "email",
+  "phone?": "phone",
+  "accountIds?": "ids",
+  "ownerId?": "id",
+  "custom?": "map",
+  "country?": "country"
 }
 },
 {
@@ -163,12 +164,14 @@
 "event": "lead.created",
 "direct": true,
 "input": {
-"name": "text",
-"email?": "email",
-"company?": "text",
-"source?": "text",
-"ownerId?": "id",
-"custom?": "map"
+  "name": "text",
+  "email?": "email",
+  "company?": "text",
+  "source?": "text",
+  "ownerId?": "id",
+  "custom?": "map",
+  "phone?": "phone",
+  "country?": "country"
 }
 },
 {
@@ -636,11 +639,12 @@
 "event": "mail.drafted",
 "direct": true,
 "input": {
-"to": "list",
-"subject": "text",
-"body": "text",
-"replyToId?": "id",
-"records?": "refs"
+  "to": "list",
+  "subject": "text",
+  "body": "text",
+  "replyToId?": "id",
+  "records?": "refs",
+  "cc?": "list"
 }
 },
 {
@@ -653,7 +657,8 @@
 "undo": "no: a sent email can't be called back",
 "event": "mail.sent",
 "input": {
-"draftId": "id"
+  "draftId": "id",
+  "purpose?": "text"
 }
 },
 {
@@ -2116,10 +2121,11 @@
 "undo": "yes",
 "event": "activity.changed",
 "input": {
-"activityId": "id",
-"subject?": "text",
-"body?": "text",
-"records?": "refs"
+  "activityId": "id",
+  "subject?": "text",
+  "body?": "text",
+  "records?": "refs",
+  "isPrivate?": "bool"
 }
 },
 {
@@ -2512,12 +2518,13 @@
 "topic": "text"
 },
 "gives": {
-"country": "country",
-"topic": "text",
-"rule": "text",
-"since": "date",
-"source": "address",
-"checkedAt": "date"
+  "country": "country",
+  "topic": "text",
+  "rule": "text",
+  "since?": "date",
+  "source?": "address",
+  "checkedAt?": "date",
+  "note?": "text"
 }
 },
 {
@@ -4250,14 +4257,17 @@
 "event": "mail.received",
 "connection_only": true,
 "input": {
-"mailboxId": "id",
-"outsideId": "text",
-"from": "address",
-"to": "list",
-"subject": "text",
-"words": "text",
-"sentAt": "time",
-"inReplyTo?": "text"
+  "mailboxId": "id",
+  "outsideId": "text",
+  "from": "email",
+  "to": "list",
+  "subject?": "text",
+  "words?": "text",
+  "sentAt": "time",
+  "inReplyTo?": "text",
+  "cc?": "list",
+  "headerId?": "text",
+  "isPrivate?": "bool"
 }
 },
 {
@@ -4288,11 +4298,14 @@
 "event": "meeting.changed",
 "connection_only": true,
 "input": {
-"mailboxId": "id",
-"outsideId": "text",
-"startsAt?": "time",
-"minutes?": "int",
-"status": "text"
+  "mailboxId": "id",
+  "outsideId": "text",
+  "startsAt?": "time",
+  "minutes?": "int",
+  "status": "text",
+  "subject?": "text",
+  "guests?": "list",
+  "place?": "text"
 }
 },
 {

@@ -1,4 +1,4 @@
-import { system, type Tx } from '../core/action.ts';
+import { Refused, system, type Tx } from '../core/action.ts';
 import { queue } from '../core/jobs.ts';
 import type { Module } from '../core/runtime.ts';
 import { closeTenant, createTenant, getUsage, prepareBill, sendBill, setFlag, setPlan, suspendTenant } from './actions.ts';
@@ -21,6 +21,10 @@ export const tenants: Module = {
   id: 'tenants',
   actions: [createTenant, setPlan, suspendTenant, closeTenant, setFlag, prepareBill, sendBill],
   questions: [getUsage],
+  guards: [{ name: 'tenants: the emails of this month', module: 'tenants', on: ['email.leaves'], async check(w, refs) {
+    if (await isUsedUp(w.tx, 'emails', refs.length)) throw new Refused('the emails of this month are used up', 'limit_reached', { why: 'emails of this month' });
+    await use(w.tx, 'emails', refs.length);
+  } }],
   listeners: [
     { name: 'tenants: count seats', module: 'tenants', on: ['user.changed', 'user.deactivated'], within: 60, run: countSeats },
     { name: 'tenants: book the end', module: 'tenants', on: ['tenant.closing'], within: 60, async run(tx, e) {
