@@ -208,10 +208,10 @@ async function rollUp(tx: Tx, d: Def, ids: readonly string[]): Promise<Map<strin
   if (how === 'count') return new Map((await tx.query<{ id: string; n: number }>(`select ${via} as id, count(*)::int as n ${from} group by 1`, params)).rows.map((r) => [r.id, r.n]));
   const sql = { sum: 'sum', min: 'min', max: 'max', average: 'avg' }[how as 'sum'];
   if (field!.kind === 'money') {
-    // Sums of money meet in the currency that the customer reports in, at the newest rate.
-    const cur = field!.custom ? `r.custom -> '${field!.custom}' ->> 'currency'` : 'r.currency';
-    const rows = (await tx.query<{ id: string; amount: string | null; currency: string; gaps: number }>(`with x as (select ${via} as id, ${field!.sql} as amount, (${cur})::text as currency ${from}), t as (select reporting_currency::text as c from app.tenant)
-      select x.id, t.c as currency, ${sql}(x.amount * f.rate)::numeric(18, 4)::text as amount, count(*) filter (where x.amount is not null and f.rate is null)::int as gaps from x cross join t left join lateral (select case when x.currency = t.c then 1 else (select rate from app.fx_rate r where r.from_currency = x.currency and r.to_currency = t.c order by day desc limit 1) end as rate) f on true group by x.id, t.c`, params)).rows;
+    // Sums of money meet in the currency that the customer reports in, at the newest rate. A closed deal keeps the rate of its day.
+    const cur = field!.custom ? `r.custom -> '${field!.custom}' ->> 'currency'` : 'r.currency', kept = child === 'deal' ? 'r.closed_rate' : 'null::numeric';
+    const rows = (await tx.query<{ id: string; amount: string | null; currency: string; gaps: number }>(`with x as (select ${via} as id, ${field!.sql} as amount, (${cur})::text as currency, ${kept} as kept ${from}), t as (select reporting_currency::text as c from app.tenant)
+      select x.id, t.c as currency, ${sql}(x.amount * f.rate)::numeric(18, 4)::text as amount, count(*) filter (where x.amount is not null and f.rate is null)::int as gaps from x cross join t left join lateral (select case when x.currency = t.c then 1 when x.kept is not null then x.kept else (select rate from app.fx_rate r where r.from_currency = x.currency and r.to_currency = t.c order by day desc limit 1) end as rate) f on true group by x.id, t.c`, params)).rows;
     return new Map(rows.map((r) => [r.id, r.amount === null || r.gaps ? null : { amount: r.amount.replace(/\.?0+$/, ''), currency: r.currency }]));     // a sum with a missing rate would be wrong, so it stays empty
   }
   return new Map((await tx.query<{ id: string; v: unknown }>(`select ${via} as id, ${sql}(${field!.sql})::text as v ${from} group by 1`, params)).rows.map((r) => [r.id, field!.is === 'number' && r.v !== null ? Number(r.v) : r.v]));

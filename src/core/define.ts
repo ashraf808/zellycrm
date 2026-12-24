@@ -28,7 +28,7 @@ const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 export function notAsAsked(input: Record<string, unknown>, saved: Saved): string[] {
   const out: string[] = [], look = (k: string, want: unknown) => {
     const field = snake(k), a = plain(want), b = plain(saved[field]);
-    if (!(field in saved) || typeof want === 'object' && want !== null && !('amount' in want) || k === 'version') return;
+    if (want === undefined || !(field in saved) || typeof want === 'object' && want !== null && !('amount' in want) || k === 'version') return;
     if (a === null || a === '' ? !(b === null || b === undefined || b === '') : b === null || b === undefined || compare(typeof a === 'string' ? a.trim() : a, b) !== 0) out.push(field.replaceAll('_', ' '));
   };
   for (const [k, v] of Object.entries(input)) if (k !== 'change') look(k, v);

@@ -62,7 +62,7 @@ export const sendMail = action('mail.send', {
     if (a.done_at || (await w.row(`select 1 from app.outbound where activity_id = $1 and status not in ('blocked', 'taken back')`, [i.draftId]))) throw broken('this email was sent already');
     if (!(await mailboxOf(w.tx, w.by, m.from_address))) throw broken(`the mailbox ${m.from_address} isn't connected. Connect it first with mailbox.connect`);
     const all = [...m.to_addresses, ...m.cc_addresses], wrote = await theyWrote(w.tx, m.thread_id, all), inside = await colleagues(w.tx, all), people = [...(await peopleAt(w.tx, all.filter((x) => !inside.has(x)))).values()].flat();
-    const purpose = i.purpose && w.actor.kind === 'person' ? purposeOf(i.purpose) : await purposeFor(w, people);
+    const purpose = i.purpose && w.actor.kind !== 'agent' ? purposeOf(i.purpose) : await purposeFor(w, people);
     if (purpose === 'news') throw broken('news goes to a list of people: use mailing.prepare');
     // The card shows the text itself, because the yes counts for these words.
     w.note({ type: 'activity', id: i.draftId }, 'subject', null, a.subject); w.note({ type: 'activity', id: i.draftId }, 'body', null, a.body);

@@ -194,6 +194,14 @@
     "support_grant": {
      "for": "The customer's yes that lets our staff in, for at most 24 hours",
      "personal": "id"
+    },
+    "skill": {
+     "for": "Something a person can do",
+     "personal": "none"
+    },
+    "user_skill": {
+     "for": "How well they can do it",
+     "personal": "id"
     }
    },
    "hard": [
@@ -1157,14 +1165,6 @@
     },
     "queue_member": {
      "for": "Who takes cases from a queue",
-     "personal": "id"
-    },
-    "skill": {
-     "for": "Something a person can do",
-     "personal": "none"
-    },
-    "user_skill": {
-     "for": "How well they can do it",
      "personal": "id"
     },
     "macro": {

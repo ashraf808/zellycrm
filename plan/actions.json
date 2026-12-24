@@ -38,11 +38,12 @@
 "id": "id"
 },
 "gives": {
-"record": "map",
-"version": "int",
-"timeline": "[at: time, kind: text, words: text, by: ref, source?: ref]",
-"links": "refs",
-"mayChange": "list"
+  "record": "map",
+  "version": "int",
+  "timeline": "[at: time, kind: text, words: text, by: ref, source?: ref]",
+  "links": "refs",
+  "mayChange": "list",
+  "panels": "map"
 }
 },
 {
@@ -570,8 +571,9 @@
 "undo": "yes",
 "event": "pipeline.changed",
 "input": {
-"pipelineId": "id",
-"stages": "maps"
+  "pipelineId?": "id",
+  "stages": "maps",
+  "name?": "text"
 }
 },
 {
@@ -607,9 +609,11 @@
 "userId?": "id"
 },
 "gives": {
-"before": "money",
-"now": "money",
-"changes": "[deal: ref, kind: added|won|lost|moved|amount, from?: money, to?: money]"
+  "before": "money",
+  "now": "money",
+  "changes": "[deal: ref, kind: added|won|lost|moved|amount, from?: money, to?: money]",
+  "people": "maps",
+  "gaps": "int"
 }
 },
 {
@@ -1878,10 +1882,11 @@
 "undo": "yes",
 "event": "access.changed",
 "input": {
-"userId": "id",
-"managerId?": "id",
-"teamId?": "id",
-"roleIds?": "ids"
+  "userId": "id",
+  "managerId?": "id",
+  "teamId?": "id",
+  "roleIds?": "ids",
+  "skills?": "list"
 }
 },
 {
@@ -2623,12 +2628,14 @@
 "undo": "yes",
 "event": "routing_rule.changed",
 "input": {
-"ruleId?": "id",
-"type": "text",
-"place": "int",
-"when": "filter",
-"giveTo": "ref",
-"answerMinutes?": "int"
+  "ruleId?": "id",
+  "type": "text",
+  "place": "int",
+  "when": "filter",
+  "giveTo": "ref",
+  "answerMinutes?": "int",
+  "skill?": "text",
+  "isOn?": "bool"
 }
 },
 {
@@ -2654,11 +2661,16 @@
 "work": "territories",
 "task": "9.3",
 "input": {
-"planId": "id"
+  "planId": "id",
+  "limit?": "int",
+  "after?": "text"
 },
 "gives": {
-"moves": "[account: ref, from?: ref, to?: ref, openDeals: int]",
-"people": "[person: ref, accounts: int, worth: money]"
+  "moves": "[account: ref, from?: ref, to?: ref, openDeals: int]",
+  "people": "[person: ref, accounts: int, worth: money]",
+  "isReady": "bool",
+  "total": "int",
+  "next?": "text"
 }
 },
 {
@@ -2685,11 +2697,12 @@
 "undo": "yes",
 "event": "sequence.changed",
 "input": {
-"sequenceId?": "id",
-"name": "text",
-"steps": "maps",
-"sendHours": "map",
-"mostADay?": "int"
+  "sequenceId?": "id",
+  "name": "text",
+  "steps": "maps",
+  "sendHours": "map",
+  "mostADay?": "int",
+  "isOn?": "bool"
 }
 },
 {
@@ -2731,10 +2744,11 @@
 "undo": "yes",
 "event": "playbook.changed",
 "input": {
-"playbookId?": "id",
-"name": "text",
-"when": "filter",
-"steps": "maps"
+  "playbookId?": "id",
+  "name": "text",
+  "when": "filter",
+  "steps": "maps",
+  "isOn?": "bool"
 }
 },
 {

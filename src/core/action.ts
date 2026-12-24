@@ -14,7 +14,7 @@ export interface Db { transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> }
 export interface Actor {
   kind: 'person' | 'agent' | 'system'; id: string; userId: string; runId?: string;
   /** Which door the call came through. It stands in the audit log. */
-  via?: 'web' | 'phone' | 'api' | 'mcp' | 'slack' | 'teams' | 'email' | 'automation' | 'connection' | 'job' | 'public' | 'support';
+  via?: 'web' | 'phone' | 'api' | 'mcp' | 'slack' | 'teams' | 'email' | 'automation' | 'sequence' | 'connection' | 'job' | 'public' | 'support';
   /** How often automations have set each other off. */
   round?: number;
   /** What the key of another program allows. The rights of its person count on top. */
@@ -40,7 +40,7 @@ export interface Ran extends Ref {
 }
 /** Outside systems, such as the file store or the calendar. Each module adds its own here. */
 export interface Ports {}
-export interface Around { permissions: Permissions; runId: string; /** Reads from the database while a question asks another system. */ look?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** The name of the action that runs. */ name?: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void>; /** Asks the rules of higher modules before something happens. */ guard?(name: string, w: any, refs: readonly Ref[]): Promise<Record<string, unknown>> }
+export interface Around { permissions: Permissions; runId: string; /** Reads from the database while a question asks another system. */ look?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** The name of the action that runs. */ name?: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void>; /** What higher modules add to the screen of a record. */ panels?(tx: Tx, ref: Ref, userId: string): Promise<Record<string, unknown>>; /** Asks the rules of higher modules before something happens. */ guard?(name: string, w: any, refs: readonly Ref[]): Promise<Record<string, unknown>> }
 
 export interface Action<I, O> {
   name: string;

@@ -104,7 +104,7 @@ Who uses the product, where their data lives, and what they pay. SPEC.md 6.1, 6.
 Who may sign in, what they may do and which records they may see. SPEC.md 6.1.
 
 - **Uses:** Action layer, Customers
-- **Tables:** app_user, team, role, user_role, record_share, sharing_rule, access_group, record_access, sign_in_provider, sign_in_rule, directory_group, directory_member, user_session, stand_in, support_grant
+- **Tables:** app_user, team, role, user_role, record_share, sharing_rule, access_group, record_access, sign_in_provider, sign_in_rule, directory_group, directory_member, user_session, stand_in, support_grant, skill, user_skill
 - **Actions:** record.explain_access, user.invite, user.deactivate, role.create, record.unshare, support.ask, me.get, role.update, record.share, support.allow, sign_in.set_provider, sign_in.set_rules, directory.map_group, session.end, team.save, user.update, sharing_rule.save, sharing_rule.delete, support.end
 - **When something happens elsewhere:**
   - record.owner_changed, access.changed, user.changed, territory.applied, record.merged, deal.created, deal.changed: Works out again who sees which records (5 s)
@@ -258,7 +258,7 @@ Work that starts by itself when something happens. SPEC.md 6.3.
 Questions and problems of customers, on time. SPEC.md 6.7.
 
 - **Uses:** Action layer, People and access, Objects and fields, Companies, people and activities, Mail, calendar, chat and phone, Quotes, contracts and renewals
-- **Tables:** support_case, case_clock, service_target, work_hours, holiday, queue, queue_member, skill, user_skill, macro, survey_answer, help_site, article, article_version, article_use, portal_user
+- **Tables:** support_case, case_clock, service_target, work_hours, holiday, queue, queue_member, macro, survey_answer, help_site, article, article_version, article_use, portal_user
 - **Actions:** case.create, case.update, case.assign, case.reply, case.solve, case.reopen, case.merge, case.escalate, case.propose_goodwill, queue.save, service_target.save, work_hours.save, macro.save, macro.run, survey.send, article.find, article.draft, article.publish, portal_user.invite
 - **When something happens elsewhere:**
   - mail.received, chat.received, call.received: Opens a case, or adds the message to the open one (5 s)

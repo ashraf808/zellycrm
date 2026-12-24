@@ -62,7 +62,7 @@ export interface Tables {
   customer_check: { id?: string; list: string; list_day: When; result: 'clear' | 'possible match' | 'blocked'; decided_by?: string | null; note?: string | null; checked_at?: When };
   dashboard: { id?: string; name: string; owner_id: string; shared_with?: readonly string[] };
   dashboard_tile: { dashboard_id: string; n: number; report_id?: string | null; metric_id?: string | null; place: Json };
-  deal: { id?: string; name: string; account_id: string; stage_id: string; owner_id?: string | null; amount?: number | string | null; currency?: string | null; close_date?: When | null; closed_on?: When | null; closed_rate?: number | string | null; next_step?: string | null; custom?: Json; version?: number; created_at?: When; created_by?: string | null; changed_at?: When; changed_by?: string | null; deleted_at?: When | null };
+  deal: { id?: string; name: string; account_id: string; stage_id: string; owner_id?: string | null; amount?: number | string | null; currency?: string | null; close_date?: When | null; closed_on?: When | null; closed_rate?: number | string | null; next_step?: string | null; custom?: Json; version?: number; created_at?: When; created_by?: string | null; changed_at?: When; changed_by?: string | null; deleted_at?: When | null; forecast?: 'commit' | 'best case' | 'pipeline' | 'left out' | null };
   deal_credit: { deal_id: string; touch_id: string; way: 'first' | 'last' | 'even' | 'by place'; share: number | string };
   deal_member: { deal_id: string; user_id: string; job: string; access?: 'read' | 'write' };
   deal_playbook: { deal_id: string; playbook_id: string; step_n?: number; since?: When };
@@ -87,7 +87,7 @@ export interface Tables {
   field_value: { field_id: string; record_id: string; as_text?: string | null; as_number?: number | null; as_time?: When | null };
   file: { id?: string; name: string; media_type: string; bytes: number | string; sha256: string; store_key: string; scan?: 'waiting' | 'clean' | 'infected'; made_by?: string | null; made_at?: When; deleted_at?: When | null };
   file_link: { file_id: string; record_type: string; record_id: string };
-  forecast: { id?: string; user_id: string; from_day: When; to_day: When; kind: 'commit' | 'best case' | 'pipeline'; added_up: number | string; said?: number | string | null; currency: string; rate_day: When; note?: string | null; made_by_agent?: boolean; made_at?: When; sent_at?: When | null };
+  forecast: { id?: string; user_id: string; from_day: When; to_day: When; kind: 'commit' | 'best case' | 'pipeline'; added_up: number | string; said?: number | string | null; currency: string; rate_day: When; note?: string | null; made_by_agent?: boolean; made_at?: When; sent_at?: When | null; adjusted_by?: string | null; adjusts_id?: string | null };
   forgotten_person: { person_id: string; address_hashes?: readonly string[]; request_id: string; at?: When };
   form: { id?: string; name: string; live_version?: number | null };
   form_entry: { id?: string; form_id: string; version_no: number; answers: Json; page: string; network?: string | null; at?: When; looks_like_spam?: boolean; lead_id?: string | null; consent_id?: string | null };
@@ -137,8 +137,8 @@ export interface Tables {
   outside_object: { id?: string; kind: string; source: string; source_id: string; account_id?: string | null; name: string; details?: Json; seen_at?: When };
   person_key: { person_id: string; wrapped_key?: Uint8Array | null; made_at?: When; destroyed_at?: When | null };
   phone_call: { activity_id: string; direction: 'in' | 'out'; from_number: string; to_number: string; started_at: When; seconds?: number; provider_id?: string | null; ai_voice?: boolean; consent_id?: string | null; recording_file_id?: string | null; words_file_id?: string | null };
-  pipeline: { id?: string; name: string };
-  pipeline_snapshot: { taken_on: When; deal_id: string; stage_name: string; stage_kind: string; owner_id?: string | null; amount?: number | string | null; currency?: string | null; rate: number | string };
+  pipeline: { id?: string; name: string; won_on_signature?: boolean };
+  pipeline_snapshot: { taken_on: When; deal_id: string; stage_name: string; stage_kind: string; owner_id?: string | null; amount?: number | string | null; currency?: string | null; rate?: number | string | null; close_date?: When | null; closed_on?: When | null; forecast?: string | null; pipeline_id?: string | null; splits?: Json };
   play_result: { test_id: string; account_id: string; way: string; drawn_at?: When; won?: boolean | null };
   play_test: { id?: string; name: string; old_way: string; new_way: string; ends_when: string; status?: 'running' | 'new way wins' | 'old way wins' | 'stopped'; lowest_doubt?: number; started_at?: When; ended_at?: When | null };
   playbook: { id?: string; name: string; when_true: Json; is_on?: boolean };
@@ -168,7 +168,7 @@ export interface Tables {
   revenue_change: { id?: string; contract_id: string; day: When; kind: 'new' | 'more' | 'less' | 'lost' | 'price'; a_month: number | string; currency: string; rate: number | string };
   review_request: { id?: string; action_run_id: string; asked_by: string; why?: string | null; reviewer_id?: string | null; outcome?: 'stays' | 'changed' | null; at?: When; ended_at?: When | null };
   role: { id?: string; name: string; actions?: readonly string[]; hidden_fields?: readonly string[]; reach?: 'own' | 'team' | 'managed' | 'all' };
-  routing_rule: { id?: string; object_type: string; place: number; when_true: Json; give_to_kind: 'user' | 'team' | 'territory'; give_to: string; answer_minutes?: number | null; is_on?: boolean };
+  routing_rule: { id?: string; object_type: string; place: number; when_true: Json; give_to_kind: 'user' | 'team' | 'territory'; give_to: string; answer_minutes?: number | null; is_on?: boolean; skill_id?: string | null };
   sandbox: { id?: string; name: string; copy_tenant: string; is_masked?: boolean; copied_at?: When | null; status?: 'making' | 'ready' | 'gone'; made_by: string; ends_at: When };
   saved_view: { id?: string; object_type: string; name: string; owner_id: string; shared_with?: readonly string[]; filter?: Json; columns: readonly string[]; sort?: Json };
   score_model: { id?: string; object_type: string; version_no: number; factors: Json; tested?: Json | null; is_live?: boolean; made_at?: When };
@@ -177,8 +177,8 @@ export interface Tables {
   segment_person: { segment_id: string; person_type: 'lead' | 'contact'; person_id: string; added_at?: When };
   sending_domain: { id?: string; domain: string; spf_ok?: boolean; dkim_ok?: boolean; dmarc_ok?: boolean; checked_at?: When | null };
   sequence: { id?: string; name: string; version_no?: number; send_hours: Json; most_a_day?: number; is_on?: boolean };
-  sequence_person: { id?: string; sequence_id: string; version_no: number; person_type: 'lead' | 'contact'; person_id: string; sender_id: string; next_step?: number; next_at?: When | null; status?: 'running' | 'answered' | 'finished' | 'stopped' | 'bounced' | 'unsubscribed'; ended_at?: When | null };
-  sequence_step: { sequence_id: string; version_no: number; n: number; kind: 'email' | 'call' | 'task' | 'message'; wait_days?: number; template_id?: string | null };
+  sequence_person: { id?: string; sequence_id: string; version_no: number; person_type: 'lead' | 'contact'; person_id: string; sender_id: string; next_step?: number; next_at?: When | null; status?: 'running' | 'answered' | 'finished' | 'stopped' | 'bounced' | 'unsubscribed'; ended_at?: When | null; started_at?: When; activity_id?: string | null; last_sent_at?: When | null; why?: string | null };
+  sequence_step: { sequence_id: string; version_no: number; n: number; kind: 'email' | 'call' | 'task' | 'message'; wait_days?: number; template_id?: string | null; words?: string | null };
   service_target: { id?: string; name: string; priority: 'low' | 'normal' | 'high' | 'urgent'; kind: 'first answer' | 'solved'; minutes: number; work_hours_id: string; stops_while?: readonly string[]; warn_at?: number | string; escalate_to?: string | null };
   setup_answer: { n: number; question: string; proposal: string; answer?: string | null; answered_by?: string | null; answered_at?: When | null };
   sharing_agreement: { id?: string; agreed_by: string; agreed_at?: When; ended_at?: When | null };
@@ -187,7 +187,7 @@ export interface Tables {
   sign_in_rule: { session_minutes?: number; idle_minutes?: number; networks?: readonly string[]; needs_passkey?: boolean };
   signature: { id?: string; quote_id: string; version_no: number; provider: string; outside_id?: string | null; status?: 'sent' | 'seen' | 'signed' | 'refused' | 'stopped'; signer_name: string; signer_email: string; sent_at?: When; ended_at?: When | null; file_id?: string | null };
   skill: { id?: string; name: string };
-  stage: { id?: string; pipeline_id: string; name: string; position: number; kind?: 'open' | 'won' | 'lost'; needs_fields?: readonly string[] };
+  stage: { id?: string; pipeline_id: string; name: string; position: number; kind?: 'open' | 'won' | 'lost'; needs_fields?: readonly string[]; forecast?: 'commit' | 'best case' | 'pipeline' | 'left out'; chance?: number | string | null; retired_at?: When | null };
   stand_in: { user_id: string; stand_in_id: string; from_day: When; to_day: When };
   subscription: { id?: string; contract_id: string; product_id: string; quantity: number | string; price: number | string; per: 'month' | 'year' | 'unit'; from_day: When; to_day: When; change: 'new' | 'more' | 'less' | 'renewed'; quote_id?: string | null };
   support_case: { id?: string; number: number | string; subject: string; status?: 'new' | 'open' | 'waiting' | 'solved' | 'closed'; priority?: 'low' | 'normal' | 'high' | 'urgent'; channel: 'email' | 'web' | 'chat' | 'whatsapp' | 'phone' | 'api' | 'portal'; account_id?: string | null; contact_id?: string | null; contract_id?: string | null; chat_id?: string | null; queue_id?: string | null; owner_id?: string | null; opened_at?: When; first_answer_at?: When | null; solved_at?: When | null; closed_at?: When | null; follows_id?: string | null; merged_into_id?: string | null; custom?: Json; version?: number; created_at?: When; created_by?: string | null; changed_at?: When; changed_by?: string | null; deleted_at?: When | null };
@@ -283,7 +283,7 @@ export interface Rows {
   customer_check: { id: string; list: string; list_day: string; result: 'clear' | 'possible match' | 'blocked'; decided_by: string | null; note: string | null; checked_at: string };
   dashboard: { id: string; name: string; owner_id: string; shared_with: string[] };
   dashboard_tile: { dashboard_id: string; n: number; report_id: string | null; metric_id: string | null; place: any };
-  deal: { id: string; name: string; account_id: string; stage_id: string; owner_id: string | null; amount: string | null; currency: string | null; close_date: string | null; closed_on: string | null; closed_rate: string | null; next_step: string | null; custom: any; version: number; created_at: string; created_by: string | null; changed_at: string; changed_by: string | null; deleted_at: string | null };
+  deal: { id: string; name: string; account_id: string; stage_id: string; owner_id: string | null; amount: string | null; currency: string | null; close_date: string | null; closed_on: string | null; closed_rate: string | null; next_step: string | null; custom: any; version: number; created_at: string; created_by: string | null; changed_at: string; changed_by: string | null; deleted_at: string | null; forecast: 'commit' | 'best case' | 'pipeline' | 'left out' | null };
   deal_credit: { deal_id: string; touch_id: string; way: 'first' | 'last' | 'even' | 'by place'; share: string };
   deal_member: { deal_id: string; user_id: string; job: string; access: 'read' | 'write' };
   deal_playbook: { deal_id: string; playbook_id: string; step_n: number; since: string };
@@ -308,7 +308,7 @@ export interface Rows {
   field_value: { field_id: string; record_id: string; as_text: string | null; as_number: number | null; as_time: string | null };
   file: { id: string; name: string; media_type: string; bytes: number; sha256: string; store_key: string; scan: 'waiting' | 'clean' | 'infected'; made_by: string | null; made_at: string; deleted_at: string | null };
   file_link: { file_id: string; record_type: string; record_id: string };
-  forecast: { id: string; user_id: string; from_day: string; to_day: string; kind: 'commit' | 'best case' | 'pipeline'; added_up: string; said: string | null; currency: string; rate_day: string; note: string | null; made_by_agent: boolean; made_at: string; sent_at: string | null };
+  forecast: { id: string; user_id: string; from_day: string; to_day: string; kind: 'commit' | 'best case' | 'pipeline'; added_up: string; said: string | null; currency: string; rate_day: string; note: string | null; made_by_agent: boolean; made_at: string; sent_at: string | null; adjusted_by: string | null; adjusts_id: string | null };
   forgotten_person: { person_id: string; address_hashes: string[]; request_id: string; at: string };
   form: { id: string; name: string; live_version: number | null };
   form_entry: { id: string; form_id: string; version_no: number; answers: any; page: string; network: string | null; at: string; looks_like_spam: boolean; lead_id: string | null; consent_id: string | null };
@@ -358,8 +358,8 @@ export interface Rows {
   outside_object: { id: string; kind: string; source: string; source_id: string; account_id: string | null; name: string; details: any; seen_at: string };
   person_key: { person_id: string; wrapped_key: Uint8Array | null; made_at: string; destroyed_at: string | null };
   phone_call: { activity_id: string; direction: 'in' | 'out'; from_number: string; to_number: string; started_at: string; seconds: number; provider_id: string | null; ai_voice: boolean; consent_id: string | null; recording_file_id: string | null; words_file_id: string | null };
-  pipeline: { id: string; name: string };
-  pipeline_snapshot: { taken_on: string; deal_id: string; stage_name: string; stage_kind: string; owner_id: string | null; amount: string | null; currency: string | null; rate: string };
+  pipeline: { id: string; name: string; won_on_signature: boolean };
+  pipeline_snapshot: { taken_on: string; deal_id: string; stage_name: string; stage_kind: string; owner_id: string | null; amount: string | null; currency: string | null; rate: string | null; close_date: string | null; closed_on: string | null; forecast: string | null; pipeline_id: string | null; splits: any };
   play_result: { test_id: string; account_id: string; way: string; drawn_at: string; won: boolean | null };
   play_test: { id: string; name: string; old_way: string; new_way: string; ends_when: string; status: 'running' | 'new way wins' | 'old way wins' | 'stopped'; lowest_doubt: number; started_at: string; ended_at: string | null };
   playbook: { id: string; name: string; when_true: any; is_on: boolean };
@@ -389,7 +389,7 @@ export interface Rows {
   revenue_change: { id: string; contract_id: string; day: string; kind: 'new' | 'more' | 'less' | 'lost' | 'price'; a_month: string; currency: string; rate: string };
   review_request: { id: string; action_run_id: string; asked_by: string; why: string | null; reviewer_id: string | null; outcome: 'stays' | 'changed' | null; at: string; ended_at: string | null };
   role: { id: string; name: string; actions: string[]; hidden_fields: string[]; reach: 'own' | 'team' | 'managed' | 'all' };
-  routing_rule: { id: string; object_type: string; place: number; when_true: any; give_to_kind: 'user' | 'team' | 'territory'; give_to: string; answer_minutes: number | null; is_on: boolean };
+  routing_rule: { id: string; object_type: string; place: number; when_true: any; give_to_kind: 'user' | 'team' | 'territory'; give_to: string; answer_minutes: number | null; is_on: boolean; skill_id: string | null };
   sandbox: { id: string; name: string; copy_tenant: string; is_masked: boolean; copied_at: string | null; status: 'making' | 'ready' | 'gone'; made_by: string; ends_at: string };
   saved_view: { id: string; object_type: string; name: string; owner_id: string; shared_with: string[]; filter: any; columns: string[]; sort: any };
   score_model: { id: string; object_type: string; version_no: number; factors: any; tested: any | null; is_live: boolean; made_at: string };
@@ -398,8 +398,8 @@ export interface Rows {
   segment_person: { segment_id: string; person_type: 'lead' | 'contact'; person_id: string; added_at: string };
   sending_domain: { id: string; domain: string; spf_ok: boolean; dkim_ok: boolean; dmarc_ok: boolean; checked_at: string | null };
   sequence: { id: string; name: string; version_no: number; send_hours: any; most_a_day: number; is_on: boolean };
-  sequence_person: { id: string; sequence_id: string; version_no: number; person_type: 'lead' | 'contact'; person_id: string; sender_id: string; next_step: number; next_at: string | null; status: 'running' | 'answered' | 'finished' | 'stopped' | 'bounced' | 'unsubscribed'; ended_at: string | null };
-  sequence_step: { sequence_id: string; version_no: number; n: number; kind: 'email' | 'call' | 'task' | 'message'; wait_days: number; template_id: string | null };
+  sequence_person: { id: string; sequence_id: string; version_no: number; person_type: 'lead' | 'contact'; person_id: string; sender_id: string; next_step: number; next_at: string | null; status: 'running' | 'answered' | 'finished' | 'stopped' | 'bounced' | 'unsubscribed'; ended_at: string | null; started_at: string; activity_id: string | null; last_sent_at: string | null; why: string | null };
+  sequence_step: { sequence_id: string; version_no: number; n: number; kind: 'email' | 'call' | 'task' | 'message'; wait_days: number; template_id: string | null; words: string | null };
   service_target: { id: string; name: string; priority: 'low' | 'normal' | 'high' | 'urgent'; kind: 'first answer' | 'solved'; minutes: number; work_hours_id: string; stops_while: string[]; warn_at: string; escalate_to: string | null };
   setup_answer: { n: number; question: string; proposal: string; answer: string | null; answered_by: string | null; answered_at: string | null };
   sharing_agreement: { id: string; agreed_by: string; agreed_at: string; ended_at: string | null };
@@ -408,7 +408,7 @@ export interface Rows {
   sign_in_rule: { session_minutes: number; idle_minutes: number; networks: string[]; needs_passkey: boolean };
   signature: { id: string; quote_id: string; version_no: number; provider: string; outside_id: string | null; status: 'sent' | 'seen' | 'signed' | 'refused' | 'stopped'; signer_name: string; signer_email: string; sent_at: string; ended_at: string | null; file_id: string | null };
   skill: { id: string; name: string };
-  stage: { id: string; pipeline_id: string; name: string; position: number; kind: 'open' | 'won' | 'lost'; needs_fields: string[] };
+  stage: { id: string; pipeline_id: string; name: string; position: number; kind: 'open' | 'won' | 'lost'; needs_fields: string[]; forecast: 'commit' | 'best case' | 'pipeline' | 'left out'; chance: string | null; retired_at: string | null };
   stand_in: { user_id: string; stand_in_id: string; from_day: string; to_day: string };
   subscription: { id: string; contract_id: string; product_id: string; quantity: string; price: string; per: 'month' | 'year' | 'unit'; from_day: string; to_day: string; change: 'new' | 'more' | 'less' | 'renewed'; quote_id: string | null };
   support_case: { id: string; number: number; subject: string; status: 'new' | 'open' | 'waiting' | 'solved' | 'closed'; priority: 'low' | 'normal' | 'high' | 'urgent'; channel: 'email' | 'web' | 'chat' | 'whatsapp' | 'phone' | 'api' | 'portal'; account_id: string | null; contact_id: string | null; contract_id: string | null; chat_id: string | null; queue_id: string | null; owner_id: string | null; opened_at: string; first_answer_at: string | null; solved_at: string | null; closed_at: string | null; follows_id: string | null; merged_into_id: string | null; custom: any; version: number; created_at: string; created_by: string | null; changed_at: string; changed_by: string | null; deleted_at: string | null };
@@ -504,7 +504,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   customer_check: { key: ['id'], columns: { id: 'uuid', list: 'text', list_day: 'date', result: 'text', decided_by: 'text', note: 'text', checked_at: 'timestamp with time zone' } },
   dashboard: { key: ['id'], links: { owner_id: 'app_user' }, columns: { id: 'uuid', name: 'text', owner_id: 'uuid', shared_with: 'uuid[]' } },
   dashboard_tile: { key: ['dashboard_id', 'n'], links: { dashboard_id: 'dashboard', metric_id: 'metric', report_id: 'report' }, columns: { dashboard_id: 'uuid', n: 'integer', report_id: 'uuid', metric_id: 'uuid', place: 'jsonb' } },
-  deal: { key: ['id'], version: 'version', bin: true, links: { account_id: 'account', owner_id: 'app_user', stage_id: 'stage' }, columns: { id: 'uuid', name: 'text', account_id: 'uuid', stage_id: 'uuid', owner_id: 'uuid', amount: 'numeric(18,4)', currency: 'character(3)', close_date: 'date', closed_on: 'date', closed_rate: 'numeric(18,8)', next_step: 'text', custom: 'jsonb', version: 'integer', created_at: 'timestamp with time zone', created_by: 'uuid', changed_at: 'timestamp with time zone', changed_by: 'uuid', deleted_at: 'timestamp with time zone' } },
+  deal: { key: ['id'], version: 'version', bin: true, links: { account_id: 'account', owner_id: 'app_user', stage_id: 'stage' }, columns: { id: 'uuid', name: 'text', account_id: 'uuid', stage_id: 'uuid', owner_id: 'uuid', amount: 'numeric(18,4)', currency: 'character(3)', close_date: 'date', closed_on: 'date', closed_rate: 'numeric(18,8)', next_step: 'text', custom: 'jsonb', version: 'integer', created_at: 'timestamp with time zone', created_by: 'uuid', changed_at: 'timestamp with time zone', changed_by: 'uuid', deleted_at: 'timestamp with time zone', forecast: 'text' } },
   deal_credit: { key: ['deal_id', 'touch_id', 'way'], links: { deal_id: 'deal', touch_id: 'touch' }, columns: { deal_id: 'uuid', touch_id: 'uuid', way: 'text', share: 'numeric(6,5)' } },
   deal_member: { key: ['deal_id', 'user_id'], links: { deal_id: 'deal', user_id: 'app_user' }, columns: { deal_id: 'uuid', user_id: 'uuid', job: 'text', access: 'text' } },
   deal_playbook: { key: ['deal_id'], links: { deal_id: 'deal', playbook_id: 'playbook' }, columns: { deal_id: 'uuid', playbook_id: 'uuid', step_n: 'integer', since: 'timestamp with time zone' } },
@@ -529,7 +529,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   field_value: { key: ['field_id', 'record_id'], links: { field_id: 'field_def' }, columns: { field_id: 'uuid', record_id: 'uuid', as_text: 'text', as_number: 'double precision', as_time: 'timestamp with time zone' } },
   file: { key: ['id'], columns: { id: 'uuid', name: 'text', media_type: 'text', bytes: 'bigint', sha256: 'text', store_key: 'text', scan: 'text', made_by: 'uuid', made_at: 'timestamp with time zone', deleted_at: 'timestamp with time zone' } },
   file_link: { key: ['file_id', 'record_type', 'record_id'], links: { file_id: 'file' }, columns: { file_id: 'uuid', record_type: 'text', record_id: 'uuid' } },
-  forecast: { key: ['id'], links: { user_id: 'app_user' }, columns: { id: 'uuid', user_id: 'uuid', from_day: 'date', to_day: 'date', kind: 'text', added_up: 'numeric(18,4)', said: 'numeric(18,4)', currency: 'character(3)', rate_day: 'date', note: 'text', made_by_agent: 'boolean', made_at: 'timestamp with time zone', sent_at: 'timestamp with time zone' } },
+  forecast: { key: ['id'], links: { user_id: 'app_user' }, columns: { id: 'uuid', user_id: 'uuid', from_day: 'date', to_day: 'date', kind: 'text', added_up: 'numeric(18,4)', said: 'numeric(18,4)', currency: 'character(3)', rate_day: 'date', note: 'text', made_by_agent: 'boolean', made_at: 'timestamp with time zone', sent_at: 'timestamp with time zone', adjusted_by: 'uuid', adjusts_id: 'uuid' } },
   forgotten_person: { key: ['person_id'], links: { request_id: 'privacy_request' }, columns: { person_id: 'uuid', address_hashes: 'text[]', request_id: 'uuid', at: 'timestamp with time zone' } },
   form: { key: ['id'], columns: { id: 'uuid', name: 'text', live_version: 'integer' } },
   form_entry: { key: ['id'], links: { consent_id: 'consent', lead_id: 'lead' }, columns: { id: 'uuid', form_id: 'uuid', version_no: 'integer', answers: 'jsonb', page: 'text', network: 'inet', at: 'timestamp with time zone', looks_like_spam: 'boolean', lead_id: 'uuid', consent_id: 'uuid' } },
@@ -579,8 +579,8 @@ export const tables: { readonly [T in TableName]: Table } = {
   outside_object: { key: ['id'], unique: [['source', 'kind', 'source_id']], links: { account_id: 'account' }, columns: { id: 'uuid', kind: 'text', source: 'text', source_id: 'text', account_id: 'uuid', name: 'text', details: 'jsonb', seen_at: 'timestamp with time zone' } },
   person_key: { key: ['person_id'], columns: { person_id: 'uuid', wrapped_key: 'bytea', made_at: 'timestamp with time zone', destroyed_at: 'timestamp with time zone' } },
   phone_call: { key: ['activity_id'], links: { activity_id: 'activity', consent_id: 'consent', recording_file_id: 'file', words_file_id: 'file' }, columns: { activity_id: 'uuid', direction: 'text', from_number: 'text', to_number: 'text', started_at: 'timestamp with time zone', seconds: 'integer', provider_id: 'text', ai_voice: 'boolean', consent_id: 'uuid', recording_file_id: 'uuid', words_file_id: 'uuid' } },
-  pipeline: { key: ['id'], columns: { id: 'uuid', name: 'text' } },
-  pipeline_snapshot: { key: ['taken_on', 'deal_id'], columns: { taken_on: 'date', deal_id: 'uuid', stage_name: 'text', stage_kind: 'text', owner_id: 'uuid', amount: 'numeric(18,4)', currency: 'character(3)', rate: 'numeric(18,8)' } },
+  pipeline: { key: ['id'], columns: { id: 'uuid', name: 'text', won_on_signature: 'boolean' } },
+  pipeline_snapshot: { key: ['taken_on', 'deal_id'], columns: { taken_on: 'date', deal_id: 'uuid', stage_name: 'text', stage_kind: 'text', owner_id: 'uuid', amount: 'numeric(18,4)', currency: 'character(3)', rate: 'numeric(18,8)', close_date: 'date', closed_on: 'date', forecast: 'text', pipeline_id: 'uuid', splits: 'jsonb' } },
   play_result: { key: ['test_id', 'account_id'], links: { account_id: 'account', test_id: 'play_test' }, columns: { test_id: 'uuid', account_id: 'uuid', way: 'text', drawn_at: 'timestamp with time zone', won: 'boolean' } },
   play_test: { key: ['id'], columns: { id: 'uuid', name: 'text', old_way: 'text', new_way: 'text', ends_when: 'text', status: 'text', lowest_doubt: 'double precision', started_at: 'timestamp with time zone', ended_at: 'timestamp with time zone' } },
   playbook: { key: ['id'], columns: { id: 'uuid', name: 'text', when_true: 'jsonb', is_on: 'boolean' } },
@@ -610,7 +610,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   revenue_change: { key: ['id'], links: { contract_id: 'contract' }, columns: { id: 'uuid', contract_id: 'uuid', day: 'date', kind: 'text', a_month: 'numeric(18,4)', currency: 'character(3)', rate: 'numeric(18,8)' } },
   review_request: { key: ['id'], links: { action_run_id: 'action_run', reviewer_id: 'app_user' }, columns: { id: 'uuid', action_run_id: 'uuid', asked_by: 'text', why: 'text', reviewer_id: 'uuid', outcome: 'text', at: 'timestamp with time zone', ended_at: 'timestamp with time zone' } },
   role: { key: ['id'], unique: [['name']], columns: { id: 'uuid', name: 'text', actions: 'text[]', hidden_fields: 'text[]', reach: 'text' } },
-  routing_rule: { key: ['id'], columns: { id: 'uuid', object_type: 'text', place: 'integer', when_true: 'jsonb', give_to_kind: 'text', give_to: 'uuid', answer_minutes: 'integer', is_on: 'boolean' } },
+  routing_rule: { key: ['id'], columns: { id: 'uuid', object_type: 'text', place: 'integer', when_true: 'jsonb', give_to_kind: 'text', give_to: 'uuid', answer_minutes: 'integer', is_on: 'boolean', skill_id: 'uuid' } },
   sandbox: { key: ['id'], links: { made_by: 'app_user' }, columns: { id: 'uuid', name: 'text', copy_tenant: 'uuid', is_masked: 'boolean', copied_at: 'timestamp with time zone', status: 'text', made_by: 'uuid', ends_at: 'timestamp with time zone' } },
   saved_view: { key: ['id'], links: { object_type: 'object_type', owner_id: 'app_user' }, columns: { id: 'uuid', object_type: 'text', name: 'text', owner_id: 'uuid', shared_with: 'uuid[]', filter: 'jsonb', columns: 'text[]', sort: 'jsonb' } },
   score_model: { key: ['id'], columns: { id: 'uuid', object_type: 'text', version_no: 'integer', factors: 'jsonb', tested: 'jsonb', is_live: 'boolean', made_at: 'timestamp with time zone' } },
@@ -619,8 +619,8 @@ export const tables: { readonly [T in TableName]: Table } = {
   segment_person: { key: ['segment_id', 'person_type', 'person_id'], links: { segment_id: 'segment' }, columns: { segment_id: 'uuid', person_type: 'text', person_id: 'uuid', added_at: 'timestamp with time zone' } },
   sending_domain: { key: ['id'], unique: [['domain']], columns: { id: 'uuid', domain: 'text', spf_ok: 'boolean', dkim_ok: 'boolean', dmarc_ok: 'boolean', checked_at: 'timestamp with time zone' } },
   sequence: { key: ['id'], columns: { id: 'uuid', name: 'text', version_no: 'integer', send_hours: 'jsonb', most_a_day: 'integer', is_on: 'boolean' } },
-  sequence_person: { key: ['id'], links: { sender_id: 'app_user', sequence_id: 'sequence' }, columns: { id: 'uuid', sequence_id: 'uuid', version_no: 'integer', person_type: 'text', person_id: 'uuid', sender_id: 'uuid', next_step: 'integer', next_at: 'timestamp with time zone', status: 'text', ended_at: 'timestamp with time zone' } },
-  sequence_step: { key: ['sequence_id', 'version_no', 'n'], links: { sequence_id: 'sequence', template_id: 'template' }, columns: { sequence_id: 'uuid', version_no: 'integer', n: 'integer', kind: 'text', wait_days: 'integer', template_id: 'uuid' } },
+  sequence_person: { key: ['id'], links: { sender_id: 'app_user', sequence_id: 'sequence' }, columns: { id: 'uuid', sequence_id: 'uuid', version_no: 'integer', person_type: 'text', person_id: 'uuid', sender_id: 'uuid', next_step: 'integer', next_at: 'timestamp with time zone', status: 'text', ended_at: 'timestamp with time zone', started_at: 'timestamp with time zone', activity_id: 'uuid', last_sent_at: 'timestamp with time zone', why: 'text' } },
+  sequence_step: { key: ['sequence_id', 'version_no', 'n'], links: { sequence_id: 'sequence', template_id: 'template' }, columns: { sequence_id: 'uuid', version_no: 'integer', n: 'integer', kind: 'text', wait_days: 'integer', template_id: 'uuid', words: 'text' } },
   service_target: { key: ['id'], unique: [['name', 'priority', 'kind']], links: { escalate_to: 'app_user', work_hours_id: 'work_hours' }, columns: { id: 'uuid', name: 'text', priority: 'text', kind: 'text', minutes: 'integer', work_hours_id: 'uuid', stops_while: 'text[]', warn_at: 'numeric(4,3)', escalate_to: 'uuid' } },
   setup_answer: { key: ['n'], links: { answered_by: 'app_user' }, columns: { n: 'smallint', question: 'text', proposal: 'text', answer: 'text', answered_by: 'uuid', answered_at: 'timestamp with time zone' } },
   sharing_agreement: { key: ['id'], links: { agreed_by: 'app_user' }, columns: { id: 'uuid', agreed_by: 'uuid', agreed_at: 'timestamp with time zone', ended_at: 'timestamp with time zone' } },
@@ -629,7 +629,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   sign_in_rule: { key: [], columns: { session_minutes: 'integer', idle_minutes: 'integer', networks: 'cidr[]', needs_passkey: 'boolean' } },
   signature: { key: ['id'], links: { file_id: 'file' }, columns: { id: 'uuid', quote_id: 'uuid', version_no: 'integer', provider: 'text', outside_id: 'text', status: 'text', signer_name: 'text', signer_email: 'text', sent_at: 'timestamp with time zone', ended_at: 'timestamp with time zone', file_id: 'uuid' } },
   skill: { key: ['id'], unique: [['name']], columns: { id: 'uuid', name: 'text' } },
-  stage: { key: ['id'], unique: [['pipeline_id', 'position']], links: { pipeline_id: 'pipeline' }, columns: { id: 'uuid', pipeline_id: 'uuid', name: 'text', position: 'integer', kind: 'text', needs_fields: 'text[]' } },
+  stage: { key: ['id'], unique: [['pipeline_id', 'position']], links: { pipeline_id: 'pipeline' }, columns: { id: 'uuid', pipeline_id: 'uuid', name: 'text', position: 'integer', kind: 'text', needs_fields: 'text[]', forecast: 'text', chance: 'numeric(5,4)', retired_at: 'timestamp with time zone' } },
   stand_in: { key: ['user_id', 'from_day'], links: { stand_in_id: 'app_user', user_id: 'app_user' }, columns: { user_id: 'uuid', stand_in_id: 'uuid', from_day: 'date', to_day: 'date' } },
   subscription: { key: ['id'], links: { contract_id: 'contract', product_id: 'product', quote_id: 'quote' }, columns: { id: 'uuid', contract_id: 'uuid', product_id: 'uuid', quantity: 'numeric(18,4)', price: 'numeric(18,4)', per: 'text', from_day: 'date', to_day: 'date', change: 'text', quote_id: 'uuid' } },
   support_case: { key: ['id'], version: 'version', bin: true, unique: [['number']], links: { account_id: 'account', chat_id: 'chat', contact_id: 'contact', contract_id: 'contract', follows_id: 'support_case', merged_into_id: 'support_case', owner_id: 'app_user', queue_id: 'queue' }, columns: { id: 'uuid', number: 'bigint', subject: 'text', status: 'text', priority: 'text', channel: 'text', account_id: 'uuid', contact_id: 'uuid', contract_id: 'uuid', chat_id: 'uuid', queue_id: 'uuid', owner_id: 'uuid', opened_at: 'timestamp with time zone', first_answer_at: 'timestamp with time zone', solved_at: 'timestamp with time zone', closed_at: 'timestamp with time zone', follows_id: 'uuid', merged_into_id: 'uuid', custom: 'jsonb', version: 'integer', created_at: 'timestamp with time zone', created_by: 'uuid', changed_at: 'timestamp with time zone', changed_by: 'uuid', deleted_at: 'timestamp with time zone' } },

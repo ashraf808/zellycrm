@@ -25,7 +25,7 @@ export const findRecords = question('record.find', {
 });
 
 export const getRecord = question('record.get', {
-  description: 'Opens one record with all fields this person may see, its timeline of emails, calls, meetings, tasks, notes and changes, the records that belong to it, and the fields this person may change. A record that was merged away answers with the one it went into. Use it before you change a record, because a change needs its version.',
+  description: 'Opens one record with all fields this person may see, its timeline of emails, calls, meetings, tasks, notes and changes, the records that belong to it, and the fields this person may change. panels holds what belongs to its kind, such as the score of a lead or the steps of a deal. A record that was merged away answers with the one it went into. Use it before you change a record, because a change needs its version.',
   touches: () => [],
   async answer(tx, i, actor, around) {
     const ref = await follow(tx, { type: await kindOf(tx, i.type), id: i.id }), no = await around.permissions.mayDo(tx, actor.userId, 'record.get', [{ ...ref, need: 'read' }], actor);
@@ -40,7 +40,7 @@ export const getRecord = question('record.get', {
     if (Object.keys(known).length) record.$names = known;
     const change = changesWith(ref.type), mine = change && !full.deleted ? (await reachOf(tx, await viewerFor(tx, actor.userId, change), [ref])).get(`${ref.type} ${ref.id}`) === 'write' && (v.can?.(change) ?? v.seesAll) && (!actor.may || actor.may.some((m) => m === '*' || m === change || m === `${change.split('.')[0]}.*`)) : false;
     const mayChange = mine ? [...defs.values()].filter((d) => !d.fixed && !hide(ref, d.name) && (d.name !== 'owner_id' || (v.can?.('record.change_owner') ?? v.seesAll))).map((d) => d.name) : [];
-    return { record, version: typeof full.version === 'number' ? full.version : 1, timeline: await timeline(tx, actor.userId, ref), links, mayChange };
+    return { record, version: typeof full.version === 'number' ? full.version : 1, timeline: await timeline(tx, actor.userId, ref), links, mayChange, panels: (await around.panels?.(tx, ref, actor.userId)) ?? {} };
   },
 });
 
@@ -52,6 +52,7 @@ export const changeOwner = action('record.change_owner', {
     if (!to) throw notFound('colleague');
     if (to.status !== 'active') throw wrong('ownerId', 'this person was switched off');
     if (!i.records.length) throw wrong('records', 'needs at least one record');
+    await w.ask('record.change_owner', ...i.records);
     for (const r of i.records) {
       const table = tableOf(r.type), rule = ruleOf(r.type);
       if (!('owner_id' in tables[table].columns) || table === 'what_if') throw wrong('records', `a ${nameOf(r.type)} has no owner`);

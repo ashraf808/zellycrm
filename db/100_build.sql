@@ -42,6 +42,25 @@ create index on app.approval_request (tenant_id, record_type, record_id, id desc
 -- The rules of a country decide whether somebody may be written to, so a lead needs its country and its phone as much as a person does.
 alter table app.lead add column phone text check (phone ~ '^\+[1-9][0-9]{6,14}$'), add column phone_as_typed text, add column country char(2);
 
+-- ---------- sales ----------
+-- A forecast adds deals up by how sure they are. The stage says it for most of them, and the owner may say it for one deal.
+alter table app.stage add column forecast text not null default 'pipeline' check (forecast in ('commit', 'best case', 'pipeline', 'left out')), add column chance numeric(5, 4) check (chance between 0 and 1),
+  add column retired_at timestamptz;                   -- an old stage stays for the history of its deals
+alter table app.pipeline add column won_on_signature boolean not null default true;
+alter table app.deal add column forecast text check (forecast in ('commit', 'best case', 'pipeline', 'left out'));
+create index deal_by_close on app.deal (tenant_id, close_date) where deleted_at is null;
+create index deal_closed_on on app.deal (tenant_id, closed_on) where closed_on is not null;
+-- Open deals stand in every picture. A closed one stands once, on the day after it closed, and counts from then on.
+alter table app.pipeline_snapshot alter column rate drop not null, add column close_date date, add column closed_on date, add column forecast text, add column pipeline_id uuid, add column splits jsonb not null default '[]';
+create index pipeline_snapshot_by_deal on app.pipeline_snapshot (tenant_id, deal_id, taken_on);
+alter table app.forecast add column adjusted_by uuid, add column adjusts_id uuid;
+alter table app.routing_rule add column skill_id uuid;
+create index assignment_waiting on app.assignment (tenant_id, answer_by) where answered_at is null and moved_on_at is null;
+create index assignment_by_record on app.assignment (tenant_id, record_type, record_id);
+alter table app.sequence_step add column words text;
+alter table app.sequence_person add column started_at timestamptz not null default now(), add column activity_id uuid, add column last_sent_at timestamptz, add column why text;
+create index sequence_person_by_person on app.sequence_person (tenant_id, person_id) where status = 'running';
+
 -- ---------- messages ----------
 -- A lawyer has looked at this line. Until then an AI voice stays off in that country, whatever a source says.
 alter table ref.country_rule add column cleared_on date;

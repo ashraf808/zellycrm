@@ -103,6 +103,10 @@ export const objects: Module = {
   listeners: [
     { name: 'objects: keep the search up to date', module: 'objects', on: ['account.*', 'contact.*', 'lead.*', 'deal.*', 'case.*', 'quote.*', 'contract.*', 'activity.*', 'task.*', 'record.*', 'catalog.changed', 'campaign.*', 'article.published', 'run.undone'], within: 5, run: searchFollows },
     { name: 'objects: add up roll-ups', module: 'objects', on: ['account.*', 'contact.*', 'lead.*', 'deal.*', 'case.*', 'quote.*', 'contract.*', 'activity.*', 'task.*', 'record.*', 'run.undone'], within: 5, async run(tx, e) { if (e.by !== 'system' || e.record === undefined || (await changesOf(tx, e.run)).length) await rollUps(tx, await touched(tx, e), await changesOf(tx, e.run), e.run); } },
+    { name: 'objects: add up money at the new rates', module: 'objects', on: ['fx_rate.loaded'], within: 3600, async run(tx, e) {
+      for (const f of (await tx.query<{ id: string }>(`select f.id from app.field_def f where f.kind = 'roll-up' and f.deleted_at is null and f.settings ->> 'how' <> 'count' and exists (select 1 from app.field_def x where x.object_type = f.settings ->> 'of' and x.name = f.settings ->> 'field' and x.kind = 'money')
+          and not exists (select 1 from app.job j where j.kind = 'field.fill' and j.record_id = f.id and j.state = 'waiting')`)).rows) await queue(tx, 'field.fill', { fieldId: f.id }, { record: { type: 'field_def', id: f.id }, run: e.run });
+    } },
     { name: 'objects: look at new files', module: 'objects', on: ['file.attached'], within: 60, async run(tx, e) { if (e.record) await queue(tx, 'file.scan', { fileId: e.record.id }, { record: e.record, run: e.run }); } },
     { name: 'objects: fill the index of a field', module: 'objects', on: ['field.changed', 'object.changed'], within: 60, async run(tx, e) {
       if (e.record?.type !== 'field_def') return;

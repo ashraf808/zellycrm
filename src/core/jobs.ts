@@ -1,6 +1,6 @@
 // Long jobs and work that comes back by the clock. A job runs in small parts, and each part saves its place together with its work.
 // So a worker can be killed at any moment: the next one goes on after the last part, and nothing happens twice.
-import { known, Refused, system, tell, type Ref, type Tx } from './action.ts';
+import { known, Refused, system, tell, type Actor, type Ref, type Tx } from './action.ts';
 import { dispatch, holding, waitAfter } from './events.ts';
 import type { Job, JobKind, Part, Runtime } from './runtime.ts';
 import type { Rows } from './tables.ts';
@@ -17,6 +17,8 @@ export async function queue(tx: Tx, kind: string, input: object, more: { record?
   return (await tx.query<{ id: string }>(`insert into app.job (tenant_id, kind, input, record_type, record_id, for_user_id, action_run_id, next_at, total) values (app.tenant(), $1, $2, $3, $4, $5, $6, coalesce($7::timestamptz, now()), $8) returning id`,
     [kind, JSON.stringify(input), more.record?.type ?? null, more.record?.id ?? null, more.forUser ?? null, more.run ?? null, more.at instanceof Date ? more.at.toISOString() : more.at ?? null, more.total ?? null])).rows[0]!.id;
 }
+/** A job at work. Its own number stands in the audit log, so everything it did can be found and taken back. */
+export const forJob = (jobId: string): Actor => ({ ...system(), id: jobId });
 /** Takes a job away that hasn't begun, such as a deletion that somebody called off. */
 export const drop = (tx: Tx, kind: string, record?: Ref): Promise<unknown> => tx.query(`delete from app.job where kind = $1 and state = 'waiting' and ($2::uuid is null or record_id = $2)`, [kind, record?.id ?? null]);
 const MOST_TRIES = 6;

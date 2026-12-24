@@ -166,9 +166,9 @@ export async function deliver(job: Job, rt: Runtime, tenantId: string): Promise<
     return { wait: 5 };
   }
 }
-/** Takes every message back that is planned for these addresses and hasn't left yet. */
-export async function takeOut(w: Work, only: { personIds?: readonly string[]; addresses?: readonly string[] }, why: string): Promise<number> {
-  const rows = await w.rows<{ id: string; activity_id: string | null }>(`select id, activity_id from app.outbound where status = 'waiting' and (person_id = any ($1::uuid[]) or address = any ($2::text[])) for update`, [only.personIds ?? [], only.addresses ?? []]);
+/** Takes every message back that is planned for these addresses, or is one of these, and hasn't left yet. */
+export async function takeOut(w: Work, only: { personIds?: readonly string[]; addresses?: readonly string[]; activityIds?: readonly string[] }, why: string): Promise<number> {
+  const rows = await w.rows<{ id: string; activity_id: string | null }>(`select id, activity_id from app.outbound where status = 'waiting' and (person_id = any ($1::uuid[]) or address = any ($2::text[]) or activity_id = any ($3::uuid[])) for update`, [only.personIds ?? [], only.addresses ?? [], only.activityIds ?? []]);
   for (const r of rows) { await w.set('outbound', r.id, { status: 'blocked', blocked_why: why }); if (r.activity_id) w.tell({ type: 'activity', id: r.activity_id }, 'mail.blocked'); }
   return rows.length;
 }

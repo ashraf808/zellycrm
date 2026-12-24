@@ -45,7 +45,7 @@ export const inviteUser = action('user.invite', {
 });
 
 export const updateUser = action('user.update', {
-  description: 'Changes the manager, the team or the roles of a colleague. The list of roles replaces the old one. What the person can see follows within seconds, also in conversations that are open.',
+  description: 'Changes the manager, the team, the roles or the skills of a colleague. The list of roles or skills replaces the old one. A skill is a word such as French or billing, and new leads and cases go to people who have it. What the person can see follows within seconds, also in conversations that are open.',
   touches: () => [],
   async run(w, i) {
     await w.take('app_user', i.userId);
@@ -53,9 +53,15 @@ export const updateUser = action('user.update', {
     if (i.teamId && !(await w.look('team', i.teamId))) throw notFound('team');
     await w.set('app_user', i.userId, { manager_id: i.managerId, team_id: i.teamId });
     if (i.roleIds) { if (!i.roleIds.length) throw wrong('roleIds', 'name at least one role'); await setRoles(w, i.userId, i.roleIds); }
+    if (i.skills) {
+      const want = new Map([...new Set(i.skills.map((s) => s.trim()).filter(Boolean))].map((s) => [s.toLowerCase(), s])), have = new Map((await w.rows<{ id: string; name: string }>('select s.id, s.name from app.user_skill u join app.skill s on s.id = u.skill_id where u.user_id = $1', [i.userId])).map((s) => [s.name.toLowerCase(), s.id]));
+      for (const [k, id] of have) if (!want.has(k)) await w.remove('user_skill', { user_id: i.userId, skill_id: id });
+      for (const [k, name] of want) if (!have.has(k)) await w.add('user_skill', { user_id: i.userId, skill_id: (await w.row<{ id: string }>('select id from app.skill where lower(name) = $1', [k]))?.id ?? await w.add('skill', { name }) });
+    }
     await anAdminStays(w);
     return { type: 'app_user', id: i.userId };
   },
+  differences: (i, s) => [...(i.managerId === undefined || s.manager_id === i.managerId ? [] : ['manager']), ...(i.teamId === undefined || s.team_id === i.teamId ? [] : ['team']), ...(!i.roleIds || JSON.stringify([...new Set(i.roleIds)].sort()) === JSON.stringify(s.role_ids) ? [] : ['roles'])],
   read: async (tx, ref) => ({ ...(await readBack(tx, ref)), role_ids: (await tx.query<{ role_id: string }>('select role_id from app.user_role where user_id = $1 order by role_id', [ref.id])).rows.map((r) => r.role_id) }),
 });
 
@@ -137,7 +143,7 @@ export const unshareRecord = action('record.unshare', {
   differences: false,
 });
 
-const GROUP_KINDS: Record<string, 'user' | 'team' | 'role' | 'territory'> = { app_user: 'user', user: 'user', team: 'team', role: 'role', territory: 'territory' };
+export const GROUP_KINDS: Record<string, 'user' | 'team' | 'role' | 'territory'> = { app_user: 'user', user: 'user', team: 'team', role: 'role', territory: 'territory' };
 export const saveSharingRule = action('sharing_rule.save', {
   description: 'Shares all records that fit a condition with a person, a team, a role or a territory, now and in the future. For example: all deals above 100,000 with the finance team, to read.',
   touches: () => [],

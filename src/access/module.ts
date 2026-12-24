@@ -1,6 +1,6 @@
-import { NOBODY, system, type Actor, type Change, type Ref, type Tx } from '../core/action.ts';
+import { NOBODY, system, type Change, type Ref, type Tx } from '../core/action.ts';
 import { changesOf } from '../core/events.ts';
-import { queue } from '../core/jobs.ts';
+import { forJob, queue } from '../core/jobs.ts';
 import { isCustom, tableOf } from '../core/names.ts';
 import type { Event, Module, Runtime } from '../core/runtime.ts';
 import { tables, type TableName } from '../core/tables.ts';
@@ -53,7 +53,7 @@ async function wholeKind(tx: Tx, kind: string, run: string): Promise<void> {
 /** Every table whose rows belong to a person. A new table with an owner is handed over without anybody thinking of it. */
 const PERSONAL = new Set<TableName>(['what_if']);
 export const OWNED: readonly TableName[] = (Object.keys(tables) as TableName[]).filter((t) => 'owner_id' in tables[t].columns && tables[t].key.includes('id') && !PERSONAL.has(t));
-const forJob = (jobId: string): Actor => ({ ...system(), id: jobId });
+
 
 export const access: Module = {
   id: 'access',
@@ -109,8 +109,10 @@ export const access: Module = {
     } },
   ],
 };
-async function countOwned(tx: Tx, userId: string): Promise<number> { let n = 0; for (const t of OWNED) n += (await tx.query<{ n: number }>(`select count(*)::int as n from app."${t}" where owner_id = $1`, [userId])).rows[0]!.n; return n; }
+/** A closed deal stays with the person who won or lost it, also after they left. */
+const open = (t: TableName) => (t === 'deal' ? ' and closed_on is null' : '');
+async function countOwned(tx: Tx, userId: string): Promise<number> { let n = 0; for (const t of OWNED) n += (await tx.query<{ n: number }>(`select count(*)::int as n from app."${t}" where owner_id = $1${open(t)}`, [userId])).rows[0]!.n; return n; }
 async function owned(tx: Tx, table: TableName, userId: string): Promise<Ref[]> {
-  return (await tx.query<{ id: string; type: string }>(`select id, ${table === 'custom_record' ? 'object_type' : `'${table}'`} as type from app."${table}" where owner_id = $1 order by id limit 200`, [userId])).rows.map((r) => ({ type: r.type, id: r.id }));
+  return (await tx.query<{ id: string; type: string }>(`select id, ${table === 'custom_record' ? 'object_type' : `'${table}'`} as type from app."${table}" where owner_id = $1${open(table)} order by id limit 200`, [userId])).rows.map((r) => ({ type: r.type, id: r.id }));
 }
 
