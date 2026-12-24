@@ -33,6 +33,7 @@ export function fits(f: MaybeFilter | null | undefined, record: Record<string, u
   const nothing = have === null || have === undefined || have === '' || (Array.isArray(have) && have.length === 0);
   if (c.is === 'empty') return nothing;
   if (c.is === 'filled') return !nothing;
+  if (c.is === '=' && (want === null || want === undefined || want === '')) return nothing;
   if (c.is === '!=') return nothing ? !(want === null || want === undefined || want === '') : compare(have, want) !== 0;
   if (nothing) return false;
   if (Array.isArray(have)) return c.is === 'has' || c.is === '=' ? have.some((x) => compare(x, want) === 0) : c.is === 'in' ? have.some((x) => asList(want).some((y) => compare(x, y) === 0)) : false;

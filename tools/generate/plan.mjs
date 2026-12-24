@@ -35,7 +35,7 @@ const text = z.string().max(100_000), words = text.min(1), id = z.uuid(), int = 
 const email = z.email().max(320), phone = z.string().overwrite((v) => v.replace(/\\(0\\)/g, '').replace(/[\\s().\\-/]/g, '')).regex(/^\\+?[0-9]{5,16}$/, 'is not a phone number. Write it with its country code, such as +4915112345678'), address = z.url().max(2000), country = z.string().regex(/^[A-Z]{2}$/), currency = z.string().regex(/^[A-Z]{3}$/);
 const ids = z.array(id).max(1000), ints = z.array(int).max(1000), list = z.array(z.string().max(10_000)).max(1000), map = z.record(z.string(), z.unknown()), maps = z.array(map).max(1000);
 const money = z.strictObject({ amount: z.string().regex(/^-?[0-9]{1,15}(\\.[0-9]{1,4})?$/), currency }), period = z.strictObject({ from: date, to: date });
-const ref = z.strictObject({ type: z.string().max(60), id, name: z.string().optional() }), refs = z.array(ref).max(1000), filter = Filter, sort = z.strictObject({ field: z.string(), down: bool.optional() });
+const ref = z.strictObject({ type: z.string().max(60), id, name: z.string().optional() }), refs = z.array(ref).max(1000), filter = z.union([z.strictObject({}), Filter]), sort = z.strictObject({ field: z.string(), down: bool.optional() });
 const list_of = <T extends z.ZodType>(row: T) => z.array(row);
 
 /** Everything that changes something. */

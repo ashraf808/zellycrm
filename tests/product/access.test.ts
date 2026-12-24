@@ -42,20 +42,34 @@ describe('customers', () => {
     await w.rt.act('run.undo', { tenantId: c.id, actor: system(), input: { runId: run.status === 'done' ? run.runId : '' }, retryKey: 'u' });
     await c.act('team.save', { name: 'North' });
   });
+  it('lets nobody at a customer open a blocked customer again, or lift the limits that were agreed', async () => {
+    const c = await customer(w), blocked = await w.rt.act('tenant.suspend', { tenantId: c.id, actor: system(), input: { isSuspended: true, why: 'a sanctions list' }, retryKey: 'b' }) as { runId: string };
+    // An automation works for a person of the customer, so it can't do it either.
+    for (const by of [c.as('admin'), { ...system(), userId: c.admin }]) {
+      expect(await refused(c.act('tenant.suspend', { isSuspended: false, why: 'please' }, by))).toMatchObject({ code: 'not_allowed' });
+      expect(await refused(c.undo(blocked.runId, by))).toMatchObject({ code: 'not_allowed' });
+      for (const [name, input] of [['tenant.set_flag', { flag: 'new_thing', isOn: true }], ['bill.prepare', { period: { from: '2027-03-01', to: '2027-03-31' } }]] as const) expect(await refused(c.act(name, input, by)), name).toMatchObject({ code: 'not_allowed' });
+    }
+    await c.undo(blocked.runId, system());
+    const emails = (await c.ask('usage.get')).meters.find((m: { meter: string }) => m.meter === 'emails').limit as number;
+    await c.act('tenant.set_plan', { limits: { emails: 0 } }); await c.act('tenant.set_plan', { limits: { emails } });
+    for (const most of [emails + 1, null]) expect(await refused(c.act('tenant.set_plan', { limits: { emails: most } })), String(most)).toMatchObject({ code: 'input_wrong' });
+    await c.act('tenant.set_plan', { limits: { emails: emails * 10 } }, system()); await c.act('tenant.set_plan', { limits: { emails: emails * 5 } });
+  });
   it('works out a bill from seats and tasks, once for each day', async () => {
     const c = await customer(w, {}, { seats: 20 });
     await c.sql(`insert into app.usage_day (tenant_id, day, meter, amount) values (app.tenant(), '2027-03-10', 'agent tasks', 12500)`);
-    const id = await c.make('bill.prepare', { period: { from: '2027-03-01', to: '2027-03-31' } });
+    const id = await c.make('bill.prepare', { period: { from: '2027-03-01', to: '2027-03-31' } }, system());
     expect((await c.sql('select net from app.bill'))[0]).toMatchObject({ net: '1250.0000' });          // 20 × 60, and 500 tasks at 10 cents
-    expect(await refused(c.act('bill.prepare', { period: { from: '2027-03-31', to: '2027-04-30' } }))).toMatchObject({ code: 'rule_broken' });
-    expect(await refused(c.act('bill.send', { billId: id }))).toMatchObject({ code: 'outside_down' });
+    expect(await refused(c.act('bill.prepare', { period: { from: '2027-03-31', to: '2027-04-30' } }, system()))).toMatchObject({ code: 'rule_broken' });
+    expect(await refused(c.act('bill.send', { billId: id }, system()))).toMatchObject({ code: 'outside_down' });
   });
   it('books the deletion 30 days after the last day, and takes the end back', async () => {
     const c = await customer(w);
     const run = await c.act('tenant.close', { why: 'moved to another product', lastDay: '2027-06-30' }); await c.settle();
     expect(await c.sql(`select kind, next_at from app.job where kind = 'tenant.delete'`)).toEqual([{ kind: 'tenant.delete', next_at: '2027-07-30T03:00:00.000Z' }]);
     expect(await refused(c.act('team.save', { name: 'x' }))).toMatchObject({ code: 'tenant_blocked' });
-    await w.rt.act('run.undo', { tenantId: c.id, actor: system(), input: { runId: run.runId }, retryKey: 'u' });
+    await c.undo(run.runId); await c.act('team.save', { name: 'x' });                                  // the customer takes it back by itself
     expect((await c.sql('select status from app.tenant'))[0]).toEqual({ status: 'active' });
   });
 });

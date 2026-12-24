@@ -28,6 +28,16 @@ create table app.duty (
 -- The browser holds the number of the session and a secret. Only the fingerprint of the secret is stored here.
 alter table app.user_session add column secret_hash text, add column via text not null default 'web' check (via in ('web', 'phone', 'portal')), add column has_passkey boolean not null default false;
 
+-- ---------- approvals ----------
+-- A no without its reason teaches nobody anything. The hours say when somebody is reminded and when the manager gets the question.
+alter table app.approval add column note text;
+alter table app.approval_request add column note text;
+alter table app.approval_step add column remind_hours integer not null default 24 check (remind_hours > 0), add column escalate_hours integer check (escalate_hours > 0), add column policy_id uuid,
+  add foreign key (tenant_id, policy_id) references app.approval_policy (tenant_id, id);
+create index on app.approval_step (tenant_id, approver_id) where status = 'waiting';
+create index on app.approval (tenant_id, approver_id) where status = 'waiting';
+create index on app.approval_request (tenant_id, record_type, record_id, id desc);
+
 -- ---------- the same protection as for every other table ----------
 do $$
 declare t text;

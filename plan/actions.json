@@ -1,5 +1,5 @@
 {
-"note": "Every action of the whole product. input: a name with ? may be left out. Types are explained in scripts/lib/shapes.mjs. An action with people_only never runs for an agent, whatever its level. One with connection_only is run by our own connections alone, when something comes in from outside. long: it starts a long job. direct: a tool of its own for other AI agents. gives: what a reading action gives back. Every other action gives the saved record back. scripts/check-data.mjs and scripts/architecture.mjs check this file, and scripts/openapi.mjs writes docs/api/openapi.json from it.",
+"note": "Every action of the whole product. input: a name with ? may be left out. Types are explained in scripts/lib/shapes.mjs. An action with people_only never runs for an agent, whatever its level. One with connection_only is run by our own side alone: by a connection when something comes in from outside, or by the company that runs the product, such as blocking a customer. Nobody at a customer can run it, whatever their role says. long: it starts a long job. direct: a tool of its own for other AI agents. gives: what a reading action gives back. Every other action gives the saved record back. scripts/check-data.mjs and scripts/architecture.mjs check this file, and scripts/openapi.mjs writes docs/api/openapi.json from it.",
 "actions": [
 {
 "name": "record.find",
@@ -757,8 +757,8 @@
 "after?": "text"
 },
 "gives": {
-"waiting": "[approvalId: id, title: text, changes: maps, askedBy: ref, why: text, dueAt?: time]",
-"next?": "text"
+  "waiting": "[approvalId: id, kind: text, status: text, title: text, record?: ref, changes: maps, askedBy: ref, why: text, evidence?: maps, canUndo?: bool, batch?: map, dueAt?: time, seen?: text]",
+  "next?": "text"
 }
 },
 {
@@ -772,9 +772,10 @@
 "event": "approval.decided",
 "people_only": true,
 "input": {
-"approvalId": "id",
-"answer": "yes|no",
-"note?": "text"
+  "approvalId": "id",
+  "answer": "yes|no",
+  "note?": "text",
+  "seen?": "text"
 }
 },
 {
@@ -1671,6 +1672,7 @@
 "title": "Add a customer",
 "module": "tenants",
 "risk": "restricted",
+"connection_only": true,
 "work": "product-setup",
 "task": "1.10",
 "undo": "yes",
@@ -1706,6 +1708,7 @@
 "title": "Block a customer, or open it again",
 "module": "tenants",
 "risk": "restricted",
+"connection_only": true,
 "work": "roles-access",
 "task": "1.10",
 "undo": "yes",
@@ -1735,6 +1738,7 @@
 "title": "Switch a feature on or off for a customer",
 "module": "tenants",
 "risk": "restricted",
+"connection_only": true,
 "work": "product-care",
 "task": "15.5",
 "undo": "yes",
@@ -1761,6 +1765,7 @@
 "title": "Work out a bill from the use",
 "module": "tenants",
 "risk": "internal",
+"connection_only": true,
 "work": "product-care",
 "task": "15.5",
 "undo": "yes",
@@ -1774,6 +1779,7 @@
 "title": "Send a bill",
 "module": "tenants",
 "risk": "external",
+"connection_only": true,
 "work": "product-care",
 "task": "15.5",
 "undo": "no: a bill that went out needs a correction",
@@ -2189,11 +2195,12 @@
 "undo": "yes",
 "event": "approval_policy.changed",
 "input": {
-"policyId?": "id",
-"type": "text",
-"name": "text",
-"when": "filter",
-"steps": "maps"
+  "policyId?": "id",
+  "type": "text",
+  "name": "text",
+  "when": "filter",
+  "steps": "maps",
+  "isOn?": "bool"
 }
 },
 {
@@ -2282,12 +2289,13 @@
 "undo": "yes",
 "event": "catalog.changed",
 "input": {
-"priceBookId": "id",
-"productId": "id",
-"per": "once|month|year|unit",
-"amount": "number",
-"cost?": "number",
-"tiers?": "maps"
+  "priceBookId": "id",
+  "productId": "id",
+  "per": "once|month|year|unit",
+  "amount": "number",
+  "cost?": "number",
+  "tiers?": "maps",
+  "tierMode?": "volume|graduated"
 }
 },
 {
@@ -2304,11 +2312,12 @@
 "months?": "int"
 },
 "gives": {
-"list": "money",
-"discount": "money",
-"net": "money",
-"margin?": "number",
-"steps": "[words: text, amount: money]"
+  "list": "money",
+  "discount": "money",
+  "net": "money",
+  "margin?": "number",
+  "steps": "[words: text, amount: money]",
+  "lines": "[productId: id, name: text, list: money, discount: money, net: money]"
 }
 },
 {

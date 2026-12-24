@@ -2,7 +2,7 @@
 // So a worker can be killed at any moment: the next one goes on after the last part, and nothing happens twice.
 import { known, Refused, system, tell, type Ref, type Tx } from './action.ts';
 import { dispatch, holding, waitAfter } from './events.ts';
-import type { Job, Part, Runtime } from './runtime.ts';
+import type { Job, JobKind, Part, Runtime } from './runtime.ts';
 import type { Rows } from './tables.ts';
 import type { Work } from './work.ts';
 
@@ -60,6 +60,15 @@ async function failed(rt: Runtime, tenantId: string, jobId: string, caught: unkn
     return stop ? null : wait;
   });
 }
+/** Takes back everything that one job did, from its last run to its first. What somebody changed since stays, and the list says so. */
+export const undoRuns: JobKind = { kind: 'runs.undo', module: 'core', async part(tx, job, rt, tenantId) {
+  const { job: first } = job.input as { job: string }, skip = (job.cursor as { skip?: string[] }).skip ?? [], j = (await tx.query<{ state: string }>('select state from app.job where id = $1 for update', [first])).rows[0];
+  if (j && j.state !== 'done' && j.state !== 'failed') await tx.query(`update app.job set state = 'failed', error = 'taken back', ended_at = now() where id = $1`, [first]);
+  const runs = (await tx.query<{ id: string; action: string; result: { record?: Ref } | null }>(`select id, action, result from app.action_run where actor_id = $1 and status = 'done' and action <> 'run.undo' and not id = any ($2::uuid[]) order by id desc limit 20`, [first, skip])).rows, problems: unknown[] = [];
+  let did = 0;
+  for (const r of runs) try { await rt.act('run.undo', { tenantId, actor: { ...system(), id: job.id }, input: { runId: r.id }, retryKey: `back-${r.id}` }, tx); did += 1; } catch (e) { if (!(e instanceof Refused)) throw e; skip.push(r.id); problems.push({ ...(r.result?.record ? { record: r.result.record.id } : {}), why: e.message }); }
+  return { did, cursor: { skip }, problems, ...(runs.length < 20 ? { finished: true } : {}) };
+} };
 export const readyJobs = (rt: Runtime, tenantId: string, most = 20): Promise<string[]> => rt.for(tenantId, async (tx) => (await tx.query<{ id: string }>(`select id from app.job where ${READY} order by next_at limit $1`, [most])).rows.map((r) => r.id));
 
 /** Does every duty whose time has come. */

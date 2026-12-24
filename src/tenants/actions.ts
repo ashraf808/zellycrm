@@ -1,5 +1,5 @@
 // Customers of the product: their plan, their limits, their bills and their end.
-import { broken, Refused, system, wrong, type Ref } from '../core/action.ts';
+import { broken, isUs, Refused, wrong, type Ref } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
 import { readBack } from '../core/kinds.ts';
 import { NOW } from '../core/tables.ts';
@@ -30,7 +30,7 @@ export const createTenant = action('tenant.create', {
     if (i.country && BLOCKED_COUNTRIES.has(i.country)) throw broken('customers based in this country can\'t use the product');
     const found = await checkCustomer(w, i.name);
     if (found === 'blocked') throw broken('this name stands on a sanctions list, so this customer gets no access');
-    const settings = { name: i.name.trim(), limits: FIRST_LIMITS, ...(i.country ? { country: i.country } : {}), ...(found === 'possible match' ? { blocked_because: 'the name looks like one on a sanctions list. A person has to look at it' } : {}) };
+    const settings = { name: i.name.trim(), limits: FIRST_LIMITS, ceiling: FIRST_LIMITS, ...(i.country ? { country: i.country } : {}), ...(found === 'possible match' ? { blocked_because: 'the name looks like one on a sanctions list. A person has to look at it' } : {}) };
     await w.add('tenant', { plan: i.plan, seats: i.seats, home_region: i.homeRegion, reporting_currency: i.currency ?? 'USD', settings, status: found === 'clear' ? 'active' : 'suspended' });
     const adminId = await w.add('app_user', { email: i.adminEmail.trim().toLowerCase(), name: i.adminName?.trim() || i.adminEmail.split('@')[0]! });
     await w.around.setUp?.(w, { adminId, name: i.name.trim(), currency: i.currency ?? 'USD', country: i.country ?? null });
@@ -54,7 +54,12 @@ export const setPlan = action('tenant.set_plan', {
     for (const [k, v] of Object.entries(i.limits ?? {})) if (!(k in UNITS)) throw wrong(`limits.${k}`, `choose one of ${Object.keys(UNITS).join(', ')}`); else if (v !== null && (typeof v !== 'number' || v < 0)) throw wrong(`limits.${k}`, 'needs a number, or null for no limit');
     const t = await w.take('tenant', {});
     if (i.plan !== undefined || i.seats !== undefined) await w.set('tenant', {}, { plan: i.plan, seats: i.seats });
-    if (i.limits) await w.set('tenant', {}, { settings: { limits: { ...(t.settings.limits ?? {}), ...i.limits } } }, { into: 'settings' });
+    if (i.limits) {
+      // Small first limits keep spam out, so a customer's own admin may lower a limit, and only we raise it above what was agreed.
+      const agreed = (t.settings.ceiling ?? FIRST_LIMITS) as Record<string, number | null>, us = isUs(w.actor);
+      for (const [k, v] of Object.entries(i.limits)) { const most = agreed[k]; if (!us && typeof most === 'number' && (v === null || (v as number) > most)) throw wrong(`limits.${k}`, `can be at most ${most}. Ask us for more`); }
+      await w.set('tenant', {}, { settings: { limits: { ...(t.settings.limits ?? {}), ...i.limits }, ...(us ? { ceiling: { ...agreed, ...i.limits } } : {}) } }, { into: 'settings' });
+    }
     return here(w);
   },
   differences: false,
@@ -171,4 +176,4 @@ export const sendBill = action('bill.send', {
   },
   differences: (_i, saved) => (saved.status === 'sent' ? [] : ['status']),
 });
-export { system };
+

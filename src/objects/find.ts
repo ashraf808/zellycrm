@@ -3,14 +3,14 @@
 import { hiderFor, neverSees, reachOf, strip, viewerFor } from '../access/reach.ts';
 import { FEW_OWNERS, type Viewer } from '../access/lists.ts';
 import { clause, isKnown, REACHED, ruleOf } from '../access/rules.ts';
-import { Refused, wrong, type Ref, type Tx } from '../core/action.ts';
+import { Refused, wrong, type Change, type Ref, type Tx } from '../core/action.ts';
 import { pageAfter, pageFrom, pageSize } from '../core/define.ts';
 import { fieldsOf as named, type Filter, type MaybeFilter } from '../core/filter.ts';
 import { columnsOf, KINDS, present, titles, whoIs } from '../core/kinds.ts';
 import { isCustom, nameOf, tableOf } from '../core/names.ts';
 import { tables } from '../core/tables.ts';
 import { alive, columnOf, dense, extraFields, where, type Column, type Extra, type Guard, type Sort } from '../core/where.ts';
-import { fieldsOf } from './fields.ts';
+import { fieldsOf, type Def } from './fields.ts';
 import { canBeFound, search } from './search.ts';
 
 export type Row = Record<string, unknown>;
@@ -187,6 +187,19 @@ export async function follow(tx: Tx, ref: Ref): Promise<Ref> {
 }
 export interface Moment { at: string; kind: string; words: string; by: Ref; source?: Ref }
 const show = (v: unknown): string => (v === null || v === undefined || v === '' ? 'nothing' : typeof v === 'object' ? ('amount' in v ? `${(v as { amount: string }).amount} ${(v as { currency?: string }).currency ?? ''}`.trim() : JSON.stringify(v)) : String(v));
+
+export interface Said { record: Ref; field: string; label: string; from: string; to: string }
+/** Changes in the words of the person who reads them: the names of fields and of linked records. What this person may not see stays out. */
+export async function say(tx: Tx, userId: string, changes: readonly Change[], most = 300): Promise<Said[]> {
+  const open = changes.filter((c) => !c.quiet && !['moved', 'removed'].includes(c.field)).slice(0, most * 4), v = await viewerFor(tx, userId, 'record.get'), hide = await hiderFor(tx, userId, open.map((c) => c.record)), defs = new Map<string, Map<string, Def>>(), linked: Ref[] = [];
+  for (const t of new Set(open.map((c) => c.record.type))) defs.set(t, t in KINDS || isCustom(t) ? await fieldsOf(tx, t) : new Map());
+  const def = (c: Change) => defs.get(c.record.type)?.get(c.field.replace(/^custom\./, ''));
+  for (const c of open) { const d = def(c); if (d?.kind === 'link' && d.to) for (const x of [c.from, c.to]) if (typeof x === 'string') linked.push({ type: d.to, id: x }); }
+  const real = (r: Ref) => /^[0-9a-f-]{36}$/.test(r.id), records = open.map((c) => c.record).filter(real), reach = await reachOf(tx, v, [...linked, ...records].filter((r) => isKnown(r.type))), names = await titles(tx, [...linked, ...records].filter((r) => reach.has(`${r.type} ${r.id}`)));
+  const word = (d: Def | undefined, x: unknown) => (d?.kind === 'link' && typeof x === 'string' ? names.get(`${d.to ?? ''} ${x}`) ?? (x.startsWith('new-') ? 'the new record' : 'a record you can\'t see') : show(x));
+  return open.filter((c) => !hide(c.record, c.field) && (!real(c.record) || !isKnown(c.record.type) || reach.has(`${c.record.type} ${c.record.id}`)))
+    .map((c) => { const d = def(c); return { record: { type: c.record.type, id: c.record.id, name: names.get(`${c.record.type} ${c.record.id}`) ?? nameOf(c.record.type) }, field: c.field, label: d?.label ?? c.field.replace(/^custom\./, '').replaceAll('_', ' '), from: word(d, c.from).slice(0, 1000), to: c.field === 'created' ? 'added' : word(d, c.to).slice(0, 1000) }; }).slice(0, most);
+}
 
 /** What happened to a record, newest first: emails, calls, meetings, tasks and notes, changed values and files. */
 export async function timeline(tx: Tx, userId: string, ref: Ref, limit = 50): Promise<Moment[]> {

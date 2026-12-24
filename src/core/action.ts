@@ -102,15 +102,17 @@ export class Refused extends Error {
   constructor(message: string, code: ErrorCode = 'not_allowed', details: Details = {}) { super(message); this.code = code; this.details = details; }
 }
 export class NotSaved extends Error { readonly code = 'not_saved' as const; readonly details: Details = {}; }
+/** The product itself, or the company that runs it. An automation also counts as a system, but it works for a person of the customer, so it isn't us. */
+export const isUs = (actor: Actor): boolean => actor.kind === 'system' && actor.userId === NOBODY;
 export const notFound = (what: string) => new Refused(`there is no such ${what}`, 'not_found');
 export const wrong = (field: string, why: string) => new Refused(`${field}: ${why}`, 'input_wrong', { fields: [{ field, why }] });
 export const broken = (rule: string, fields?: { field: string; why: string }[]) => new Refused(rule, 'rule_broken', { rule, ...(fields ? { fields } : {}) });
 
 /** What the input has to look like. Every wrong field is named, so that one answer is enough to repair the call. */
-export function parse<I>(type: z.ZodType<I>, input: unknown): I {
+export function parse<I>(type: z.ZodType<I>, input: unknown, at = ''): I {
   const r = type.safeParse(input ?? {});
   if (r.success) return r.data;
-  const fields = r.error.issues.map((i) => ({ field: i.path.join('.') || (i.code === 'unrecognized_keys' ? i.keys.join(', ') : ''), why: i.code === 'unrecognized_keys' ? 'this field doesn\'t exist here' : i.message }));
+  const fields = r.error.issues.map((i) => ({ field: [...(at ? [at] : []), ...i.path].join('.') || (i.code === 'unrecognized_keys' ? i.keys.join(', ') : ''), why: i.code === 'unrecognized_keys' ? 'this field doesn\'t exist here' : i.message }));
   throw new Refused(`the request doesn't fit: ${fields.map((f) => `${f.field || 'input'}: ${f.why}`).join('; ')}`, 'input_wrong', { fields });
 }
 /** The database says no in its own words. Here they become one of our answers. Everything unknown stays an error of ours. */
@@ -131,7 +133,11 @@ export function known(e: unknown): unknown {
 }
 const again = (e: unknown) => typeof e === 'object' && e !== null && 'code' in e && ['40001', '40P01'].includes(String(e.code));
 
-export interface Call { tenantId: string; actor: Actor; input: unknown; retryKey: string; dryRun?: boolean; approvalId?: string }
+export interface Call {
+  tenantId: string; actor: Actor; input: unknown; retryKey: string; dryRun?: boolean; approvalId?: string;
+  /** Why the agent wants this, and what it read before. Both stand on the card that asks a person for a yes. */
+  reason?: string; evidence?: readonly unknown[];
+}
 interface Kept<O> { saved: O; record: Ref; version?: number; jobId?: string }
 
 export async function execute<I, O>(db: Db, permissions: Permissions, action: Action<I, O>, call: Call, more: Omit<Around, 'permissions' | 'runId'> = {}): Promise<Outcome<O>> {
@@ -174,7 +180,7 @@ async function once<I, O>(tx: Tx, permissions: Permissions, action: Action<I, O>
 
   // 2. The permission service decides, for the person that the agent acts for.
   if (action.peopleOnly && actor.kind !== 'person') throw new Refused('only a person can do this, never an agent', 'not_allowed', { rule: 'people only' });
-  if (action.connectionOnly && actor.kind !== 'system') throw new Refused('only our own connections do this', 'not_allowed', { rule: 'connections only' });
+  if (action.connectionOnly && !isUs(actor)) throw new Refused('only the side that runs the product does this', 'not_allowed', { rule: 'connections only' });
   const refusal = await permissions.mayDo(tx, actor.userId, action.name, action.touches(input), actor);
   if (refusal) throw refusal instanceof Refused ? refusal : new Refused(refusal);
 
@@ -201,8 +207,8 @@ async function once<I, O>(tx: Tx, permissions: Permissions, action: Action<I, O>
       const admin = verdict.decision === 'ask an admin', batch = verdict.decision === 'ask for batch', from = admin ? 'admin' as const : 'person' as const;
       if (approved?.is === 'waiting') return { status: 'needs a yes', from, batch, why: verdict.why, approvalId: approved.id, changes };
       const a = await tx.query<{ id: string }>(
-        `insert into app.approval (tenant_id, action, input_hash, input, preview, why, kind, needs_admin, asked_by, record_versions) values (app.tenant(), $1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
-        [action.name, hash, JSON.stringify(input), JSON.stringify(planned.filter((c) => !c.quiet)), verdict.why, batch ? 'batch' : 'one', admin, actor.id, JSON.stringify(await versionsOf(tx, [...action.touches(input), ...planned.map((c) => c.record)]))]);
+        `insert into app.approval (tenant_id, action, input_hash, input, preview, why, kind, needs_admin, asked_by, record_versions, approver_id, evidence) values (app.tenant(), $1, $2, $3, $4, $5, $6, $7, $8, $9, (select u.id from app.app_user u where u.id = $10), $11) returning id`,
+        [action.name, hash, JSON.stringify(input), JSON.stringify(planned.filter((c) => !c.quiet)), call.reason ? `${call.reason.slice(0, 2000)} (${verdict.why})` : verdict.why, batch ? 'batch' : 'one', admin, actor.id, JSON.stringify(await versionsOf(tx, [...action.touches(input), ...planned.map((c) => c.record)])), admin ? null : actor.userId, JSON.stringify((call.evidence ?? []).slice(0, 50))]);
       await tell(tx, actor, 'approval.asked', { type: 'approval', id: a.rows[0]!.id }, actor.runId ?? a.rows[0]!.id);
       return { status: 'needs a yes', from, batch, why: verdict.why, approvalId: a.rows[0]!.id, changes };
     }

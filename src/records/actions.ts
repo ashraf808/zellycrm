@@ -50,7 +50,7 @@ export const updateContact = action('contact.update', {
   async run(w, i) {
     const rest = pick(i.change, 'accountIds', 'account_ids'), all = i.change.accountIds ?? i.change.account_ids;
     if (Object.keys(rest).length || all === undefined) await changeRecord(w, 'contact', i.contactId, rest, { version: i.version });
-    else await w.set('contact', i.contactId, { changed_at: NOW as typeof NOW }, { version: i.version });
+    else await w.touch('contact', i.contactId, i.version);
     if (all !== undefined) await atCompanies(w, i.contactId, companies(i.change), true);
     return { type: 'contact', id: i.contactId };
   },

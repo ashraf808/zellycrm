@@ -92,3 +92,11 @@ export async function refused(work: Promise<unknown>): Promise<{ code: string; m
   try { await work; } catch (e) { return { code: (e as { code?: string }).code ?? 'error', message: (e as Error).message, details: (e as { details?: unknown }).details }; }
   throw new Error('nobody refused this');
 }
+/** An agent with a running job for one person. levels: the kinds of work of agent/autonomy.json, and how free it is in each. */
+export async function agentFor(c: Customer, who: string, levels: Record<string, number> = {}): Promise<Actor> {
+  const role = (await c.sql<{ id: string }>(`select id from app.role where name = 'Agent'`))[0]!.id, have = (await c.sql<{ id: string }>('select id from app.agent order by id limit 1'))[0]?.id;
+  const id = have ?? (await c.sql<{ id: string }>(`insert into app.agent (tenant_id, name, owner_id, role_id) values (app.tenant(), 'Assistant', $1, $2) returning id`, [c.admin, role]))[0]!.id;
+  for (const [work, level] of Object.entries(levels)) await c.sql(`insert into app.agent_level (tenant_id, agent_id, work, level, reason) values (app.tenant(), $1, $2, $3, 'test') on conflict (tenant_id, agent_id, work) do update set level = excluded.level`, [id, work, level]);
+  const run = (await c.sql<{ id: string }>(`insert into app.agent_run (tenant_id, agent_id, for_user_id, goal, status) values (app.tenant(), $1, $2, 'a test', 'running') returning id`, [id, c.people[who]]))[0]!.id;
+  return { kind: 'agent', id, userId: c.people[who]!, runId: run };
+}

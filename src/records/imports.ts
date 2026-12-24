@@ -23,7 +23,7 @@ export const COMPANY = 'company_name';
 const OPEN: Readonly<Record<string, ReadonlySet<string>>> = { deal: new Set(['stage_id', 'closed_on']) };
 const PIECE = 4 * 1024 * 1024, BATCH = 500, CHECKED = 50_000;
 /** An import that is no bigger than this sends an event for every record. A bigger one sends a single event at its end. */
-export const EVENTS_UP_TO = 5000;
+export const EVENTS_UP_TO = 1000;
 
 const WORDS: Readonly<Record<string, readonly string[]>> = {
   name: ['name', 'full name', 'fullname', 'kunde', 'kundenname'], email: ['email', 'e-mail', 'mail', 'email address', 'e-mail-adresse', 'work email', 'business email', 'correo'], phone: ['phone', 'telephone', 'phone number', 'telefon', 'tel', 'mobile', 'mobile phone', 'handy', 'cell', 'work phone'],

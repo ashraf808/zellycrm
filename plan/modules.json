@@ -531,7 +531,7 @@
     },
     "approval_request": {
      "for": "One record on its way through a policy",
-     "personal": "id"
+     "personal": "text"
     },
     "approval_step": {
      "for": "One person's yes, and the state of the fields they looked at",

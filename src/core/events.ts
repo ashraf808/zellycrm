@@ -27,25 +27,43 @@ export async function dispatch(rt: Runtime, tenantId: string, most = 200): Promi
   return (await holding(rt, tenantId, 'events', async () => {
     let n = await tryAgain(rt, tenantId);
     const { events, stuck } = await rt.for(tenantId, async (tx) => ({
-      events: (await tx.query<Row>(`select id, topic, payload, ${AT} from app.outbox where published_at is null order by id limit $1`, [most])).rows,
+      events: (await tx.query<Row>(`select id, topic, payload, ${AT} from app.outbox where published_at is null order by id limit $1`, [most])).rows.map((r) => eventOf(tenantId, r)),
       stuck: new Set((await tx.query<{ k: string }>(`select consumer || ' ' || coalesce(record_id::text, '') as k from app.listener_try where gave_up_at is null`)).rows.map((r) => r.k)),
     }));
-    for (const row of events) {
-      const event = eventOf(tenantId, row), mine = rt.listeners.filter((l) => wants(l.on, event.topic));
-      await rt.for(tenantId, async (tx) => {
-        for (const l of mine) {
-          // An earlier event of the same record is still waiting for this listener, so this one waits behind it.
-          if (event.record && stuck.has(`${l.name} ${event.record.id}`)) { await later(tx, l, event, 'an earlier event of this record is still waiting', 0); continue; }
-          const error = await handle(tx, l, event, rt);
-          if (error) { await later(tx, l, event, error, 1); stuck.add(`${l.name} ${event.record?.id ?? ''}`); }
-        }
-        await tx.query('update app.outbox set published_at = now() where id = $1', [event.id]);
-      });
-      n += 1;
+    const behind = (e: Event) => e.record !== undefined && rt.listeners.some((l) => stuck.has(`${l.name} ${e.record!.id}`) && wants(l.on, e.topic));
+    for (let i = 0; i < events.length; i += TOGETHER) {
+      const some = events.slice(i, i + TOGETHER);
+      if (some.some(behind) || !(await together(rt, tenantId, some))) for (const e of some) await oneByOne(rt, tenantId, e, stuck);
+      n += some.length;
     }
     return n;
   })) ?? 0;
 }
+const TOGETHER = 25;
+/** The usual case: a few events in one transaction. When anything fails, all of it is taken back, and each event goes alone. */
+async function together(rt: Runtime, tenantId: string, events: readonly Event[]): Promise<boolean> {
+  const work = events.map((event) => ({ event, mine: rt.listeners.filter((l) => wants(l.on, event.topic)) }));
+  try {
+    await rt.for(tenantId, async (tx) => {
+      const pairs = work.flatMap((x) => x.mine.map((l) => ({ c: l.name, e: x.event.id })));
+      const fresh = new Set(pairs.length ? (await tx.query<{ k: string }>(`insert into app.event_seen (tenant_id, consumer, event_id) select app.tenant(), x.c, x.e from jsonb_to_recordset($1::jsonb) as x (c text, e uuid) on conflict do nothing returning consumer || ' ' || event_id as k`, [JSON.stringify(pairs)])).rows.map((r) => r.k) : []);
+      for (const { event, mine } of work) for (const l of mine) if (fresh.has(`${l.name} ${event.id}`)) await l.run(tx, event, rt);
+      await tx.query('set constraints all immediate');
+      await tx.query('update app.outbox set published_at = now() where id = any ($1::uuid[])', [events.map((e) => e.id)]);
+    });
+    return true;
+  } catch { return false; }
+}
+/** After a failure, every listener gets its own part of the transaction, so that one that fails doesn't stop the others. */
+const oneByOne = (rt: Runtime, tenantId: string, event: Event, stuck: Set<string>): Promise<void> => rt.for(tenantId, async (tx) => {
+  for (const l of rt.listeners.filter((x) => wants(x.on, event.topic))) {
+    // An earlier event of the same record is still waiting for this listener, so this one waits behind it.
+    if (event.record && stuck.has(`${l.name} ${event.record.id}`)) { await later(tx, l, event, 'an earlier event of this record is still waiting', 0); continue; }
+    const error = await handle(tx, l, event, rt);
+    if (error) { await later(tx, l, event, error, 1); stuck.add(`${l.name} ${event.record?.id ?? ''}`); }
+  }
+  await tx.query('update app.outbox set published_at = now() where id = $1', [event.id]);
+});
 /** One listener with one event, in its own part of the transaction. It gives back what went wrong. */
 async function handle(tx: Tx, l: Listener, event: Event, rt: Runtime): Promise<string | undefined> {
   await tx.query('savepoint listener');
@@ -85,8 +103,8 @@ export const clearOldEvents = async (tx: Tx): Promise<void> => {
   await tx.query(`delete from app.event_seen s using app.outbox o where o.id = s.event_id and o.published_at < now() - interval '30 days' and not exists (select 1 from app.listener_try t where t.event_id = o.id)`);
   await tx.query(`delete from app.outbox o where o.published_at < now() - interval '30 days' and not exists (select 1 from app.listener_try t where t.event_id = o.id) and not exists (select 1 from app.webhook_delivery d where d.event_id = o.id and d.status = 'waiting')`);
 };
-/** What one run changed. A listener looks here, because the event itself holds no values. */
-/** What a run changed, one line for each row and field. Rows that moved to another record in one step are taken apart again. */
+/** What a run changed, one line for each row and field. A listener looks here, because the event itself holds no values.
+    Rows that moved to another record in one step are taken apart again. */
 export async function changesOf(tx: Tx, runId: string): Promise<Change[]> {
   const list = (await tx.query<{ changes: Change[] }>('select changes from app.action_run where id::text = $1', [runId])).rows[0]?.changes ?? [];
   return list.flatMap((c) => {

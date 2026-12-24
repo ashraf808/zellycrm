@@ -3,6 +3,7 @@
 import { NOBODY, Refused, type Actor, type Permissions, type Ref, type Touched, type Tx } from '../core/action.ts';
 import { KINDS, columnsOf } from '../core/kinds.ts';
 import { isCustom, nameOf, tableOf } from '../core/names.ts';
+import { changes } from '../core/plan.ts';
 import { tables } from '../core/tables.ts';
 import { keyOf } from '../core/work.ts';
 import type { Viewer } from './lists.ts';
@@ -13,8 +14,10 @@ export interface Rights { person: 'active' | 'deactivated'; tenant: 'active' | '
 /** A role names actions one by one, or all of a kind: "deal.*" and "*". */
 export const allows = (list: readonly string[], action: string): boolean => list.includes(action) || list.includes('*') || list.includes(`${action.split('.')[0]}.*`);
 
-/** What a blocked customer can still do: take its data away. */
-const STILL = new Set(['tenant.export_all', 'job.get', 'file.get_link', 'usage.get', 'tenant.suspend', 'session.end']);
+/** What a blocked customer can still do: take its data away, and end the contract or take that back. */
+const STILL = new Set(['tenant.export_all', 'job.get', 'file.get_link', 'usage.get', 'tenant.close', 'run.undo', 'session.end']);
+/** Nothing else leaves a blocked customer, not even by itself. The last bill still has to go out. */
+const LEAVES = new Set(Object.entries(changes).filter(([name, a]) => a.risk === 'external' && name !== 'bill.send').map(([name]) => name));
 
 export async function rightsOf(tx: Tx, userId: string): Promise<Rights | undefined> {
   const rows = (await tx.query<{ person: Rights['person']; tenant: Rights['tenant']; id: string | null; actions: string[]; reach: RoleRights['reach']; hidden: string[] }>(
@@ -72,6 +75,7 @@ export const permissions: Permissions = {
   async mayDo(tx: Tx, userId: string, action: string, records: Touched[], actor?: Actor) {
     if (userId === NOBODY) {
       if (actor?.kind !== 'system') return new Refused('nobody is signed in', 'not_signed_in');
+      if (LEAVES.has(action) && (await tx.query(`select 1 from app.tenant where status <> 'active'`)).rows.length) return new Refused('this customer is blocked, so nothing goes out', 'tenant_blocked');
       const there = records.length ? await reachOf(tx, EVERYTHING, records) : undefined, gone = records.find((r) => there && !there.has(key({ type: r.type, id: isId(r.id) ? r.id.toLowerCase() : r.id })));
       return gone ? new Refused(`there is no such ${nameOf(gone.type)}`, 'not_found') : null;
     }

@@ -1,6 +1,6 @@
 // The journal of one change. An action adds, sets and removes rows through it and nothing else, so four things come for free:
 // the dry run (the same work, taken back at the end), the old and new values, the check that the database holds what was written, and the undo.
-import { broken, notFound, NotSaved, Refused, type Actor, type Around, type Change, type Ref, type Told, type Touched, type Tx } from './action.ts';
+import { broken, notFound, NotSaved, Refused, tell, type Actor, type Around, type Change, type Ref, type Told, type Touched, type Tx } from './action.ts';
 import { nameOf, tableOf } from './names.ts';
 import { NOW, tables, type Rows, type Table, type TableName, type Tables } from './tables.ts';
 
@@ -82,6 +82,13 @@ export class Work {
     return id;
   }
 
+  /** Raises the version of a record whose own row stays the same, because something that belongs to it changed. */
+  async touch(table: TableName, key: string, version?: number): Promise<void> {
+    const t = tables[table], p: unknown[] = [key, this.by];
+    const row = (await this.tx.query(`update app.${q(table)} set ${q(t.version!)} = ${q(t.version!)} + 1, changed_at = now(), changed_by = $2::uuid where id = $1${version === undefined ? '' : ` and ${q(t.version!)} = $${p.push(version)}::integer`}${t.bin ? ' and deleted_at is null' : ''} returning 1`, p)).rows[0];
+    if (!row) { const now = await this.take(table, key); throw this.#conflict(table, version ?? 0, Number((now as Record<string, unknown>)[t.version ?? ''])); }
+    this.#wrote(table, key, keyOf(t, key), {});
+  }
   async set<T extends TableName>(table: T, key: Key, values: Loose<Partial<Tables[T]>>, opt: SetOptions = {}): Promise<Rows[T]> {
     const t = tables[table], given = defined(values as Record<string, unknown>), names = Object.keys(given), p: unknown[] = [], id = typeof key === 'string' ? key : idOf(t, key);
     if (!names.length) return this.take(table, key, { version: opt.version, ...(opt.gone ? { gone: true } : {}) });
@@ -141,6 +148,8 @@ export class Work {
   }
 
   /** The event of the action also goes out for this record, or another event does. */
+  /** Sends what was told. An action does this by itself, and work outside of one calls it at its end. */
+  async send(run: string): Promise<void> { for (const x of this.told.splice(0)) await tell(this.tx, this.actor, x.topic ?? 'record.changed', x.record, run); }
   tell(record: Ref, topic?: string): void { this.told.push({ record: { type: record.type, id: record.id }, ...(topic ? { topic } : {}) }); }
   /** Something changed that the journal can't see, such as a file. It appears on the card, and undo leaves it alone. */
   note(record: Ref, field: string, from: unknown, to: unknown): void { this.changes.push({ record, field, from, to }); }
@@ -205,8 +214,9 @@ export async function reverse(tx: Tx, changes: Change[], actor: Actor): Promise<
   await tx.query('set constraints all deferred');
   const since = (type: string) => new Refused(`someone changed this ${nameOf(type)} since, so nothing was undone`, 'no_undo', { why: 'somebody changed the record since' });
   const made = new Set(changes.filter((c) => c.field === 'created').map((c) => `${c.record.type} ${c.record.id}`));
-  for (const c of [...changes].reverse()) {
-    const table = tableOf(c.record.type), t = tables[table], p: unknown[] = [], id = `${c.record.type} ${c.record.id}`;
+  const list = [...changes].reverse(), special = new Set(['moved', 'removed', 'deleted', 'created']);
+  for (let i = 0; i < list.length; i += 1) {
+    const c = list[i]!, table = tableOf(c.record.type), t = tables[table], p: unknown[] = [], id = `${c.record.type} ${c.record.id}`;
     if (c.field === 'moved') {
       const m = c.from as { column: string; value: string; rows: unknown[][] }, keys = t.key.filter((k) => k !== m.column), type = t.columns[m.column];
       const match = keys.length ? keys.map((k, i) => `r.${q(k)} = (x ->> ${i})::${t.columns[k]}`).join(' and ') : 'true';
@@ -230,11 +240,20 @@ export async function reverse(tx: Tx, changes: Change[], actor: Actor): Promise<
       continue;
     }
     if (made.has(id)) continue;                                   // goes away with its record
-    const [col, inside] = splitField(t, c.field);
-    if (!col) continue;                                           // a note about something else
-    const put = inside === undefined ? `${q(col)} = $${p.push(c.from === null ? null : t.columns[col] === 'jsonb' ? JSON.stringify(c.from) : c.from)}::${t.columns[col]}`
-      : c.from === null ? `${q(col)} = ${q(col)} - $${p.push(inside)}::text` : `${q(col)} = ${q(col)} || jsonb_build_object($${p.push(inside)}::text, $${p.push(JSON.stringify(c.from))}::jsonb)`;
-    const r = await tx.query(`update app.${q(table)} set ${put}${t.version ? `, ${q(t.version)} = ${q(t.version)} + 1, changed_at = now(), changed_by = $${p.push(w.by)}::uuid` : ''} where ${where(p)} and ${unchanged(t, c.field, c.to, p)} returning 1`, p);
+    // All fields of one row go back in one step, because some of them only fit together.
+    const fields = new Map<string, { from: unknown; to: unknown }>();
+    for (; i < list.length; i += 1) {
+      const x = list[i]!; if (special.has(x.field) || `${x.record.type} ${x.record.id}` !== id) { i -= 1; break; }
+      if (splitField(t, x.field)[0]) fields.set(x.field, { from: x.from, to: fields.has(x.field) ? fields.get(x.field)!.to : x.to });
+    }
+    if (!fields.size) continue;                                   // only notes about something else
+    const put = new Map<string, string>(), where_ = [where(p)];
+    for (const [field, { from, to }] of fields) {
+      const [col, inside] = splitField(t, field) as [string, string | undefined], now = put.get(col) ?? q(col);
+      put.set(col, inside === undefined ? `$${p.push(from === null ? null : t.columns[col] === 'jsonb' ? JSON.stringify(from) : from)}::${t.columns[col]}` : from === null ? `(${now} - $${p.push(inside)}::text)` : `(${now} || jsonb_build_object($${p.push(inside)}::text, $${p.push(JSON.stringify(from))}::jsonb))`);
+      where_.push(unchanged(t, field, to, p));
+    }
+    const r = await tx.query(`update app.${q(table)} set ${[...put].map(([col, v]) => `${q(col)} = ${v}`).join(', ')}${t.version ? `, ${q(t.version)} = ${q(t.version)} + 1, changed_at = now(), changed_by = $${p.push(w.by)}::uuid` : ''} where ${where_.join(' and ')} returning 1`, p);
     if (!r.rows.length) throw since(c.record.type);
   }
   await tx.query('set constraints all immediate').catch((e: unknown) => { throw (e as { code?: string }).code === '23503' ? new Refused('something newer points at this record, so nothing was undone', 'no_undo', { why: 'something newer points at this record' }) : e; });

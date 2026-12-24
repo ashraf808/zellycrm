@@ -13,6 +13,8 @@ export type Rule =
   | { by: 'links'; table: TableName; column: string; person: string; hidden?: string }
   /** Two columns say which record it belongs to: record_type and record_id. */
   | { by: 'record'; type?: string; id?: string }
+  /** A link between two records: whoever reaches both. Changing it needs the record where it begins. */
+  | { by: 'ends' }
   /** One person keeps it and may share it. */
   | { by: 'shared' }
   /** Only for this person, or for somebody with the right. */
@@ -30,7 +32,7 @@ export const RULES: Readonly<Partial<Record<TableName, Rule>>> = {
   account_contact: parent('account_id', 'account'), account_territory: parent('account_id', 'account'), outside_object: parent('account_id', 'account'), case_clock: parent('case_id', 'support_case'), survey_answer: parent('case_id', 'support_case'), article_use: parent('case_id', 'support_case'),
   activity: { by: 'links', table: 'activity_link', column: 'activity_id', person: 'owner_id', hidden: 'is_private' }, activity_link: parent('activity_id', 'activity'), file: { by: 'links', table: 'file_link', column: 'file_id', person: 'made_by' }, file_link: parent('file_id', 'file'),
   meeting: parent('activity_id', 'activity'), meeting_guest: parent('activity_id', 'activity'), mail_message: parent('activity_id', 'activity'), phone_call: parent('activity_id', 'activity'), chat_message: parent('chat_id', 'chat'),
-  value_source: { by: 'record' }, value_label: { by: 'record' }, record_share: { by: 'record' }, field_change: { by: 'record' }, record_score: { by: 'record' }, memory: { by: 'record' },
+  link: { by: 'ends' }, value_source: { by: 'record' }, value_label: { by: 'record' }, record_share: { by: 'record' }, field_change: { by: 'record' }, record_score: { by: 'record' }, memory: { by: 'record' },
   report: { by: 'shared' }, dashboard: { by: 'shared' }, saved_view: { by: 'shared' }, dashboard_tile: parent('dashboard_id', 'dashboard'), report_delivery: right('delivery.save'),
   what_if: { by: 'self', column: 'owner_id' }, conversation: { by: 'self', column: 'user_id' }, message: parent('conversation_id', 'conversation'), notice: { by: 'self', column: 'user_id' }, notice_choice: { by: 'self', column: 'user_id' }, device: { by: 'self', column: 'user_id' }, channel_identity: { by: 'self', column: 'user_id' },
   agent_run: { by: 'self', column: 'for_user_id', right: 'agent.save' }, agent_step: parent('run_id', 'agent_run'), job: { by: 'self', column: 'for_user_id', right: 'audit.search' }, user_session: { by: 'self', column: 'user_id', right: 'user.update' }, assignment: { by: 'self', column: 'user_id', right: 'lead.route' }, mailbox: { by: 'self', column: 'owner_id', right: 'mailbox.connect' },
@@ -77,6 +79,7 @@ function reachClause(type: string, v: Viewer, level: Level, p: (x: unknown) => s
       return there(rule.to, `${row}."${rule.column}"`, v, level, p, deep);
     }
     case 'record': return v.seesAll ? 'true' : anyRecord(`${row}."${rule.type ?? 'record_type'}"`, `${row}."${rule.id ?? 'record_id'}"`, v, level, p, deep);
+    case 'ends': return v.seesAll ? 'true' : `exists (select 1 from app.link_type lt where lt.name = ${row}.link_type and ${anyRecord('lt.from_type', `${row}.from_id`, v, level, p, deep)} and ${anyRecord('lt.to_type', `${row}.to_id`, v, 'read', p, deep)})`;
     case 'links': {
       const person = v.seesAll ? 'true' : `coalesce(${row}."${rule.person}" = any (${p(v.owners)}::uuid[]), false)`, l = `l${deep}`;
       const linked = v.seesAll ? 'true' : `(${person} or exists (select 1 from app."${rule.table}" ${l} where ${l}."${rule.column}" = ${row}.id and ${anyRecord(`${l}.record_type`, `${l}.record_id`, v, level, p, deep + 1)}))`;
