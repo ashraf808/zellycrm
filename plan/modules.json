@@ -35,6 +35,18 @@
     "person_key": {
      "for": "One key for each person, so that deleting the key makes their log values unreadable",
      "personal": "key"
+    },
+    "job": {
+     "for": "A long job, with the place where it goes on after a break",
+     "personal": "text"
+    },
+    "listener_try": {
+     "for": "An event that a listener couldn't handle yet, and when it tries again",
+     "personal": "none"
+    },
+    "duty": {
+     "for": "Work that comes back by the clock, and who does it right now",
+     "personal": "none"
     }
    },
    "hard": [

@@ -3,7 +3,7 @@
 import type { Tx } from '../core/action.ts';
 
 /** What one person may see. owners: themselves and everybody whose records they see. groups: the same, plus their teams, roles and territories. */
-export interface Viewer { owners: string[]; groups: string[]; roles: string[]; seesAll: boolean }
+export interface Viewer { /** The person who looks. */ self?: string; owners: string[]; groups: string[]; roles: string[]; seesAll: boolean }
 
 export async function viewerOf(tx: Tx, userId: string): Promise<Viewer> {
   const roles = (await tx.query<{ id: string; reach: string }>('select r.id, r.reach from app.role r join app.user_role ur on ur.role_id = r.id where ur.user_id = $1', [userId])).rows;
@@ -11,7 +11,7 @@ export async function viewerOf(tx: Tx, userId: string): Promise<Viewer> {
   const reach = new Set(roles.map((r) => r.reach)), owners = new Set([userId]);
   if (reach.has('managed')) for (const g of groups) if (g.why === 'below') owners.add(g.group_id);
   if (reach.has('team')) for (const u of (await tx.query<{ id: string }>('select o.id from app.app_user me join app.app_user o on o.team_id = me.team_id where me.id = $1', [userId])).rows) owners.add(u.id);
-  return { owners: [...owners], groups: [...new Set([...owners, ...groups.filter((g) => g.why !== 'below' || owners.has(g.group_id)).map((g) => g.group_id)])], roles: roles.map((r) => r.id), seesAll: reach.has('all') };
+  return { self: userId, owners: [...owners], groups: [...new Set([...owners, ...groups.filter((g) => g.why !== 'below' || owners.has(g.group_id)).map((g) => g.group_id)])], roles: roles.map((r) => r.id), seesAll: reach.has('all') };
 }
 
 export type Way = 'owners first' | 'matches first' | 'order first';

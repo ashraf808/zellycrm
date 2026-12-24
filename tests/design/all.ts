@@ -6,7 +6,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import type { Db } from '../../src/core/action.ts';
 import { seed, type Seed } from '../helpers.ts';
 
-export const files = ['db/001_core.sql', 'db/002_model.sql', ...fs.readdirSync('db/design').sort().map((f) => `db/design/${f}`)];
+export const files = [...fs.readdirSync('db').filter((f) => /^\d{3}_.*\.sql$/.test(f) && f !== '000_global.sql').sort().map((f) => `db/${f}`), ...fs.readdirSync('db/design').filter((f) => f.endsWith('.sql')).sort().map((f) => `db/design/${f}`)];
 interface Col { t: string; c: string; type: string; needed: boolean; has_default: boolean }
 interface Link { t: string; cols: string[]; to: string; to_cols: string[] }
 export type Row = Record<string, unknown>;

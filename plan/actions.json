@@ -718,7 +718,9 @@
 "task": "4.1",
 "input": {
 "userId?": "id",
-"status?": "text"
+"status?": "text",
+"limit?": "int",
+"after?": "text"
 },
 "gives": {
 "waiting": "[approvalId: id, title: text, changes: maps, askedBy: ref, why: text, dueAt?: time]",
@@ -936,6 +938,72 @@
 }
 },
 {
+"name": "role.create",
+"title": "Add a role",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"name": "text",
+"actions": "list",
+"hiddenFields?": "list",
+"reach": "own|team|managed|all"
+}
+},
+{
+"name": "record.unshare",
+"title": "Stop sharing one record with one person",
+"module": "access",
+"risk": "internal",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"record": "ref",
+"userId": "id"
+}
+},
+{
+"name": "support.ask",
+"title": "Ask the customer to let our support team in",
+"module": "access",
+"risk": "internal",
+"work": "roles-access",
+"task": "1.12",
+"connection_only": true,
+"undo": "yes",
+"event": "support.asked",
+"input": {
+"askedBy": "text",
+"why": "text",
+"may?": "list"
+}
+},
+{
+"name": "me.get",
+"title": "Show who is signed in, and what this person may do",
+"module": "access",
+"risk": "read",
+"work": "roles-access",
+"task": "1.9",
+"input": {},
+"gives": {
+"user": "ref",
+"email": "text",
+"tenant": "text",
+"currency": "currency",
+"roles": "refs",
+"may": "list",
+"hiddenFields": "list",
+"flags": "list",
+"accessVersion": "int"
+}
+},
+{
 "name": "role.update",
 "title": "Change what a role may do",
 "module": "access",
@@ -993,7 +1061,9 @@
 "to": "time",
 "actorId?": "id",
 "record?": "ref",
-"action?": "text"
+"action?": "text",
+"limit?": "int",
+"after?": "text"
 },
 "gives": {
 "entries": "[at: time, by: ref, forUser?: ref, action: text, record?: ref, outcome: text]",
@@ -1562,7 +1632,10 @@
 "homeRegion": "text",
 "plan": "text",
 "seats": "int",
-"adminEmail": "email"
+"adminEmail": "email",
+"adminName?": "text",
+"country?": "country",
+"currency?": "currency"
 }
 },
 {
@@ -1912,7 +1985,12 @@
 "work": "search-lists-views",
 "task": "2.10",
 "direct": true,
-"input": {},
+"input": {
+"record": "ref",
+"field?": "text",
+"limit?": "int",
+"after?": "text"
+},
 "gives": {
 "changes": "[at: time, field: text, from?: text, to?: text, by: ref, runId: id]",
 "next?": "text"
@@ -1938,7 +2016,9 @@
 "risk": "read",
 "work": "accounts-contacts-leads",
 "task": "2.3",
-"input": {},
+"input": {
+"fileId": "id"
+},
 "gives": {
 "link": "address",
 "endsAt": "time",
@@ -2026,7 +2106,9 @@
 "risk": "read",
 "work": "search-lists-views",
 "task": "1.6",
-"input": {},
+"input": {
+"jobId": "id"
+},
 "gives": {
 "state": "waiting|running|paused|done|failed",
 "done": "int",
@@ -2167,7 +2249,12 @@
 "risk": "read",
 "work": "price-book-quotes",
 "task": "10.1",
-"input": {},
+"input": {
+"priceBookId": "id",
+"lines": "[productId: id, quantity: number, discount?: number, per?: once|month|year|unit]",
+"startsOn?": "date",
+"months?": "int"
+},
 "gives": {
 "list": "money",
 "discount": "money",
@@ -2363,7 +2450,10 @@
 "risk": "read",
 "work": "follow-up-drafts",
 "task": "6.4",
-"input": {},
+"input": {
+"country": "country",
+"topic": "text"
+},
 "gives": {
 "country": "country",
 "topic": "text",
@@ -2380,7 +2470,9 @@
 "risk": "read",
 "work": "facts-from-web",
 "task": "14.8",
-"input": {},
+"input": {
+"address": "address"
+},
 "gives": {
 "title": "text",
 "words": "text",
@@ -2497,7 +2589,9 @@
 "risk": "read",
 "work": "territories",
 "task": "9.3",
-"input": {},
+"input": {
+"planId": "id"
+},
 "gives": {
 "moves": "[account: ref, from?: ref, to?: ref, openDeals: int]",
 "people": "[person: ref, accounts: int, worth: money]"
@@ -2740,7 +2834,9 @@
 "risk": "read",
 "work": "price-book-quotes",
 "task": "10.3",
-"input": {},
+"input": {
+"quoteId": "id"
+},
 "gives": {
 "isFine": "bool",
 "net": "money",
@@ -2887,7 +2983,10 @@
 "risk": "read",
 "work": "renewals-churn",
 "task": "10.6",
-"input": {},
+"input": {
+"period": "period",
+"accountId?": "id"
+},
 "gives": {
 "start": "money",
 "end": "money",
@@ -2915,7 +3014,11 @@
 "risk": "read",
 "work": "automations",
 "task": "14.5",
-"input": {},
+"input": {
+"automationId": "id",
+"record?": "ref",
+"days?": "int"
+},
 "gives": {
 "wouldRun": "int",
 "steps": "[step: text, record?: ref, wouldDo: text, problem?: text]"
@@ -2969,7 +3072,12 @@
 "risk": "read",
 "work": "automations",
 "task": "14.5",
-"input": {},
+"input": {
+"automationId?": "id",
+"state?": "text",
+"limit?": "int",
+"after?": "text"
+},
 "gives": {
 "runs": "[runId: id, startedAt: time, state: text, record?: ref, failedAt?: text]",
 "next?": "text"
@@ -3211,7 +3319,11 @@
 "work": "help-article-answers",
 "task": "12.4",
 "direct": true,
-"input": {},
+"input": {
+"words": "text",
+"language?": "text",
+"limit?": "int"
+},
 "gives": {
 "articles": "[id: id, title: text, words: text, link: address, sureness: number]"
 }
@@ -3286,7 +3398,12 @@
 "risk": "read",
 "work": "segments",
 "task": "13.1",
-"input": {},
+"input": {
+"segmentId?": "id",
+"filter?": "filter",
+"channel?": "text",
+"purpose?": "text"
+},
 "gives": {
 "people": "int",
 "mayContact": "int",
@@ -3362,7 +3479,9 @@
 "risk": "read",
 "work": "campaign-emails",
 "task": "13.3",
-"input": {},
+"input": {
+"domain": "text"
+},
 "gives": {
 "isFine": "bool",
 "parts": "[name: spf|dkim|dmarc|one-click, isFine: bool, now?: text, shouldBe: text]"
@@ -3452,7 +3571,10 @@
 "risk": "read",
 "work": "attribution",
 "task": "13.5",
-"input": {},
+"input": {
+"dealId": "id",
+"way?": "first|last|even|by place"
+},
 "gives": {
 "touches": "[at: time, kind: text, campaign?: ref, share: number]"
 }
@@ -3481,7 +3603,13 @@
 "risk": "read",
 "work": "dashboards-reports",
 "task": "11.3",
-"input": {},
+"input": {
+"reportId?": "id",
+"type?": "text",
+"query?": "map",
+"day?": "date",
+"limit?": "int"
+},
 "gives": {
 "columns": "list",
 "rows": "maps",
@@ -3578,7 +3706,10 @@
 "risk": "read",
 "work": "product-setup",
 "task": "3.1",
-"input": {},
+"input": {
+"connectionId": "id",
+"type": "text"
+},
 "gives": {
 "fields": "[there: text, here?: text, kind: text, sureness: number]"
 }
@@ -3679,7 +3810,9 @@
 "risk": "read",
 "work": "migration",
 "task": "14.4",
-"input": {},
+"input": {
+"connectionId": "id"
+},
 "gives": {
 "migrationId": "id",
 "objects": "[there: text, count: int, here?: text]",
@@ -3709,7 +3842,9 @@
 "risk": "read",
 "work": "migration",
 "task": "14.4",
-"input": {},
+"input": {
+"migrationId": "id"
+},
 "gives": {
 "isFine": "bool",
 "checks": "[what: text, there: number, here: number, isFine: bool]",
@@ -3738,7 +3873,9 @@
 "risk": "read",
 "work": "sandbox-releases",
 "task": "15.1",
-"input": {},
+"input": {
+"sandboxId": "id"
+},
 "gives": {
 "releaseId": "id",
 "changes": "[kind: text, name: text, change: added|changed|removed]",
@@ -3782,7 +3919,10 @@
 "undo": "no: old data keeps its key until it is locked again",
 "event": "key.changed",
 "long": true,
-"input": {}
+"input": {
+"holder?": "us|customer",
+"outsideKey?": "text"
+}
 },
 {
 "name": "log_stream.save",
@@ -3890,7 +4030,10 @@
 "risk": "read",
 "work": "admin-by-request",
 "task": "5.11",
-"input": {},
+"input": {
+"work?": "text",
+"language?": "text"
+},
 "gives": {
 "passed": "int",
 "all": "int",
@@ -3981,7 +4124,9 @@
 "risk": "read",
 "work": "answers-numbers",
 "task": "5.14",
-"input": {},
+"input": {
+"runId": "id"
+},
 "gives": {
 "runId": "id",
 "work": "text",
@@ -3999,7 +4144,9 @@
 "risk": "read",
 "work": "product-care",
 "task": "G.10",
-"input": {},
+"input": {
+"month?": "date"
+},
 "gives": {
 "month": "date",
 "checks": "int",

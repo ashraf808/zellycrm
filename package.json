@@ -7,13 +7,14 @@
   },
   "scripts": {
     "plan": "node scripts/plan.mjs",
-    "check": "node scripts/plan.mjs check && node scripts/features.mjs check && node scripts/check-data.mjs && node scripts/architecture.mjs check && node --test --test-reporter=dot scripts/test/mandate.test.mjs scripts/test/architecture.test.mjs && tsc --noEmit && vitest run",
+    "check": "node scripts/plan.mjs check && node scripts/features.mjs check && node scripts/check-data.mjs && node scripts/architecture.mjs check && node --test --test-reporter=dot scripts/test/mandate.test.mjs scripts/test/architecture.test.mjs && node tools/generate/plan.mjs check && node tools/generate/tables.ts check && tsc --noEmit && vitest run",
     "check:loop": "node --test scripts/test/loop.test.mjs scripts/test/company.test.mjs scripts/test/mandate.test.mjs scripts/test/ready.test.mjs",
     "design": "node scripts/architecture.mjs",
     "ready": "node scripts/ready.mjs",
     "loop": "node scripts/loop.mjs",
     "sim": "node sim/year.ts",
-    "demo": "node demo/build.mjs"
+    "demo": "node demo/build.mjs",
+    "generate": "node tools/generate/plan.mjs && node tools/generate/tables.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

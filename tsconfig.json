@@ -13,7 +13,14 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "tests", "sim"]
+  "include": [
+    "src",
+    "tests",
+    "sim",
+    "tools"
+  ]
 }

@@ -1,0 +1,71 @@
+// Holds everything together while the product runs: the database, the permission service, every action, question, listener, job and duty, and the outside systems.
+// The modules bring the parts, and src/registry.ts puts them together. Nothing here knows a module.
+import { execute, type Action, type Actor, type Call, type Db, type Outcome, type Permissions, type Ports, type Ref, type Tx, Refused } from './action.ts';
+import { ask, type Question } from './ask.ts';
+import type { Work } from './work.ts';
+
+export interface Event { id: string; topic: string; at: string; tenant: string; record?: Ref; run: string; by: 'person' | 'agent' | 'system'; round?: number }
+export interface Listener {
+  /** Its name never changes, because it says which events were handled already. */
+  name: string; module: string;
+  /** Topics. "deal.*" stands for all of them. */
+  on: readonly string[];
+  /** Seconds after which it has to be done. */
+  within: number;
+  /** All of its work goes through this transaction, so an event is handled exactly once. */
+  run(tx: Tx, event: Event, rt: Runtime): Promise<unknown>;
+}
+export interface Job { id: string; kind: string; input: any; cursor: any; done: number; total: number | null; forUser: string | null; actionRun: string | null; record: Ref | null; problems: unknown[]; tries: number }
+/** What one part of a job says at its end. */
+export interface Part { cursor?: unknown; /** How many more are done. */ did?: number; total?: number; problems?: unknown[]; finished?: boolean; result?: unknown; fileId?: string; /** Seconds until the next part. */ wait?: number }
+export interface JobKind {
+  kind: string; module: string;
+  /** One part of the work, in one transaction together with the place where it goes on. */
+  part?(tx: Tx, job: Job, rt: Runtime, tenantId: string): Promise<Part>;
+  /** A part that talks to an outside system. It holds no transaction open, so it may run twice after a crash and has to bear that. */
+  outside?(job: Job, rt: Runtime, tenantId: string): Promise<Part>;
+}
+/** Work that comes back by the clock, for each customer. */
+export interface Duty { name: string; module: string; every: number; run?(tx: Tx, rt: Runtime, tenantId: string): Promise<unknown>; outside?(rt: Runtime, tenantId: string): Promise<unknown> }
+
+/** What a new customer starts with. Each module adds its own part, in the same transaction, so a customer is complete or not there at all. */
+export interface Start { adminId: string; name: string; currency: string; country: string | null }
+export interface Module { id: string; setUp?(w: Work, start: Start): Promise<void>; actions?: readonly Action<any, any>[]; questions?: readonly Question<any, any>[]; listeners?: readonly Listener[]; jobs?: readonly JobKind[]; duties?: readonly Duty[] }
+
+export class Runtime {
+  readonly db: Db; readonly permissions: Permissions; readonly ports: Partial<Ports>;
+  readonly actions = new Map<string, Action<any, any>>(); readonly questions = new Map<string, Question<any, any>>();
+  readonly modules: readonly Module[]; readonly listeners: Listener[] = []; readonly jobs = new Map<string, JobKind>(); readonly duties: Duty[] = [];
+  constructor(db: Db, permissions: Permissions, modules: readonly Module[], ports: Partial<Ports> = {}) {
+    this.db = db; this.permissions = permissions; this.ports = ports; this.modules = modules;
+    const once = <T>(map: Map<string, T>, name: string, x: T) => { if (map.has(name)) throw new Error(`${name} is there twice`); map.set(name, x); };
+    for (const m of modules) {
+      for (const a of m.actions ?? []) once(this.actions, a.name, a);
+      for (const q of m.questions ?? []) once(this.questions, q.name, q);
+      for (const j of m.jobs ?? []) once(this.jobs, j.kind, j);
+      this.listeners.push(...(m.listeners ?? [])); this.duties.push(...(m.duties ?? []));
+    }
+    for (const list of [this.listeners, this.duties]) if (new Set(list.map((x) => x.name)).size !== list.length) throw new Error('two listeners or duties have the same name');
+  }
+  get around() { return { ports: this.ports, actions: this.actions, setUp: async (w: Work, start: Start) => { for (const m of this.modules) await m.setUp?.(w, start); } }; }
+  /** Runs an action by its name. Inside a transaction that is already open, the action joins it. */
+  act(name: string, call: Call, inside?: Tx): Promise<Outcome<any>> {
+    const a = this.actions.get(name);
+    if (!a) throw new Refused(`there is no action called ${name}`, 'not_found');
+    return execute(inside ? joined(inside) : this.db, this.permissions, a, call, this.around);
+  }
+  ask(name: string, call: { tenantId: string; actor: Actor; input: unknown }): Promise<any> {
+    const q = this.questions.get(name);
+    if (!q) throw new Refused(`there is no question called ${name}`, 'not_found');
+    return ask(this.db, this.permissions, q, call, this.around);
+  }
+  /** A transaction for one customer. */
+  for<T>(tenantId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => { await tx.query(`select set_config('app.tenant_id', $1, true)`, [tenantId]); return work(tx); });
+  }
+}
+/** A database that is really one open transaction. A part that fails is taken back alone. */
+export const joined = (tx: Tx): Db => ({ async transaction(work) {
+  await tx.query('savepoint part');
+  try { const r = await work(tx); await tx.query('release savepoint part'); return r; } catch (e) { await tx.query('rollback to savepoint part'); throw e; }
+} });
