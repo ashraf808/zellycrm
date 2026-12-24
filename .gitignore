@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.lanes/
+.prompt.md
+.question.json
+.more.json
+.ask.json
+.review.json
+.ready-check
+STOP
+.env*

@@ -1,0 +1,22 @@
+{
+ "agent": {
+  "build": ["claude", "-p", "{prompt}", "--output-format", "json", "--permission-mode", "auto", "--permission-prompts", "none", "--max-budget-usd", "{limit}"],
+  "review": ["claude", "-p", "{prompt}", "--output-format", "json", "--permission-mode", "auto", "--permission-prompts", "none", "--max-budget-usd", "{limit}"]
+ },
+ "gate": [["npm", "ci", "--no-audit", "--no-fund", "--loglevel=error"], ["npm", "run", "check"]],
+ "door": {},
+ "lanes": 2,
+ "office_lanes": 1,
+ "limits": {
+  "tries": 3,
+  "session_minutes": 120,
+  "gate_minutes": 60,
+  "session_usd": 30,
+  "day_usd": 100,
+  "total_usd": 1000,
+  "inbox_seconds": 60,
+  "pause_minutes": 30
+ },
+ "protected": ["SPEC.md", "AGENTS.md", "CLAUDE.md", ".claude/", ".mcp.json", ".gitattributes", "plan/", "owner/", "prompts/", "scripts/", "agent/autonomy.json", "agent/limits.json"],
+ "open": ["plan/modules.json", "plan/actions.json", "plan/errors.json", "plan/threats.json", "plan/capacity.json"]
+}

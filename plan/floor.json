@@ -1,0 +1,531 @@
+{
+ "note": "What keeps people safe may get stronger, and never weaker. Agents may add actions, rules and threats, and raise a risk. Only the owner changes this file.",
+ "risk": {
+  "record.find": "read",
+  "record.get": "read",
+  "record.explain_access": "read",
+  "view.save": "internal",
+  "account.create": "internal",
+  "account.update": "internal",
+  "contact.create": "internal",
+  "contact.update": "internal",
+  "lead.create": "internal",
+  "lead.convert": "internal",
+  "activity.log": "internal",
+  "task.create": "internal",
+  "task.complete": "internal",
+  "file.attach": "internal",
+  "deal.create": "internal",
+  "deal.update": "internal",
+  "deal.change_stage": "internal",
+  "deal.set_next_step": "internal",
+  "deal.list_stalled": "read",
+  "record.change_owner": "internal",
+  "record.delete": "restricted",
+  "record.restore": "internal",
+  "duplicate.find": "read",
+  "record.merge": "restricted",
+  "import.preview": "read",
+  "import.start": "restricted",
+  "export.start": "restricted",
+  "object.create": "restricted",
+  "field.create": "restricted",
+  "field.delete": "restricted",
+  "layout.update": "restricted",
+  "pipeline.update": "restricted",
+  "metric.get": "read",
+  "forecast.explain": "read",
+  "forecast.submit": "internal",
+  "mail.draft": "internal",
+  "mail.send": "external",
+  "mail.file": "internal",
+  "meeting.find_times": "read",
+  "meeting.book": "external",
+  "consent.check": "read",
+  "consent.record": "internal",
+  "approval.list": "read",
+  "approval.decide": "restricted",
+  "approval.delegate": "internal",
+  "batch.prepare": "internal",
+  "batch.run": "restricted",
+  "run.undo": "internal",
+  "agent.start": "internal",
+  "agent.stop": "internal",
+  "agent.set_level": "restricted",
+  "agent.request_review": "internal",
+  "memory.save": "internal",
+  "memory.delete": "internal",
+  "rule.propose": "internal",
+  "user.invite": "restricted",
+  "user.deactivate": "restricted",
+  "role.update": "restricted",
+  "record.share": "internal",
+  "support.allow": "restricted",
+  "audit.search": "read",
+  "privacy.find": "read",
+  "privacy.export": "restricted",
+  "privacy.delete": "restricted",
+  "hold.place": "restricted",
+  "hold.release": "restricted",
+  "retention.set": "restricted",
+  "tenant.restore": "restricted",
+  "tenant.set_models": "restricted",
+  "sync.status": "read",
+  "sync.pause": "restricted",
+  "sync.resolve": "internal",
+  "link_type.create": "restricted",
+  "link.create": "internal",
+  "value.explain": "read",
+  "label.set": "restricted",
+  "what_if.try": "read",
+  "what_if.make_real": "restricted",
+  "decision.save": "internal",
+  "decision.find": "read",
+  "goal.set": "internal",
+  "goal.plan": "read",
+  "plan.start": "internal",
+  "growth.find": "read",
+  "bottleneck.find": "read",
+  "contact.find_way": "read",
+  "setup.propose": "read",
+  "setup.apply": "restricted",
+  "care.check": "read",
+  "care.repair": "internal",
+  "way.compare": "read",
+  "play_test.start": "internal",
+  "play_test.stop": "internal",
+  "growth.prove": "read",
+  "learned_rule.list": "read",
+  "learned_rule.accept": "restricted",
+  "learning.share": "restricted",
+  "tenant.create": "restricted",
+  "tenant.set_plan": "restricted",
+  "tenant.suspend": "restricted",
+  "tenant.close": "restricted",
+  "tenant.set_flag": "restricted",
+  "usage.get": "read",
+  "bill.prepare": "internal",
+  "bill.send": "external",
+  "sign_in.set_provider": "restricted",
+  "sign_in.set_rules": "restricted",
+  "directory.map_group": "restricted",
+  "session.end": "internal",
+  "team.save": "restricted",
+  "user.update": "restricted",
+  "sharing_rule.save": "restricted",
+  "sharing_rule.delete": "restricted",
+  "support.end": "internal",
+  "object.update": "restricted",
+  "object.delete": "restricted",
+  "field.update": "restricted",
+  "validation_rule.save": "restricted",
+  "validation_rule.delete": "restricted",
+  "custom_record.create": "internal",
+  "custom_record.update": "internal",
+  "record.history": "read",
+  "view.delete": "internal",
+  "file.get_link": "read",
+  "file.delete": "restricted",
+  "link.end": "internal",
+  "activity.update": "internal",
+  "duplicate.dismiss": "internal",
+  "duplicate_rule.save": "restricted",
+  "job.get": "read",
+  "job.pause": "internal",
+  "approval_policy.save": "restricted",
+  "approval.request": "internal",
+  "approval.withdraw": "internal",
+  "product.save": "restricted",
+  "bundle.save": "restricted",
+  "price_book.save": "restricted",
+  "price.set": "restricted",
+  "price.work_out": "read",
+  "mailbox.connect": "restricted",
+  "mailbox.disconnect": "restricted",
+  "template.save": "internal",
+  "thread.assign": "internal",
+  "chat.reply": "external",
+  "chat.hand_over": "internal",
+  "sms.send": "external",
+  "call.place": "external",
+  "call.save_notes": "internal",
+  "meeting.move": "external",
+  "meeting.cancel": "external",
+  "meeting_page.save": "internal",
+  "country_rule.get": "read",
+  "web.read": "read",
+  "fact.propose": "internal",
+  "lead.score": "internal",
+  "lead.route": "internal",
+  "assignment.accept": "internal",
+  "score_model.publish": "restricted",
+  "routing_rule.save": "restricted",
+  "territory.draft": "internal",
+  "territory.preview": "read",
+  "territory.apply": "restricted",
+  "sequence.save": "internal",
+  "sequence.start_people": "external",
+  "sequence.stop_person": "internal",
+  "playbook.save": "restricted",
+  "playbook.set_step": "internal",
+  "deal.set_team": "internal",
+  "deal.set_splits": "internal",
+  "deal.set_products": "internal",
+  "quota.set": "restricted",
+  "forecast.adjust": "internal",
+  "fx_rate.load": "internal",
+  "discount_rule.save": "restricted",
+  "quote.create": "internal",
+  "quote.update": "internal",
+  "quote.check": "read",
+  "quote.submit_for_approval": "internal",
+  "quote.send": "external",
+  "quote.withdraw": "internal",
+  "quote.take_signature": "internal",
+  "contract.create": "restricted",
+  "contract.amend": "restricted",
+  "contract.end": "restricted",
+  "renewal.prepare": "internal",
+  "renewal.open_deal": "internal",
+  "revenue.explain": "read",
+  "automation.propose": "internal",
+  "automation.test": "read",
+  "automation.publish": "restricted",
+  "automation.pause": "internal",
+  "automation.retry": "internal",
+  "automation.list_runs": "read",
+  "case.create": "internal",
+  "case.update": "internal",
+  "case.assign": "internal",
+  "case.reply": "external",
+  "case.solve": "internal",
+  "case.reopen": "internal",
+  "case.merge": "restricted",
+  "case.escalate": "internal",
+  "case.propose_goodwill": "internal",
+  "queue.save": "restricted",
+  "service_target.save": "restricted",
+  "work_hours.save": "restricted",
+  "macro.save": "internal",
+  "macro.run": "internal",
+  "survey.send": "external",
+  "article.find": "read",
+  "article.draft": "internal",
+  "article.publish": "restricted",
+  "portal_user.invite": "external",
+  "segment.save": "internal",
+  "segment.count": "read",
+  "campaign.save": "internal",
+  "mailing.prepare": "internal",
+  "mailing.send": "external",
+  "mailing.stop": "internal",
+  "domain.check": "read",
+  "form.save": "internal",
+  "form.publish": "restricted",
+  "form.take_entry": "internal",
+  "page.save": "internal",
+  "page.publish": "restricted",
+  "source.explain": "read",
+  "metric.save": "restricted",
+  "report.run": "read",
+  "report.save": "internal",
+  "dashboard.save": "internal",
+  "delivery.save": "internal",
+  "connection.add": "restricted",
+  "connection.remove": "restricted",
+  "field_map.propose": "read",
+  "field_map.save": "restricted",
+  "sync.replay": "internal",
+  "api_client.create": "restricted",
+  "api_client.end": "restricted",
+  "webhook.save": "restricted",
+  "webhook.send_again": "internal",
+  "migration.prepare": "read",
+  "migration.run": "restricted",
+  "migration.compare": "read",
+  "sandbox.create": "internal",
+  "release.compare": "read",
+  "release.go_live": "restricted",
+  "key.use_own": "restricted",
+  "key.change": "restricted",
+  "log_stream.save": "restricted",
+  "tenant.export_all": "restricted",
+  "audit.check_chain": "read",
+  "privacy.correct": "internal",
+  "conversation.link_channel": "internal",
+  "notice.choose": "internal",
+  "agent.save": "restricted",
+  "agent.test": "read",
+  "agent.publish": "restricted",
+  "agent.set_limits": "restricted",
+  "instruction.approve": "restricted",
+  "review.decide": "restricted",
+  "sample.judge": "restricted",
+  "run.get": "read",
+  "care.report": "read",
+  "update.move_ring": "restricted",
+  "setup.answer": "restricted",
+  "mail.take": "internal",
+  "mail.take_report": "internal",
+  "meeting.take": "internal",
+  "chat.take": "internal",
+  "call.take": "internal"
+ },
+ "people": ["approval.decide", "approval.delegate", "agent.set_level", "support.allow", "learned_rule.accept", "learning.share", "instruction.approve", "review.decide", "sample.judge"],
+ "connections": ["fx_rate.load", "quote.take_signature", "form.take_entry", "mail.take", "mail.take_report", "meeting.take", "chat.take", "call.take"],
+ "hard": {
+  "core": [
+   "The same retry key never does the work twice",
+   "The answer comes from the saved record, never from the request",
+   "Undo stops when somebody changed the record since"
+  ],
+  "tenants": [
+   "A tenant on a sanctions list gets no access",
+   "A tenant that is suspended can still take its data away"
+  ],
+  "access": [
+   "Lost access applies everywhere within 60 seconds, running conversations included",
+   "Counts and totals match the rows that a person may open",
+   "Somebody who leaves hands over all records and automations in one job",
+   "Our staff sees nothing before the customer says yes, and never for longer than 24 hours"
+  ],
+  "objects": [
+   "A new field needs no change to the database",
+   "A field that two automations and a report use can't be deleted",
+   "Two people edit one record: the second one sees the conflict"
+  ],
+  "records": [
+   "An import that is killed goes on at the next row, without duplicates",
+   "A merge of two busy companies loses nothing and can be undone for 30 days"
+  ],
+  "approvals": [
+   "After an edit, only the approvals that the change affects start again",
+   "A card runs out when its record changes first",
+   "An approver who is away has a stand-in"
+  ],
+  "catalog": [
+   "One function works out every price in the product, and nothing else does"
+  ],
+  "messages": [
+   "No message leaves without a look at the consent just before",
+   "A free WhatsApp reply is possible for 24 hours, then only an approved template",
+   "No recording and no AI voice without a consent on file",
+   "After three days without a connection, the mailbox catches up without gaps or copies"
+  ],
+  "sales": [
+   "A split deal counts once for every manager above both people",
+   "Closed deals keep their value and their owner",
+   "A sequence stops at the first answer"
+  ],
+  "quotes": [
+   "A sent version never changes",
+   "An offer that was withdrawn can't be signed, not even from an old link",
+   "An addition ends on the same day as the contract, and costs only the time that is left"
+  ],
+  "automation": [
+   "A crash at step 5 of 8 goes on at step 5, and no email goes out twice",
+   "Two automations that set each other off stop after ten rounds",
+   "A run that waits finishes on the version it started with"
+  ],
+  "service": [
+   "Four working hours from Friday 17:50 end on Monday at 12:50",
+   "A new priority counts the time that is already used",
+   "An answer to a closed case opens it again within 14 days, and a new case after that"
+  ],
+  "marketing": [
+   "Somebody who unsubscribes during a send gets nothing more",
+   "Somebody who is a lead and a contact gets one email"
+  ],
+  "reports": [
+   "Two people open one report, and each total matches the rows that each may open",
+   "The pipeline of 1 March is the same number in December"
+  ],
+  "connect": [
+   "When the other system is down, changes wait and then apply in order",
+   "When both sides change a field, a rule decides and the log keeps both values",
+   "A renamed field is found by its fixed ID"
+  ],
+  "govern": [
+   "Last week's backup comes back, and deleted people stay deleted",
+   "One tenant goes back to yesterday at 14:00, and nobody else notices",
+   "A deletion waits while a legal hold is on"
+  ],
+  "agents": [
+   "Text from outside never gives an order",
+   "A run survives a restart and can wait for days",
+   "A new model or prompt goes live only after the whole test set"
+  ],
+  "conversation": [
+   "A question in Slack goes on in the web app a minute later",
+   "In a channel with many people, the agent says only what everyone may see",
+   "An unknown email address learns nothing"
+  ],
+  "growth": [
+   "No plan ever goes over a limit",
+   "Two equal ways: fewer than 5 of 100 tests name a winner",
+   "The proof claims growth in fewer than 5 of 100 cases without any"
+  ],
+  "care": [
+   "A repair that doesn't help is put back",
+   "The same fault three times in a day calls a person"
+  ]
+ },
+ "threats": {
+  "T1": [
+   "The database itself locks each of the 214 tables to one customer, also for the owner of the table",
+   "The customer is set again for each transaction and is gone when it ends",
+   "A function lists each table that breaks a rule, and stops the release"
+  ],
+  "T2": [
+   "Shared learning is off until a customer turns it on",
+   "It takes only numbers, and only when at least five customers are in them"
+  ],
+  "T3": [
+   "Limits for each customer on calls, jobs, exports and agent runs",
+   "Queues are shared out fairly, so a large job waits and a small one goes on"
+  ],
+  "T4": [
+   "One permission service for screens, search, reports, exports and the agent",
+   "The filter is inside the query, so counts and pages are right"
+  ],
+  "T5": [
+   "Access is worked out again within 5 seconds and checked again at every step of a run",
+   "Links to files end after five minutes"
+  ],
+  "T6": [
+   "Each record in a call is checked for this person",
+   "\"Not there\" and \"not allowed\" get the same answer",
+   "IDs are long and random"
+  ],
+  "T7": [
+   "The yes belongs to exactly one request, and to the values that were shown",
+   "An offer that was sent can't change in the database"
+  ],
+  "T8": [
+   "Passkeys, and the customer's own sign-in system",
+   "Short sessions, allowed networks, and one button that ends a session",
+   "Keys for programs end by themselves and are shown only once",
+   "Personal data and keys are locked with a key of each customer"
+  ],
+  "T9": [
+   "A domain counts only after an entry in its DNS proves it",
+   "One domain belongs to one customer"
+  ],
+  "T10": [
+   "A scan before each commit and in every check",
+   "Logs hold IDs, never names, texts or keys",
+   "Keys live in a vault and change by themselves"
+  ],
+  "T11": [
+   "Outside text is marked as information in every step",
+   "After a run has read any of it, everything that goes out needs a yes",
+   "The agent has no more rights than its person"
+  ],
+  "T12": [
+   "Every request that leaves is checked against a list of allowed addresses, and so is every link in a text",
+   "Pictures in emails are loaded through our own server"
+  ],
+  "T13": [
+   "A dry run before each change",
+   "At most 50 records in one run without asking",
+   "A batch needs a yes after a person has checked 300 changes, or all if there are fewer",
+   "Undo"
+  ],
+  "T14": [
+   "It always acts for one person, and the permission service is asked about that person",
+   "It has no key to the database"
+  ],
+  "T15": [
+   "Fixed versions with checksums, and a wait of seven days before a new one",
+   "A list of all parts for each release, and signed images",
+   "Tools of other makers only after an admin has added them, with their text frozen",
+   "A new model has to pass the whole test set first"
+  ],
+  "T16": [
+   "It has no command line and can't run code",
+   "Formulas, filters and automations are data, read by a small interpreter that can't reach files or the network"
+  ],
+  "T17": [
+   "Each memory has a source, a date, a record and an end date",
+   "What comes from outside is only proposed, and a person accepts it",
+   "People can read and delete all of it"
+  ],
+  "T18": [
+   "Agents don't talk to each other. A specialist gets a job with fixed fields from the plan, and works under the same person and the same limits",
+   "Agents of other companies come in only through the public interfaces, with a key of one person"
+  ],
+  "T19": [
+   "A chain ends after 10 rounds, and the database enforces it",
+   "Three failures in a row pause an automation",
+   "The caretaker compares each hour with the usual one and stops what stands out"
+  ],
+  "T20": [
+   "The card shows old and new values, not a summary",
+   "A batch needs a real sample",
+   "The confirmation comes from the saved record, never from the model",
+   "Admins see how many requests got a yes within two seconds"
+  ],
+  "T21": [
+   "A stop applies within 5 seconds, because every step asks first",
+   "A kind of work loses its level after mistakes",
+   "A breach of a safety rule sends it to level 1 at once"
+  ],
+  "T22": [
+   "Only addresses on a list",
+   "The name is looked up once, private networks are refused, and redirects are checked again"
+  ],
+  "T23": [
+   "Each message is checked for its signature and its time",
+   "A message only triggers a new look into the other system. Its own content is not believed"
+  ],
+  "T24": [
+   "Limits for each address and each form",
+   "The same answer for known and unknown people",
+   "A check against robots when the numbers rise"
+  ],
+  "T25": [
+   "Each file is scanned first, and comes from a web address of its own",
+   "Text is always shown as text, and the browser runs only our own scripts"
+  ],
+  "T26": [
+   "A new customer is checked against sanctions lists and starts with small limits",
+   "Mail leaves only from a domain with the right entries",
+   "Complaints stop a mailing by themselves"
+  ],
+  "T27": [
+   "The database refuses to send without a look at the consent",
+   "The strictest rule applies to an unknown country"
+  ],
+  "T28": [
+   "A second session tries to break each change",
+   "Scans on every change, with planted mistakes to test the scans",
+   "An outside firm attacks the product",
+   "Hard rules, threats and risks can only get stronger"
+  ],
+  "T29": [
+   "Nobody sees anything before the customer says yes, and never for longer than 24 hours",
+   "Every step is in the log that the customer can read"
+  ],
+  "T30": [
+   "The app can only add to the log",
+   "Each entry is linked to the one before it, so a gap or a change shows",
+   "The links are also kept in a second account"
+  ],
+  "T31": [
+   "Copies in a second account that can't be deleted for 35 days",
+   "A restore is practised, and needs the yes of two people"
+  ],
+  "T32": [
+   "A map says for each table whether it can hold personal data",
+   "After each restore, everybody on the list of deleted people is deleted again",
+   "Each connected system is asked, and read back"
+  ],
+  "T33": [
+   "A hold stops every way of deleting"
+  ],
+  "T34": [
+   "Database, files, search, backups, logs and calls to the model stay in the home region",
+   "Only the name of the customer and its region are kept in one list for the world"
+  ]
+ }
+}

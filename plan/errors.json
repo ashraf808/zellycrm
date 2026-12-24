@@ -1,0 +1,26 @@
+{
+ "note": "Every error that the API can give. Errors follow RFC 9457. scripts/openapi.mjs puts them into docs/api/openapi.json.",
+ "errors": [
+  { "code": "input_wrong", "status": 400, "title": "The request doesn't fit the action", "do": "Correct the fields named in fields. Sending it again unchanged gives the same error." },
+  { "code": "not_signed_in", "status": 401, "title": "There is no valid key", "do": "Get a new key." },
+  { "code": "not_allowed", "status": 403, "title": "This person may not do this", "do": "Ask an admin. rule names the rule that says no." },
+  { "code": "limit_reached", "status": 403, "title": "A limit of the plan, the person or the agent is reached", "do": "why names the limit. An admin can raise it." },
+  { "code": "tenant_blocked", "status": 403, "title": "This customer is blocked", "do": "Only the export of all data works." },
+  { "code": "not_found", "status": 404, "title": "Not found, or not visible to this person", "do": "Both cases get the same answer, so nobody learns that a hidden record exists." },
+  { "code": "changed_meanwhile", "status": 409, "title": "Somebody changed the record in the meantime", "do": "Read the record again. version is the number that it has now." },
+  { "code": "key_used", "status": 409, "title": "This retry key belongs to a different request", "do": "Use a new key for a new request." },
+  { "code": "still_running", "status": 409, "title": "The first call with this key is still running", "do": "Wait, and send it again with the same key." },
+  { "code": "stopped", "status": 409, "title": "An admin has stopped this work", "do": "Wait until an admin lets it go on." },
+  { "code": "no_undo", "status": 409, "title": "This can't be undone", "do": "why says what helps instead, or which value was changed since." },
+  { "code": "on_hold", "status": 409, "title": "A legal hold is on", "do": "Nothing about this person can be deleted before the hold ends." },
+  { "code": "too_large", "status": 413, "title": "The request is too large", "do": "Send at most 200 records in one call, or use an import." },
+  { "code": "rule_broken", "status": 422, "title": "A rule forbids this", "do": "rule names it, and fields names the values." },
+  { "code": "no_consent", "status": 422, "title": "This person may not be contacted", "do": "why says which rule or which no it is." },
+  { "code": "too_many", "status": 429, "title": "Too many calls", "do": "Wait for the seconds in Retry-After." },
+  { "code": "broken", "status": 500, "title": "Something went wrong on our side", "do": "Nothing was changed. Send it again with the same key. instance finds it in the log." },
+  { "code": "not_saved", "status": 500, "title": "The saved record didn't match the request, so nothing was changed", "do": "Send it again with the same key." },
+  { "code": "outside_down", "status": 502, "title": "A connected system doesn't answer", "do": "It is tried again by itself. The run shows the state." },
+  { "code": "read_only", "status": 503, "title": "Only reading works at the moment", "do": "Wait for the seconds in Retry-After." },
+  { "code": "too_slow", "status": 504, "title": "The answer took too long", "do": "Make the filter narrower, or ask for it as a report." }
+ ]
+}

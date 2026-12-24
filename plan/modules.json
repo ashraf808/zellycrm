@@ -1,0 +1,2023 @@
+{
+ "note": "The parts of the product. A module changes only its own tables, and uses another module only through its public functions. Links between tables point only to the same layer or a lower one. scripts/architecture.mjs checks this file against the database, the actions and the code. personal: none, id (a person's ID), holds (names, addresses, numbers), text (free text that may name somebody), key (locked or a fingerprint). listens: what a module does when an event comes, and within how many seconds. outside: what it keeps outside its tables.",
+ "modules": [
+  {
+   "id": "core",
+   "layer": 0,
+   "name": "Action layer",
+   "spec": [
+    "3"
+   ],
+   "why": "The only door for a change. It checks, tries, saves, reads back and writes down",
+   "uses": [],
+   "screens": [],
+   "tables": {
+    "action_run": {
+     "for": "Every change, with its old and new values, for undo and for a safe retry",
+     "personal": "text"
+    },
+    "outbox": {
+     "for": "Events, saved together with the change that caused them",
+     "personal": "id"
+    },
+    "event_seen": {
+     "for": "Which consumer has handled which event",
+     "personal": "none"
+    },
+    "audit_entry": {
+     "for": "The log that can only grow",
+     "personal": "key"
+    },
+    "audit_seal": {
+     "for": "The chain that shows a missing entry",
+     "personal": "none"
+    },
+    "person_key": {
+     "for": "One key for each person, so that deleting the key makes their log values unreadable",
+     "personal": "key"
+    }
+   },
+   "hard": [
+    "The same retry key never does the work twice",
+    "The answer comes from the saved record, never from the request",
+    "Undo stops when somebody changed the record since"
+   ],
+   "listens": []
+  },
+  {
+   "id": "tenants",
+   "layer": 1,
+   "name": "Customers",
+   "spec": [
+    "6.1",
+    "6.11"
+   ],
+   "why": "Who uses the product, where their data lives, and what they pay",
+   "uses": [
+    "core"
+   ],
+   "screens": [
+    "admin"
+   ],
+   "tables": {
+    "tenant": {
+     "for": "One customer company with its region, plan and seats",
+     "personal": "none"
+    },
+    "tenant_flag": {
+     "for": "A feature that is on or off for one tenant",
+     "personal": "none"
+    },
+    "usage_day": {
+     "for": "What a tenant used on one day",
+     "personal": "none"
+    },
+    "customer_check": {
+     "for": "Results of the check against sanctions lists",
+     "personal": "none"
+    },
+    "bill": {
+     "for": "Our bill to the tenant",
+     "personal": "none"
+    },
+    "bill_line": {
+     "for": "One line of a bill",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "A tenant on a sanctions list gets no access",
+    "A tenant that is suspended can still take its data away"
+   ],
+   "listens": [
+    {
+     "on": [
+      "user.changed",
+      "user.deactivated"
+     ],
+     "does": "Counts the seats again",
+     "within": 60
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Stops the bills after the last day and books the deletion for 30 days later",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "access",
+   "layer": 1,
+   "name": "People and access",
+   "spec": [
+    "6.1"
+   ],
+   "why": "Who may sign in, what they may do and which records they may see",
+   "uses": [
+    "core",
+    "tenants"
+   ],
+   "screens": [
+    "admin"
+   ],
+   "tables": {
+    "app_user": {
+     "for": "A person with a sign-in, their manager and team",
+     "personal": "holds"
+    },
+    "team": {
+     "for": "A group of people",
+     "personal": "none"
+    },
+    "role": {
+     "for": "The actions, hidden fields and reach of a role",
+     "personal": "none"
+    },
+    "user_role": {
+     "for": "Which person has which role",
+     "personal": "id"
+    },
+    "record_share": {
+     "for": "One record, shared with one person",
+     "personal": "id"
+    },
+    "sharing_rule": {
+     "for": "Records that a group sees because of a rule",
+     "personal": "none"
+    },
+    "access_group": {
+     "for": "Every group a person counts for, worked out ahead",
+     "personal": "id"
+    },
+    "record_access": {
+     "for": "Records a group reaches for another reason than owning them, worked out ahead",
+     "personal": "none"
+    },
+    "sign_in_provider": {
+     "for": "The customer's own sign-in system",
+     "personal": "none"
+    },
+    "sign_in_rule": {
+     "for": "Session length, allowed networks and passkeys",
+     "personal": "none"
+    },
+    "directory_group": {
+     "for": "A group from the customer's directory",
+     "personal": "none"
+    },
+    "directory_member": {
+     "for": "Who is in that group",
+     "personal": "id"
+    },
+    "user_session": {
+     "for": "Where a person is signed in",
+     "personal": "holds"
+    },
+    "stand_in": {
+     "for": "Who decides while somebody is away",
+     "personal": "id"
+    },
+    "support_grant": {
+     "for": "The customer's yes that lets our staff in, for at most 24 hours",
+     "personal": "id"
+    }
+   },
+   "hard": [
+    "Lost access applies everywhere within 60 seconds, running conversations included",
+    "Counts and totals match the rows that a person may open",
+    "Somebody who leaves hands over all records and automations in one job",
+    "Our staff sees nothing before the customer says yes, and never for longer than 24 hours"
+   ],
+   "listens": [
+    {
+     "on": [
+      "record.owner_changed",
+      "access.changed",
+      "user.changed",
+      "territory.applied",
+      "record.merged",
+      "deal.created",
+      "deal.changed"
+     ],
+     "does": "Works out again who sees which records",
+     "within": 5
+    },
+    {
+     "on": [
+      "tenant.changed"
+     ],
+     "does": "Applies a block, or its end, to all sessions of the customer",
+     "within": 5
+    },
+    {
+     "on": [
+      "user.deactivated"
+     ],
+     "does": "Ends the person's sessions, keys and links to channels",
+     "within": 5
+    },
+    {
+     "on": [
+      "support.allowed"
+     ],
+     "does": "Ends the access of our support team by itself, after 24 hours at the latest",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "objects",
+   "layer": 2,
+   "name": "Objects and fields",
+   "spec": [
+    "6.2"
+   ],
+   "why": "Kinds of record, fields, forms, views, files, history and search, the same for standard and custom objects",
+   "uses": [
+    "core",
+    "access"
+   ],
+   "screens": [
+    "list",
+    "record",
+    "admin"
+   ],
+   "tables": {
+    "object_type": {
+     "for": "A kind of record",
+     "personal": "none"
+    },
+    "field_def": {
+     "for": "One field with its kind and rules",
+     "personal": "none"
+    },
+    "layout": {
+     "for": "The form of a kind of record",
+     "personal": "none"
+    },
+    "validation_rule": {
+     "for": "A rule that must hold before a record is saved",
+     "personal": "none"
+    },
+    "custom_record": {
+     "for": "Records of the kinds that a customer added",
+     "personal": "text"
+    },
+    "field_value": {
+     "for": "Values of filterable fields, ready for searching",
+     "personal": "text"
+    },
+    "unique_value": {
+     "for": "Values that may exist only once",
+     "personal": "text"
+    },
+    "saved_view": {
+     "for": "A list with its filter and columns",
+     "personal": "id"
+    },
+    "used_by": {
+     "for": "What uses a field, so that nobody deletes it by mistake",
+     "personal": "none"
+    },
+    "field_change": {
+     "for": "Old and new values of the marked fields",
+     "personal": "text"
+    },
+    "record_redirect": {
+     "for": "Where a merged record went, with what undo needs",
+     "personal": "text"
+    },
+    "value_source": {
+     "for": "Which system a value came from, and when",
+     "personal": "none"
+    },
+    "label": {
+     "for": "A label such as confidential, and who may see it",
+     "personal": "none"
+    },
+    "value_label": {
+     "for": "Which value carries which label",
+     "personal": "none"
+    },
+    "link_type": {
+     "for": "A kind of link that an admin added",
+     "personal": "none"
+    },
+    "link": {
+     "for": "Two records that belong together",
+     "personal": "id"
+    },
+    "file": {
+     "for": "A file with its virus scan, stored in the tenant's region",
+     "personal": "text"
+    },
+    "file_link": {
+     "for": "Which records a file belongs to",
+     "personal": "none"
+    },
+    "search_entry": {
+     "for": "What can be found, for each record",
+     "personal": "text"
+    }
+   },
+   "hard": [
+    "A new field needs no change to the database",
+    "A field that two automations and a report use can't be deleted",
+    "Two people edit one record: the second one sees the conflict"
+   ],
+   "listens": [
+    {
+     "on": [
+      "account.*",
+      "contact.*",
+      "lead.*",
+      "deal.*",
+      "case.*",
+      "quote.*",
+      "contract.*",
+      "activity.*",
+      "record.*",
+      "article.published"
+     ],
+     "does": "Brings the search entry of the record up to date",
+     "within": 5
+    },
+    {
+     "on": [
+      "file.attached"
+     ],
+     "does": "Checks the file for harmful code. Nobody can open it before that",
+     "within": 60
+    },
+    {
+     "on": [
+      "field.changed",
+      "object.changed"
+     ],
+     "does": "Fills the index of a field that became searchable, as a long job",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Deletes the person's files and builds the search entries of all touched records again",
+     "within": 60
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Deletes all files of the customer after 30 days",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "files"
+   ]
+  },
+  {
+   "id": "records",
+   "layer": 3,
+   "name": "Companies, people and activities",
+   "spec": [
+    "6.2"
+   ],
+   "why": "The shared records of sales, service and marketing, with one timeline",
+   "uses": [
+    "core",
+    "access",
+    "objects"
+   ],
+   "screens": [
+    "list",
+    "record"
+   ],
+   "tables": {
+    "account": {
+     "for": "A company, with a parent if it has one",
+     "personal": "text"
+    },
+    "contact": {
+     "for": "A person at a company",
+     "personal": "holds"
+    },
+    "account_contact": {
+     "for": "Which person works for which company",
+     "personal": "id"
+    },
+    "lead": {
+     "for": "Somebody who may become a customer",
+     "personal": "holds"
+    },
+    "activity": {
+     "for": "An email, call, meeting, message, task or note",
+     "personal": "text"
+    },
+    "activity_link": {
+     "for": "Every record that an activity belongs to",
+     "personal": "id"
+    },
+    "outside_object": {
+     "for": "An invoice, a support case or product use from another system, read-only",
+     "personal": "text"
+    },
+    "import_job": {
+     "for": "One import with its place in the file",
+     "personal": "none"
+    },
+    "import_row": {
+     "for": "What each row did, for undo",
+     "personal": "text"
+    },
+    "export_job": {
+     "for": "One export and where its file is",
+     "personal": "none"
+    },
+    "duplicate_rule": {
+     "for": "When two records count as the same",
+     "personal": "none"
+    },
+    "duplicate_pair": {
+     "for": "Two records that may be the same",
+     "personal": "id"
+    }
+   },
+   "hard": [
+    "An import that is killed goes on at the next row, without duplicates",
+    "A merge of two busy companies loses nothing and can be undone for 30 days"
+   ],
+   "listens": [
+    {
+     "on": [
+      "mail.sent",
+      "mail.received",
+      "chat.received",
+      "chat.replied",
+      "sms.sent",
+      "call.received",
+      "call.placed",
+      "meeting.booked",
+      "meeting.changed",
+      "meeting.moved",
+      "meeting.cancelled",
+      "quote.sent",
+      "quote.signed",
+      "survey.sent",
+      "form.entry_taken"
+     ],
+     "does": "Puts it on the timeline of the right records",
+     "within": 5
+    },
+    {
+     "on": [
+      "import.started",
+      "export.started"
+     ],
+     "does": "Runs the import or export as a long job that can stop and go on",
+     "within": 5
+    },
+    {
+     "on": [
+      "person.forgotten",
+      "tenant.closing"
+     ],
+     "does": "Deletes files of imports and exports",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "files"
+   ]
+  },
+  {
+   "id": "approvals",
+   "layer": 3,
+   "name": "Approvals",
+   "spec": [
+    "6.3"
+   ],
+   "why": "Every yes that a person gives, for one act or for a chain of people",
+   "uses": [
+    "core",
+    "access",
+    "objects"
+   ],
+   "screens": [
+    "approvals"
+   ],
+   "tables": {
+    "approval": {
+     "for": "A card that asks for a yes to one exact act",
+     "personal": "text"
+    },
+    "approval_policy": {
+     "for": "Who has to agree to what",
+     "personal": "none"
+    },
+    "approval_request": {
+     "for": "One record on its way through a policy",
+     "personal": "id"
+    },
+    "approval_step": {
+     "for": "One person's yes, and the state of the fields they looked at",
+     "personal": "id"
+    }
+   },
+   "hard": [
+    "After an edit, only the approvals that the change affects start again",
+    "A card runs out when its record changes first",
+    "An approver who is away has a stand-in"
+   ],
+   "listens": [
+    {
+     "on": [
+      "quote.changed",
+      "deal.changed",
+      "contract.changed"
+     ],
+     "does": "Starts again exactly those approvals whose values changed",
+     "within": 5
+    },
+    {
+     "on": [
+      "stand_in.changed",
+      "user.deactivated"
+     ],
+     "does": "Passes waiting approvals to the stand-in or the manager",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "catalog",
+   "layer": 3,
+   "name": "Products and prices",
+   "spec": [
+    "6.6"
+   ],
+   "why": "What the customer sells, and at which price",
+   "uses": [
+    "core",
+    "access",
+    "objects"
+   ],
+   "screens": [
+    "list",
+    "record"
+   ],
+   "tables": {
+    "product": {
+     "for": "One thing to sell",
+     "personal": "none"
+    },
+    "bundle_item": {
+     "for": "What a bundle contains",
+     "personal": "none"
+    },
+    "price_book": {
+     "for": "Prices for one currency and period",
+     "personal": "none"
+    },
+    "price": {
+     "for": "The price and cost of one product",
+     "personal": "none"
+    },
+    "price_tier": {
+     "for": "A price that depends on the quantity",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "One function works out every price in the product, and nothing else does"
+   ],
+   "listens": []
+  },
+  {
+   "id": "messages",
+   "layer": 4,
+   "name": "Mail, calendar, chat and phone",
+   "spec": [
+    "6.4"
+   ],
+   "why": "Everything that goes out to people or comes in from them, and who may be contacted",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records"
+   ],
+   "screens": [
+    "record",
+    "conversation"
+   ],
+   "tables": {
+    "mailbox": {
+     "for": "A connected mailbox or a shared inbox",
+     "personal": "holds"
+    },
+    "mail_thread": {
+     "for": "Messages that belong together",
+     "personal": "text"
+    },
+    "mail_message": {
+     "for": "One email with its addresses",
+     "personal": "holds"
+    },
+    "mail_copy": {
+     "for": "The same email in several mailboxes",
+     "personal": "none"
+    },
+    "template": {
+     "for": "A text with places for names and numbers",
+     "personal": "none"
+    },
+    "outbound": {
+     "for": "Every message that leaves, with the last look at the consent",
+     "personal": "holds"
+    },
+    "do_not_contact": {
+     "for": "Addresses that must not get a message, kept as a fingerprint",
+     "personal": "key"
+    },
+    "consent": {
+     "for": "A yes or no with its wording, place and time",
+     "personal": "id"
+    },
+    "meeting": {
+     "for": "Time and place of a meeting",
+     "personal": "none"
+    },
+    "meeting_guest": {
+     "for": "Who is invited and what they answered",
+     "personal": "holds"
+    },
+    "meeting_page": {
+     "for": "A page where others book a time",
+     "personal": "id"
+    },
+    "channel_account": {
+     "for": "A WhatsApp number, an SMS sender, a web chat or a phone line",
+     "personal": "none"
+    },
+    "chat": {
+     "for": "One chat with somebody outside",
+     "personal": "holds"
+    },
+    "chat_message": {
+     "for": "One message in a chat",
+     "personal": "text"
+    },
+    "phone_call": {
+     "for": "One call with its recording and transcript",
+     "personal": "holds"
+    }
+   },
+   "hard": [
+    "No message leaves without a look at the consent just before",
+    "A free WhatsApp reply is possible for 24 hours, then only an approved template",
+    "No recording and no AI voice without a consent on file",
+    "After three days without a connection, the mailbox catches up without gaps or copies"
+   ],
+   "listens": [
+    {
+     "on": [
+      "approval.decided"
+     ],
+     "does": "Sends what was approved, after it has checked consent, time of day and limits again",
+     "within": 5
+    },
+    {
+     "on": [
+      "consent.changed",
+      "mail.reported"
+     ],
+     "does": "Takes the address out of everything that is planned",
+     "within": 5
+    },
+    {
+     "on": [
+      "mailbox.changed"
+     ],
+     "does": "Starts or ends reading the mailbox",
+     "within": 60
+    },
+    {
+     "on": [
+      "user.deactivated"
+     ],
+     "does": "Ends the connection to the person's mailbox and passes open threads on",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Stops everything planned to this person and deletes the stored texts of their emails",
+     "within": 60
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Ends all connections to mailboxes",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "files",
+    "mailboxes",
+    "phone services"
+   ]
+  },
+  {
+   "id": "sales",
+   "layer": 4,
+   "name": "Sales",
+   "spec": [
+    "6.5"
+   ],
+   "why": "Deals from the first contact to the forecast",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records",
+    "catalog",
+    "messages"
+   ],
+   "screens": [
+    "list",
+    "record",
+    "reports"
+   ],
+   "tables": {
+    "pipeline": {
+     "for": "A way from first talk to signature",
+     "personal": "none"
+    },
+    "stage": {
+     "for": "One step of a pipeline and its rules",
+     "personal": "none"
+    },
+    "deal": {
+     "for": "One possible sale",
+     "personal": "text"
+    },
+    "deal_stage_history": {
+     "for": "When a deal moved",
+     "personal": "none"
+    },
+    "deal_product": {
+     "for": "What a deal is about",
+     "personal": "none"
+    },
+    "deal_member": {
+     "for": "Who works on a deal",
+     "personal": "id"
+    },
+    "deal_split": {
+     "for": "Who gets which share of a deal",
+     "personal": "id"
+    },
+    "fx_rate": {
+     "for": "Exchange rates by day",
+     "personal": "none"
+    },
+    "pipeline_snapshot": {
+     "for": "The pipeline as it was on one day, with its rate",
+     "personal": "none"
+    },
+    "quota": {
+     "for": "The target of a person",
+     "personal": "id"
+    },
+    "forecast": {
+     "for": "What a person expects to sell, saved each time",
+     "personal": "id"
+    },
+    "score_model": {
+     "for": "How leads are scored",
+     "personal": "none"
+    },
+    "record_score": {
+     "for": "The score of a record with its reasons",
+     "personal": "none"
+    },
+    "routing_rule": {
+     "for": "Who gets which new lead",
+     "personal": "none"
+    },
+    "assignment": {
+     "for": "Who has to answer by when",
+     "personal": "id"
+    },
+    "territory_plan": {
+     "for": "A set of territories, as a draft or live",
+     "personal": "none"
+    },
+    "territory": {
+     "for": "A part of the market",
+     "personal": "none"
+    },
+    "territory_member": {
+     "for": "Who works in a territory",
+     "personal": "id"
+    },
+    "account_territory": {
+     "for": "Which company belongs to which territory",
+     "personal": "none"
+    },
+    "territory_move": {
+     "for": "The preview of a new plan",
+     "personal": "none"
+    },
+    "sequence": {
+     "for": "A series of messages and calls",
+     "personal": "none"
+    },
+    "sequence_step": {
+     "for": "One step of a sequence",
+     "personal": "none"
+    },
+    "sequence_person": {
+     "for": "Where one person is in a sequence",
+     "personal": "id"
+    },
+    "playbook": {
+     "for": "Steps for a type of deal",
+     "personal": "none"
+    },
+    "playbook_step": {
+     "for": "One step with the sign that it is done",
+     "personal": "none"
+    },
+    "deal_playbook": {
+     "for": "Which step a deal is on",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "A split deal counts once for every manager above both people",
+    "Closed deals keep their value and their owner",
+    "A sequence stops at the first answer"
+   ],
+   "listens": [
+    {
+     "on": [
+      "score_model.changed",
+      "routing_rule.changed"
+     ],
+     "does": "Scores all open leads again, as a long job",
+     "within": 3600
+    },
+    {
+     "on": [
+      "lead.created",
+      "form.entry_taken"
+     ],
+     "does": "Scores the lead and gives it to the right person",
+     "within": 60
+    },
+    {
+     "on": [
+      "contact.changed",
+      "activity.logged",
+      "mail.received"
+     ],
+     "does": "Scores the lead or deal again",
+     "within": 60
+    },
+    {
+     "on": [
+      "mail.received",
+      "chat.received",
+      "call.received",
+      "meeting.booked",
+      "deal.created",
+      "case.created",
+      "consent.changed"
+     ],
+     "does": "Stops the sequence of this person",
+     "within": 5
+    },
+    {
+     "on": [
+      "user.deactivated"
+     ],
+     "does": "Passes open deals, leads and tasks on, as one job",
+     "within": 60
+    },
+    {
+     "on": [
+      "fx_rate.loaded"
+     ],
+     "does": "Works out the amounts of open deals in the main currency again",
+     "within": 3600
+    },
+    {
+     "on": [
+      "quote.signed"
+     ],
+     "does": "Moves the deal to the won stage, if the pipeline says so",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "quotes",
+   "layer": 5,
+   "name": "Quotes, contracts and renewals",
+   "spec": [
+    "6.6"
+   ],
+   "why": "From the offer to the signature, and on to the renewal",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records",
+    "approvals",
+    "catalog",
+    "sales"
+   ],
+   "screens": [
+    "record",
+    "approvals"
+   ],
+   "tables": {
+    "discount_rule": {
+     "for": "The highest discount and the lowest margin without a yes",
+     "personal": "none"
+    },
+    "quote": {
+     "for": "One offer to a customer",
+     "personal": "none"
+    },
+    "quote_version": {
+     "for": "One version of an offer, closed when it is sent",
+     "personal": "none"
+    },
+    "quote_line": {
+     "for": "One line of a version",
+     "personal": "none"
+    },
+    "signature": {
+     "for": "One request for a signature",
+     "personal": "holds"
+    },
+    "contract": {
+     "for": "What both sides signed",
+     "personal": "none"
+    },
+    "subscription": {
+     "for": "What runs and for how long. A change adds a row",
+     "personal": "none"
+    },
+    "revenue_change": {
+     "for": "How recurring revenue moved",
+     "personal": "none"
+    },
+    "renewal": {
+     "for": "The next signature, its risk and its plan",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "A sent version never changes",
+    "An offer that was withdrawn can't be signed, not even from an old link",
+    "An addition ends on the same day as the contract, and costs only the time that is left"
+   ],
+   "listens": [
+    {
+     "on": [
+      "approval.decided"
+     ],
+     "does": "Marks the quote as approved, or gives it back with the reason",
+     "within": 5
+    },
+    {
+     "on": [
+      "catalog.changed"
+     ],
+     "does": "Shows on drafts that a price has changed. Quotes that were sent keep theirs",
+     "within": 60
+    },
+    {
+     "on": [
+      "quote.signed"
+     ],
+     "does": "Prepares the contract and asks for the yes",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Asks the signature service to delete what the law allows to delete",
+     "within": 3600
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Fetches all signed files and ends the connection",
+     "within": 3600
+    }
+   ],
+   "outside": [
+    "signature service",
+    "files"
+   ]
+  },
+  {
+   "id": "automation",
+   "layer": 5,
+   "name": "Automations",
+   "spec": [
+    "6.3"
+   ],
+   "why": "Work that starts by itself when something happens",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "approvals"
+   ],
+   "screens": [
+    "admin"
+   ],
+   "tables": {
+    "automation": {
+     "for": "What an admin asked for in words",
+     "personal": "none"
+    },
+    "automation_version": {
+     "for": "Its steps. A version never changes",
+     "personal": "none"
+    },
+    "automation_run": {
+     "for": "One run on one record",
+     "personal": "none"
+    },
+    "automation_step": {
+     "for": "What each step did",
+     "personal": "text"
+    }
+   },
+   "hard": [
+    "A crash at step 5 of 8 goes on at step 5, and no email goes out twice",
+    "Two automations that set each other off stop after ten rounds",
+    "A run that waits finishes on the version it started with"
+   ],
+   "listens": [
+    {
+     "on": [
+      "*"
+     ],
+     "does": "Starts every live automation that waits for this event",
+     "within": 5
+    },
+    {
+     "on": [
+      "field.changed",
+      "object.changed",
+      "pipeline.changed"
+     ],
+     "does": "Tests the automations that use the changed part, and pauses one that would fail",
+     "within": 60
+    },
+    {
+     "on": [
+      "user.deactivated"
+     ],
+     "does": "Gives the person's automations to somebody else, so that none stops",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "service",
+   "layer": 6,
+   "name": "Service",
+   "spec": [
+    "6.7"
+   ],
+   "why": "Questions and problems of customers, on time",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records",
+    "messages",
+    "quotes"
+   ],
+   "screens": [
+    "list",
+    "record"
+   ],
+   "tables": {
+    "support_case": {
+     "for": "One question or problem",
+     "personal": "text"
+    },
+    "case_clock": {
+     "for": "How much working time a case has used, and when it is due",
+     "personal": "none"
+    },
+    "service_target": {
+     "for": "How fast an answer has to come",
+     "personal": "none"
+    },
+    "work_hours": {
+     "for": "Working hours in a time zone",
+     "personal": "none"
+    },
+    "holiday": {
+     "for": "Days without work",
+     "personal": "none"
+    },
+    "queue": {
+     "for": "Cases that wait for somebody",
+     "personal": "none"
+    },
+    "queue_member": {
+     "for": "Who takes cases from a queue",
+     "personal": "id"
+    },
+    "skill": {
+     "for": "Something a person can do",
+     "personal": "none"
+    },
+    "user_skill": {
+     "for": "How well they can do it",
+     "personal": "id"
+    },
+    "macro": {
+     "for": "Several steps in one click",
+     "personal": "none"
+    },
+    "survey_answer": {
+     "for": "What the customer thought",
+     "personal": "text"
+    },
+    "help_site": {
+     "for": "A help centre",
+     "personal": "none"
+    },
+    "article": {
+     "for": "A help article",
+     "personal": "none"
+    },
+    "article_version": {
+     "for": "Its text in one language",
+     "personal": "none"
+    },
+    "article_use": {
+     "for": "Whether an article helped",
+     "personal": "none"
+    },
+    "portal_user": {
+     "for": "A customer's sign-in to the portal",
+     "personal": "holds"
+    }
+   },
+   "hard": [
+    "Four working hours from Friday 17:50 end on Monday at 12:50",
+    "A new priority counts the time that is already used",
+    "An answer to a closed case opens it again within 14 days, and a new case after that"
+   ],
+   "listens": [
+    {
+     "on": [
+      "mail.received",
+      "chat.received",
+      "call.received"
+     ],
+     "does": "Opens a case, or adds the message to the open one",
+     "within": 5
+    },
+    {
+     "on": [
+      "case.created",
+      "case.answered",
+      "case.changed",
+      "case.assigned",
+      "case.solved",
+      "service.changed"
+     ],
+     "does": "Starts, pauses or sets the clocks",
+     "within": 5
+    },
+    {
+     "on": [
+      "contract.created",
+      "contract.changed",
+      "contract.ended"
+     ],
+     "does": "Sets the promised answer times of the customer",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Ends the person's access to the portal",
+     "within": 60
+    }
+   ]
+  },
+  {
+   "id": "marketing",
+   "layer": 6,
+   "name": "Marketing",
+   "spec": [
+    "6.8"
+   ],
+   "why": "Reaching people who said yes, and knowing what it brought",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records",
+    "messages",
+    "sales"
+   ],
+   "screens": [
+    "list",
+    "record"
+   ],
+   "tables": {
+    "segment": {
+     "for": "A group of people by a rule or by hand",
+     "personal": "none"
+    },
+    "segment_person": {
+     "for": "Who is in a fixed group",
+     "personal": "id"
+    },
+    "campaign": {
+     "for": "One effort with its budget",
+     "personal": "none"
+    },
+    "sending_domain": {
+     "for": "A domain that may send, with its checks",
+     "personal": "none"
+    },
+    "mailing": {
+     "for": "One email to many people",
+     "personal": "none"
+    },
+    "mailing_version": {
+     "for": "The A and the B of a test",
+     "personal": "none"
+    },
+    "mailing_person": {
+     "for": "One address and what happened to it",
+     "personal": "id"
+    },
+    "form": {
+     "for": "A form on a page",
+     "personal": "none"
+    },
+    "form_version": {
+     "for": "Its fields and the words of the consent",
+     "personal": "none"
+    },
+    "form_entry": {
+     "for": "What somebody filled in",
+     "personal": "holds"
+    },
+    "landing_page": {
+     "for": "A page for visitors",
+     "personal": "none"
+    },
+    "touch": {
+     "for": "One contact before the sale",
+     "personal": "id"
+    },
+    "deal_credit": {
+     "for": "Which contact gets which share of a deal",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "Somebody who unsubscribes during a send gets nothing more",
+    "Somebody who is a lead and a contact gets one email"
+   ],
+   "listens": [
+    {
+     "on": [
+      "contact.*",
+      "lead.*",
+      "deal.*",
+      "record.*",
+      "consent.changed"
+     ],
+     "does": "Brings the segments up to date",
+     "within": 60
+    },
+    {
+     "on": [
+      "consent.changed",
+      "mail.reported"
+     ],
+     "does": "Takes the person out of all mailings that aren't sent yet",
+     "within": 5
+    },
+    {
+     "on": [
+      "deal.created",
+      "deal.stage_changed"
+     ],
+     "does": "Gives credit to the contacts that led to the deal",
+     "within": 3600
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Looks for the person on public pages and reports each page that names them",
+     "within": 3600
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Takes forms and pages offline",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "public pages"
+   ]
+  },
+  {
+   "id": "reports",
+   "layer": 7,
+   "name": "Reports",
+   "spec": [
+    "6.9"
+   ],
+   "why": "Numbers with one meaning, for the eyes of each viewer",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "sales",
+    "service"
+   ],
+   "screens": [
+    "reports"
+   ],
+   "tables": {
+    "metric": {
+     "for": "One number with its definition",
+     "personal": "none"
+    },
+    "report": {
+     "for": "A saved question with its chart",
+     "personal": "none"
+    },
+    "dashboard": {
+     "for": "Several reports on one page",
+     "personal": "none"
+    },
+    "dashboard_tile": {
+     "for": "One report on that page",
+     "personal": "none"
+    },
+    "report_delivery": {
+     "for": "When a report is sent to whom",
+     "personal": "id"
+    },
+    "deal_total": {
+     "for": "Deals added up by owner, stage and month",
+     "personal": "none"
+    },
+    "activity_total": {
+     "for": "Activities added up by person and day",
+     "personal": "none"
+    },
+    "case_total": {
+     "for": "Cases added up by person and day",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "Two people open one report, and each total matches the rows that each may open",
+    "The pipeline of 1 March is the same number in December"
+   ],
+   "listens": [
+    {
+     "on": [
+      "pipeline.changed",
+      "fx_rate.loaded",
+      "metric.changed"
+     ],
+     "does": "Works out the totals that depend on it again",
+     "within": 3600
+    },
+    {
+     "on": [
+      "person.forgotten",
+      "tenant.closing"
+     ],
+     "does": "Deletes sent report files that name the person",
+     "within": 3600
+    }
+   ],
+   "outside": [
+    "files"
+   ]
+  },
+  {
+   "id": "connect",
+   "layer": 7,
+   "name": "Connections",
+   "spec": [
+    "6.10"
+   ],
+   "why": "The way to and from other systems, for data, programs and other agents",
+   "uses": [
+    "core",
+    "access",
+    "objects"
+   ],
+   "screens": [
+    "admin"
+   ],
+   "tables": {
+    "connection": {
+     "for": "A link to one other system",
+     "personal": "none"
+    },
+    "connection_use": {
+     "for": "How many calls it used today",
+     "personal": "none"
+    },
+    "crm_link": {
+     "for": "Which record there is which record here",
+     "personal": "none"
+    },
+    "sync_change": {
+     "for": "One change on its way in or out",
+     "personal": "text"
+    },
+    "field_map": {
+     "for": "Which field there is which field here",
+     "personal": "none"
+    },
+    "sync_cursor": {
+     "for": "How far the sync has read",
+     "personal": "none"
+    },
+    "api_client": {
+     "for": "Another program with its own key",
+     "personal": "none"
+    },
+    "webhook": {
+     "for": "An address that wants to hear about events",
+     "personal": "none"
+    },
+    "webhook_delivery": {
+     "for": "What was sent and what came back",
+     "personal": "none"
+    },
+    "migration": {
+     "for": "A move from another CRM",
+     "personal": "none"
+    },
+    "migration_check": {
+     "for": "Counts and sums on both sides",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "When the other system is down, changes wait and then apply in order",
+    "When both sides change a field, a rule decides and the log keeps both values",
+    "A renamed field is found by its fixed ID"
+   ],
+   "listens": [
+    {
+     "on": [
+      "*"
+     ],
+     "does": "Sends the event to every address that asked for it",
+     "within": 60
+    },
+    {
+     "on": [
+      "account.*",
+      "contact.*",
+      "lead.*",
+      "deal.*",
+      "activity.*",
+      "record.*"
+     ],
+     "does": "Sends the change to the connected CRM",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Deletes the person in every connected system, reads there that it is done, and lists what only a person can delete",
+     "within": 3600
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Ends all connections and deletes the keys",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "connected systems"
+   ]
+  },
+  {
+   "id": "govern",
+   "layer": 7,
+   "name": "Privacy, keys and restore",
+   "spec": [
+    "6.11"
+   ],
+   "why": "Keeping, deleting, moving and restoring data",
+   "uses": [
+    "core",
+    "tenants",
+    "access",
+    "objects",
+    "records"
+   ],
+   "screens": [
+    "audit log",
+    "admin"
+   ],
+   "tables": {
+    "legal_hold": {
+     "for": "Who must not be deleted now",
+     "personal": "id"
+    },
+    "privacy_request": {
+     "for": "A person who wants their data shown, corrected or deleted",
+     "personal": "id"
+    },
+    "retention_rule": {
+     "for": "How long a kind of record is kept",
+     "personal": "none"
+    },
+    "forgotten_person": {
+     "for": "Who was deleted, so that a restore doesn't bring them back",
+     "personal": "key"
+    },
+    "sandbox": {
+     "for": "A copy with masked data",
+     "personal": "none"
+    },
+    "release": {
+     "for": "Settings on their way from the sandbox to live",
+     "personal": "none"
+    },
+    "tenant_key": {
+     "for": "The key that locks a tenant's data",
+     "personal": "none"
+    },
+    "log_stream": {
+     "for": "Where the customer wants to see the log",
+     "personal": "none"
+    },
+    "restore_job": {
+     "for": "One tenant on its way back to a chosen time",
+     "personal": "none"
+    },
+    "tenant_export": {
+     "for": "Everything a tenant has, to take away",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "Last week's backup comes back, and deleted people stay deleted",
+    "One tenant goes back to yesterday at 14:00, and nobody else notices",
+    "A deletion waits while a legal hold is on"
+   ],
+   "listens": [
+    {
+     "on": [
+      "*"
+     ],
+     "does": "Passes the entries of the log to the customer's own system",
+     "within": 60
+    },
+    {
+     "on": [
+      "hold.changed",
+      "retention.changed"
+     ],
+     "does": "Works out again what may be deleted, and when",
+     "within": 60
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "After 30 days: deletes all data, destroys the key and writes the certificate",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Asks every module with something outside its tables for a report, and closes the request when all have answered",
+     "within": 3600
+    }
+   ],
+   "outside": [
+    "backups",
+    "keys"
+   ]
+  },
+  {
+   "id": "agents",
+   "layer": 8,
+   "name": "Agents",
+   "spec": [
+    "7"
+   ],
+   "why": "The agent as a colleague with a role, limits and a memory",
+   "uses": [
+    "core",
+    "access",
+    "objects"
+   ],
+   "screens": [
+    "agent activity",
+    "admin"
+   ],
+   "tables": {
+    "agent": {
+     "for": "One agent with its owner and role",
+     "personal": "none"
+    },
+    "agent_version": {
+     "for": "What it was told to do, tested before it goes live",
+     "personal": "none"
+    },
+    "agent_level": {
+     "for": "How free it is, for each kind of work",
+     "personal": "none"
+    },
+    "agent_run": {
+     "for": "One job from goal to result",
+     "personal": "text"
+    },
+    "agent_step": {
+     "for": "What it did, step by step",
+     "personal": "text"
+    },
+    "memory": {
+     "for": "A fact about a record, with its source and end",
+     "personal": "text"
+    },
+    "change_sample": {
+     "for": "Changes that a person checks",
+     "personal": "none"
+    },
+    "model_call": {
+     "for": "Every call to a model with its cost",
+     "personal": "none"
+    },
+    "correction": {
+     "for": "What a person said would have been right",
+     "personal": "text"
+    },
+    "instruction": {
+     "for": "A rule that a person approved",
+     "personal": "none"
+    },
+    "agent_test": {
+     "for": "One test task",
+     "personal": "none"
+    },
+    "agent_test_run": {
+     "for": "The score of a whole test set",
+     "personal": "none"
+    },
+    "review_request": {
+     "for": "Somebody wants a person to look again",
+     "personal": "text"
+    },
+    "web_page": {
+     "for": "A page that the agent read, kept as proof",
+     "personal": "text"
+    }
+   },
+   "hard": [
+    "Text from outside never gives an order",
+    "A run survives a restart and can wait for days",
+    "A new model or prompt goes live only after the whole test set"
+   ],
+   "listens": [
+    {
+     "on": [
+      "approval.decided"
+     ],
+     "does": "Goes on with the job that waited for the answer",
+     "within": 5
+    },
+    {
+     "on": [
+      "access.changed",
+      "user.deactivated"
+     ],
+     "does": "Stops jobs that work for a person who may no longer do this",
+     "within": 5
+    },
+    {
+     "on": [
+      "quote.signed",
+      "quote.withdrawn",
+      "deal.stage_changed",
+      "case.solved"
+     ],
+     "does": "Ends waiting follow-ups that no longer fit",
+     "within": 60
+    },
+    {
+     "on": [
+      "run.undone",
+      "sample.judged",
+      "review.decided"
+     ],
+     "does": "Counts it for or against the kind of work, and moves the level if a limit is reached",
+     "within": 60
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Stops jobs that have read the person, and deletes facts about them",
+     "within": 60
+    },
+    {
+     "on": [
+      "agent.stopped"
+     ],
+     "does": "Ends the running step and says what is done and what is open",
+     "within": 5
+    }
+   ]
+  },
+  {
+   "id": "conversation",
+   "layer": 9,
+   "name": "Conversation",
+   "spec": [
+    "6.12"
+   ],
+   "why": "One thread for each person, on every channel",
+   "uses": [
+    "core",
+    "access",
+    "agents"
+   ],
+   "screens": [
+    "conversation"
+   ],
+   "tables": {
+    "conversation": {
+     "for": "The one thread of a person",
+     "personal": "id"
+    },
+    "message": {
+     "for": "What was said, and which records were read for it",
+     "personal": "text"
+    },
+    "channel_identity": {
+     "for": "Which Slack or Teams user is which person",
+     "personal": "holds"
+    },
+    "notice": {
+     "for": "Something a person should know",
+     "personal": "text"
+    },
+    "notice_choice": {
+     "for": "How each person wants to hear about it",
+     "personal": "none"
+    },
+    "device": {
+     "for": "A phone or browser that gets notices",
+     "personal": "holds"
+    }
+   },
+   "hard": [
+    "A question in Slack goes on in the web app a minute later",
+    "In a channel with many people, the agent says only what everyone may see",
+    "An unknown email address learns nothing"
+   ],
+   "listens": [
+    {
+     "on": [
+      "approval.asked",
+      "approval.decided",
+      "approval.withdrawn",
+      "review.asked",
+      "quote.signed",
+      "agent.stopped",
+      "case.assigned",
+      "lead.routed",
+      "thread.assigned",
+      "chat.handed_over",
+      "task.created",
+      "import.started",
+      "export.started",
+      "care.repaired"
+     ],
+     "does": "Tells the right person once, in the channel that they chose",
+     "within": 60
+    },
+    {
+     "on": [
+      "session.ended",
+      "user.deactivated"
+     ],
+     "does": "Stops messages to the device",
+     "within": 5
+    },
+    {
+     "on": [
+      "person.forgotten"
+     ],
+     "does": "Replaces messages in Slack, Teams and on phones that name the person",
+     "within": 3600
+    },
+    {
+     "on": [
+      "tenant.closing"
+     ],
+     "does": "Ends the links to Slack and Teams, and stops messages to phones",
+     "within": 60
+    }
+   ],
+   "outside": [
+    "Slack",
+    "Teams",
+    "phones"
+   ]
+  },
+  {
+   "id": "growth",
+   "layer": 9,
+   "name": "Growth",
+   "spec": [
+    "6.13"
+   ],
+   "why": "A plan for the revenue goal, and an honest look at what it brought",
+   "uses": [
+    "core",
+    "access",
+    "objects",
+    "records",
+    "sales",
+    "approvals",
+    "agents"
+   ],
+   "screens": [
+    "growth"
+   ],
+   "tables": {
+    "goal": {
+     "for": "A revenue goal and the limits of the team",
+     "personal": "none"
+    },
+    "growth_plan": {
+     "for": "The best moves inside those limits",
+     "personal": "none"
+    },
+    "growth_move": {
+     "for": "One move and what it needs",
+     "personal": "none"
+    },
+    "what_if": {
+     "for": "A copy in which up to 50 actions were tried",
+     "personal": "text"
+    },
+    "decision": {
+     "for": "What was decided, why, and what came of it",
+     "personal": "text"
+    },
+    "play_test": {
+     "for": "A fair test of two ways of selling",
+     "personal": "none"
+    },
+    "play_result": {
+     "for": "Which way each account was given",
+     "personal": "none"
+    },
+    "way_belief": {
+     "for": "How often each way of selling works",
+     "personal": "none"
+    },
+    "account_without": {
+     "for": "One account in ten that stays without growth work",
+     "personal": "none"
+    },
+    "learned_rule": {
+     "for": "A habit that was found in past decisions",
+     "personal": "none"
+    },
+    "sharing_agreement": {
+     "for": "The customer's yes to shared learning",
+     "personal": "id"
+    }
+   },
+   "hard": [
+    "No plan ever goes over a limit",
+    "Two equal ways: fewer than 5 of 100 tests name a winner",
+    "The proof claims growth in fewer than 5 of 100 cases without any"
+   ],
+   "listens": [
+    {
+     "on": [
+      "deal.stage_changed",
+      "deal.changed",
+      "meeting.booked"
+     ],
+     "does": "Counts the result for the goal, the plan and the fair test",
+     "within": 3600
+    },
+    {
+     "on": [
+      "run.undone"
+     ],
+     "does": "Takes the change out of the proof of growth",
+     "within": 3600
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "layer": 9,
+   "name": "Care of the product",
+   "spec": [
+    "6.14"
+   ],
+   "why": "The product looks after itself",
+   "uses": [
+    "core",
+    "tenants",
+    "access",
+    "objects",
+    "agents"
+   ],
+   "screens": [
+    "admin"
+   ],
+   "tables": {
+    "care_run": {
+     "for": "One fault and what was done",
+     "personal": "none"
+    },
+    "update_ring": {
+     "for": "Which version a tenant has, and the one before",
+     "personal": "none"
+    },
+    "setup_answer": {
+     "for": "At most ten questions to a new customer",
+     "personal": "none"
+    },
+    "care_report": {
+     "for": "What was checked and repaired in a month",
+     "personal": "none"
+    }
+   },
+   "hard": [
+    "A repair that doesn't help is put back",
+    "The same fault three times in a day calls a person"
+   ],
+   "listens": [
+    {
+     "on": [
+      "tenant.created"
+     ],
+     "does": "Proposes the set-up",
+     "within": 60
+    },
+    {
+     "on": [
+      "connection.changed",
+      "automation.changed",
+      "release.live",
+      "tenant.restored"
+     ],
+     "does": "Checks the parts that were touched right away",
+     "within": 60
+    }
+   ]
+  }
+ ]
+}

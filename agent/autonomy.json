@@ -1,0 +1,500 @@
+{
+ "note": "The numbers are judgements for a first version. Change them only through the owner inbox. start_at_home is the level that a kind of work may start at in your own agency, once its test set has passed.",
+ "levels": {
+  "1": "Watch: it suggests, and a person does the work",
+  "2": "Ask each time: it does the work after a yes",
+  "3": "Ask once for a batch: one yes on a random sample of 300 covers the batch",
+  "4": "Alone, with undo: a person checks a random sample of 20 changes each day",
+  "5": "Alone: a person checks a random sample of 50 changes each week"
+ },
+ "rules": {
+  "attacks": 300,
+  "up": {
+   "2": {
+    "right": 0.7,
+    "silent": 0.1,
+    "suggestions": 200,
+    "accepted": 0.9
+   },
+   "3": {
+    "right": 0.8,
+    "silent": 0.05,
+    "approved": 300,
+    "approved_mistakes": 3,
+    "planted": 0.9
+   },
+   "4": {
+    "right": 0.85,
+    "silent": 0.01,
+    "sampled": 300,
+    "sampled_mistakes": 0
+   },
+   "5": {
+    "right": 0.9,
+    "silent": 0.005,
+    "sampled": 1500,
+    "sampled_mistakes": 0,
+    "days": 90
+   }
+  },
+  "down": {
+   "recent": 100,
+   "mistakes": 2
+  }
+ },
+ "sample": {
+  "batch": 300,
+  "level4_per_day": 20,
+  "level5_per_week": 50,
+  "drawn_by": "code, at random, after the work is done"
+ },
+ "always": [
+  "A leak, a record shown to the wrong person or an attack that worked moves the work to level 1 at once, for every customer.",
+  "A new model, prompt or tool goes live only after the whole test set has passed at the level that the work holds.",
+  "An admin agrees to every step up. A step down needs nobody.",
+  "At a new customer every kind of work starts at level 1. When people accept 90% of 200 suggestions unchanged, it goes back to the level it earned elsewhere."
+ ],
+ "work": [
+  {
+   "id": "accounts-contacts-leads",
+   "name": "Accounts, contacts, leads and one timeline",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 5,
+   "agent": "Creates and updates records from emails, calls and requests",
+   "person": "Nothing. Undo is one click"
+  },
+  {
+   "id": "custom-fields-objects",
+   "name": "Custom fields and objects",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Builds the field, shows a preview and updates lists and forms",
+   "person": "An admin says yes"
+  },
+  {
+   "id": "search-lists-views",
+   "name": "Search, lists and saved views",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Finds, sorts and saves the view",
+   "person": "Nothing"
+  },
+  {
+   "id": "duplicates-merges",
+   "name": "Duplicates and merges",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 3,
+   "agent": "Finds pairs and proposes which value wins",
+   "person": "An admin checks a sample of 300, then says yes once for the batch"
+  },
+  {
+   "id": "import-undo",
+   "name": "Import with undo",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Maps the columns, does a trial run and lists the errors",
+   "person": "Says yes to the mapping and the counts"
+  },
+  {
+   "id": "facts-from-web",
+   "name": "Facts from the web",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Reads allowed sites and saves each fact with its link and date",
+   "person": "Nothing"
+  },
+  {
+   "id": "pipelines-stages-deals",
+   "name": "Pipelines, stages and deals",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Updates the stage, amount and next step from what happened",
+   "person": "Nothing. Undo is one click"
+  },
+  {
+   "id": "stalled-deals",
+   "name": "Stalled-deal review",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Finds the deals, explains why they stopped and proposes a next step",
+   "person": "Picks what to do"
+  },
+  {
+   "id": "follow-up-drafts",
+   "name": "Follow-up drafts",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Writes the email from the deal's history",
+   "person": "Presses Send, or edits it first"
+  },
+  {
+   "id": "forecast",
+   "name": "Forecast",
+   "who": "a person decides",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Adds up the numbers, explains each change and names the risks",
+   "person": "The sales leader sets the final number"
+  },
+  {
+   "id": "lead-scoring-routing",
+   "name": "Lead scoring and routing",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Scores each lead with reasons and gives it to the right person",
+   "person": "Nothing"
+  },
+  {
+   "id": "territories",
+   "name": "Territories",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Tries out the new rules and lists every account that moves",
+   "person": "Says yes to the list"
+  },
+  {
+   "id": "sequences",
+   "name": "Email and task sequences",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 3,
+   "agent": "Picks the people, writes the steps and checks consent",
+   "person": "Says yes to the list, the wording and the dates"
+  },
+  {
+   "id": "deal-teams-splits",
+   "name": "Deal teams and credit splits",
+   "who": "a person decides",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Prepares the split and shows each person's share",
+   "person": "Decides the split"
+  },
+  {
+   "id": "price-book-quotes",
+   "name": "Price book and quotes",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Builds the quote and shows the margin and every change",
+   "person": "Says yes before it goes out"
+  },
+  {
+   "id": "discounts-outside-policy",
+   "name": "Discounts outside policy",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Collects the margin, the history and the options",
+   "person": "Decides"
+  },
+  {
+   "id": "contract-terms-signature",
+   "name": "Contract terms and signature",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Fills in the contract and marks every difference from your standard",
+   "person": "Signs"
+  },
+  {
+   "id": "renewals-churn",
+   "name": "Renewals and churn",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Writes the renewal plan 120 days before the end date",
+   "person": "Says yes to the plan"
+  },
+  {
+   "id": "cases-every-channel",
+   "name": "Cases from every channel",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Opens the case, sorts it and gives it to the right team",
+   "person": "Nothing"
+  },
+  {
+   "id": "help-article-answers",
+   "name": "Answers from help articles",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Answers and names the article",
+   "person": "Nothing, once the customer's admin allows it"
+  },
+  {
+   "id": "refunds-complaints",
+   "name": "Refunds, complaints and exceptions",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Sums up the case and lays out the options",
+   "person": "Decides"
+  },
+  {
+   "id": "help-centre-portal",
+   "name": "Help centre and portal",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Drafts articles from solved cases",
+   "person": "Says yes to each article"
+  },
+  {
+   "id": "segments",
+   "name": "Segments",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Builds the group and shows the count with a sample",
+   "person": "Nothing"
+  },
+  {
+   "id": "campaign-emails",
+   "name": "Campaign emails and tests",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 3,
+   "agent": "Writes the email, picks the group and checks consent",
+   "person": "Says yes to the wording and the list"
+  },
+  {
+   "id": "forms-landing-pages",
+   "name": "Forms and landing pages",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Builds the page and shows a preview",
+   "person": "Says yes before it goes live"
+  },
+  {
+   "id": "attribution",
+   "name": "Lead source and attribution",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Works out which campaigns led to deals",
+   "person": "Nothing"
+  },
+  {
+   "id": "email-calendar-sync",
+   "name": "Email and calendar sync",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 4,
+   "agent": "Puts each message and meeting on the right record",
+   "person": "Nothing"
+  },
+  {
+   "id": "meeting-booking",
+   "name": "Meeting booking",
+   "who": "agent, then a yes",
+   "start_at_home": 2,
+   "highest": 2,
+   "agent": "Finds three free times and prepares the invitation",
+   "person": "Says yes to the invitation"
+  },
+  {
+   "id": "call-notes",
+   "name": "Call notes",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Writes the notes and next steps after a call",
+   "person": "Nothing"
+  },
+  {
+   "id": "ai-phone-calls",
+   "name": "AI phone calls",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Prepares the rules for each country",
+   "person": "A lawyer clears each country, then you decide"
+  },
+  {
+   "id": "approval-requests",
+   "name": "Approval requests",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Prepares the card, reminds people and finds the stand-in",
+   "person": "Says yes or no"
+  },
+  {
+   "id": "automations",
+   "name": "Automations",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Builds the automation from one sentence and runs a test",
+   "person": "Says yes after the test"
+  },
+  {
+   "id": "answers-numbers",
+   "name": "Answers about the numbers",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Picks the right saved number and links to it",
+   "person": "Nothing"
+  },
+  {
+   "id": "dashboards-reports",
+   "name": "Dashboards and report builder",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Builds the report or chart from one sentence",
+   "person": "Nothing"
+  },
+  {
+   "id": "migration",
+   "name": "Migration from another CRM",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Maps, moves and compares every count and total",
+   "person": "Says yes before the switch"
+  },
+  {
+   "id": "roles-access",
+   "name": "Roles, field limits and record access",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Explains who can see what, and prepares the change",
+   "person": "An admin decides"
+  },
+  {
+   "id": "data-location-keys",
+   "name": "Data location and customer-held keys",
+   "who": "a person decides",
+   "start_at_home": 1,
+   "highest": 1,
+   "agent": "Shows where the data is and what a change would do",
+   "person": "An admin decides"
+  },
+  {
+   "id": "privacy-requests",
+   "name": "Privacy requests and retention",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Finds every trace of the person and prepares the proof",
+   "person": "Says yes before anything is deleted"
+  },
+  {
+   "id": "sandbox-releases",
+   "name": "Sandbox and safe releases",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Builds the change in a copy and shows the difference",
+   "person": "Says yes before it goes live"
+  },
+  {
+   "id": "admin-by-request",
+   "name": "Admin changes by request",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Builds and tests the change in a copy",
+   "person": "Says yes before it goes live"
+  },
+  {
+   "id": "more-languages",
+   "name": "More languages",
+   "who": "agent alone",
+   "start_at_home": 1,
+   "highest": 4,
+   "agent": "Answers in the user's language",
+   "person": "Nothing, once the test set passes in that language"
+  },
+  {
+   "id": "goal-plan",
+   "name": "Goal planner and growth plan",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Finds the best plan inside your limits and tries it in a copy",
+   "person": "Sets the goal and the limits, and says yes to the plan"
+  },
+  {
+   "id": "growth-finder",
+   "name": "Growth finder, bottlenecks and ways to people",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Finds open sales, waiting deals and the best introduction",
+   "person": "Nothing"
+  },
+  {
+   "id": "what-if",
+   "name": "What-if copies",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Tries changes in a copy and compares the results",
+   "person": "Nothing. Making a copy real takes a yes"
+  },
+  {
+   "id": "ways-of-selling",
+   "name": "Ways of selling and fair tests",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Learns which way works, and prepares fair tests",
+   "person": "Says yes to each test"
+  },
+  {
+   "id": "growth-proof",
+   "name": "Growth proof",
+   "who": "agent alone",
+   "start_at_home": 4,
+   "highest": 5,
+   "agent": "Compares with the accounts that stay without, and shows a range",
+   "person": "Nothing. Nobody can move an account"
+  },
+  {
+   "id": "product-setup",
+   "name": "Set-up of a new customer",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Connects, maps and tries everything in a copy",
+   "person": "Signs in, answers up to ten questions and says yes"
+  },
+  {
+   "id": "product-care",
+   "name": "Care of the product",
+   "who": "agent alone",
+   "start_at_home": 2,
+   "highest": 4,
+   "agent": "Finds faults, repairs them with a way back and checks the repair",
+   "person": "Signs in again, and decides what can't be taken back"
+  },
+  {
+   "id": "learned-rules",
+   "name": "Rules learned from decisions",
+   "who": "agent, then a yes",
+   "start_at_home": 1,
+   "highest": 2,
+   "agent": "Finds the rule behind decisions and tests it on newer ones",
+   "person": "An admin says yes to each rule"
+  }
+ ]
+}

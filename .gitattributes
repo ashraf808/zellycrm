@@ -1,0 +1,3 @@
+# Two agents often write into these logs at the same time. Git keeps the lines of both, so they don't clash.
+docs/PROGRESS.md merge=union
+docs/DECISIONS.md merge=union

@@ -1,0 +1,3070 @@
+[
+ {
+  "id": "3-R1",
+  "section": "3",
+  "kind": "requirement",
+  "text": "Everything a person can do in the product is an action: a named, typed operation such as `deal.change_stage` or `quote.submit_for_approval`. Screens, the public API, automations, integrations and AI agents all call these same actions. Nothing changes data any other way, and bulk jobs use bulk versions of the same actions.",
+  "tasks": [
+   "1.4",
+   "1.5"
+  ],
+  "test": "tests/spec/3-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R2",
+  "section": "3",
+  "kind": "requirement",
+  "text": "Its input and output, described in plain language that an AI model can follow",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R3",
+  "section": "3",
+  "kind": "requirement",
+  "text": "The permission it needs and the records it touches",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R4",
+  "section": "3",
+  "kind": "requirement",
+  "text": "Its risk level: `read`, `internal`, `external` or `restricted` (section 7 explains each one)",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R5",
+  "section": "3",
+  "kind": "requirement",
+  "text": "A dry run that returns exactly what would change, without changing it",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R6",
+  "section": "3",
+  "kind": "requirement",
+  "text": "An idempotency key, so a retry never does the work twice",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R7",
+  "section": "3",
+  "kind": "requirement",
+  "text": "An undo, or a compensating action where undo is impossible",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R8",
+  "section": "3",
+  "kind": "requirement",
+  "text": "A read-back: after the change, the action loads the saved record and compares it with the request",
+  "tasks": [
+   "1.4"
+  ],
+  "test": "tests/spec/3-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R9",
+  "section": "3",
+  "kind": "requirement",
+  "text": "The audit entry it writes and the event it emits",
+  "tasks": [
+   "1.4",
+   "1.7",
+   "1.8"
+  ],
+  "test": "tests/spec/3-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R10",
+  "section": "3",
+  "kind": "requirement",
+  "text": "The result of an action, and every confirmation a person sees, comes from the saved record and never from the request or from the agent's own words.",
+  "tasks": [
+   "1.4",
+   "5.5"
+  ],
+  "test": "tests/spec/3-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R11",
+  "section": "3",
+  "kind": "requirement",
+  "text": "Generate the REST endpoint, OpenAPI entry, MCP tool, automation step and command-menu item from that one definition. Use MCP specification version 2026-07-28. It removed sessions, so don't copy older server examples.",
+  "tasks": [
+   "1.4",
+   "14.2",
+   "14.5"
+  ],
+  "test": "tests/spec/3-r11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R12",
+  "section": "3",
+  "kind": "requirement",
+  "text": "An AI model works badly with hundreds of tools loaded at once. Give agents four entry points instead: find an action, read its definition, dry-run it, run it. Add direct tools only for the 20 most used actions.",
+  "tasks": [
+   "5.3"
+  ],
+  "test": "tests/spec/3-r12.test.ts",
+  "passes": false
+ },
+ {
+  "id": "3-R13",
+  "section": "3",
+  "kind": "requirement",
+  "text": "CI fails if any screen changes data without a registered action. The target is 100% of screen features available through the API and MCP.",
+  "tasks": [
+   "1.5",
+   "14.1"
+  ],
+  "test": "tests/spec/3-r13.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D1",
+  "section": "4",
+  "kind": "decision",
+  "text": "Shape: One modular application plus separate background workers. Lint rules enforce the borders between modules",
+  "tasks": [
+   "0.3"
+  ],
+  "test": "tests/spec/4-d1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D2",
+  "section": "4",
+  "kind": "decision",
+  "text": "Language: TypeScript in strict mode everywhere",
+  "tasks": [
+   "0.3"
+  ],
+  "test": "tests/spec/4-d2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D3",
+  "section": "4",
+  "kind": "decision",
+  "text": "Backend: NestJS on the current Node.js LTS release",
+  "tasks": [
+   "0.3"
+  ],
+  "test": "tests/spec/4-d3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D4",
+  "section": "4",
+  "kind": "decision",
+  "text": "Web app: React and Vite, using only the public API",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/4-d4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D5",
+  "section": "4",
+  "kind": "decision",
+  "text": "Public pages: A small server-rendered app for forms, quotes, help centre and customer portal",
+  "tasks": [
+   "12.5",
+   "13.4"
+  ],
+  "test": "tests/spec/4-d5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D6",
+  "section": "4",
+  "kind": "decision",
+  "text": "Database: PostgreSQL, with `tenant_id` on every row and row-level security forced on every table",
+  "tasks": [
+   "1.1"
+  ],
+  "test": "tests/spec/4-d6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D7",
+  "section": "4",
+  "kind": "decision",
+  "text": "Large tenants: A tenant-to-database map from day one",
+  "tasks": [
+   "1.2"
+  ],
+  "test": "tests/spec/4-d7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D8",
+  "section": "4",
+  "kind": "decision",
+  "text": "Regions: One home region for each tenant. Its database, files, search, backups, logs, support access and calls to the AI model stay there. One small global list holds only the tenant's name and region",
+  "tasks": [
+   "1.2",
+   "15.10"
+  ],
+  "test": "tests/spec/4-d8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D9",
+  "section": "4",
+  "kind": "decision",
+  "text": "Custom fields: Standard objects get real columns plus one JSONB column for custom fields. Custom objects share one partitioned table. Index only the fields marked filterable",
+  "tasks": [
+   "2.2"
+  ],
+  "test": "tests/spec/4-d9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D10",
+  "section": "4",
+  "kind": "decision",
+  "text": "Long-running work: Temporal, for automations, approvals, timers, imports and agent runs",
+  "tasks": [
+   "1.6"
+  ],
+  "test": "tests/spec/4-d10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D11",
+  "section": "4",
+  "kind": "decision",
+  "text": "Events: A transactional outbox in PostgreSQL, with consumers that can safely see an event twice",
+  "tasks": [
+   "1.7"
+  ],
+  "test": "tests/spec/4-d11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D12",
+  "section": "4",
+  "kind": "decision",
+  "text": "Search: PostgreSQL full-text and trigram search behind an interface. Move to OpenSearch if the load test misses its target",
+  "tasks": [
+   "2.7"
+  ],
+  "test": "tests/spec/4-d12.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D13",
+  "section": "4",
+  "kind": "decision",
+  "text": "Reports: A read replica and summary tables. Move to ClickHouse if the load test misses its target",
+  "tasks": [
+   "2.11",
+   "11.5"
+  ],
+  "test": "tests/spec/4-d13.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D14",
+  "section": "4",
+  "kind": "decision",
+  "text": "Files: S3-compatible storage, virus scanning and short-lived links",
+  "tasks": [
+   "2.3"
+  ],
+  "test": "tests/spec/4-d14.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D15",
+  "section": "4",
+  "kind": "decision",
+  "text": "Cache: Valkey, for speed only",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/4-d15.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D16",
+  "section": "4",
+  "kind": "decision",
+  "text": "Sign-in: A maintained identity server such as Keycloak",
+  "tasks": [
+   "1.9"
+  ],
+  "test": "tests/spec/4-d16.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D17",
+  "section": "4",
+  "kind": "decision",
+  "text": "AI models: One gateway with an OpenAI-compatible interface. Rented open-weight models in the tenant's region by default, vLLM for models on our own servers, pgvector for embeddings",
+  "tasks": [
+   "5.1",
+   "15.11"
+  ],
+  "test": "tests/spec/4-d17.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D18",
+  "section": "4",
+  "kind": "decision",
+  "text": "Hosting: Docker on a laptop, Kubernetes and OpenTofu in the cloud",
+  "tasks": [
+   "0.3",
+   "0.9"
+  ],
+  "test": "tests/spec/4-d18.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-D19",
+  "section": "4",
+  "kind": "decision",
+  "text": "Monitoring: OpenTelemetry traces, metrics and logs, tagged with tenant and action",
+  "tasks": [
+   "1.16"
+  ],
+  "test": "tests/spec/4-d19.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X1",
+  "section": "4",
+  "kind": "trap",
+  "text": "Table owners and superusers skip row-level security. Connect the app as a separate role, and force the policy.",
+  "tasks": [
+   "1.1"
+  ],
+  "test": "tests/spec/4-x1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X2",
+  "section": "4",
+  "kind": "trap",
+  "text": "Foreign-key checks ignore row-level security. Include `tenant_id` in foreign keys and unique constraints.",
+  "tasks": [
+   "1.1"
+  ],
+  "test": "tests/spec/4-x2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X3",
+  "section": "4",
+  "kind": "trap",
+  "text": "Materialized views can't have row-level security. Use summary tables, and create ordinary views with `security_invoker = true`.",
+  "tasks": [
+   "1.1",
+   "2.11"
+  ],
+  "test": "tests/spec/4-x3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X4",
+  "section": "4",
+  "kind": "trap",
+  "text": "Set the tenant inside each transaction with `SET LOCAL`. Otherwise a pooled connection can carry one tenant's context into the next request.",
+  "tasks": [
+   "1.1"
+  ],
+  "test": "tests/spec/4-x4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X5",
+  "section": "4",
+  "kind": "trap",
+  "text": "Put the permission filter inside the query. Loading rows and then hiding some of them breaks counts, paging and totals.",
+  "tasks": [
+   "1.3"
+  ],
+  "test": "tests/spec/4-x5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "4-X6",
+  "section": "4",
+  "kind": "trap",
+  "text": "Summary tables are worked out ahead of time, but each viewer must see totals of only the rows they may open. Try this on full-size data in phase 2, before any report depends on it.",
+  "tasks": [
+   "2.11"
+  ],
+  "test": "tests/spec/4-x6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R1",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Every row has a UUIDv7 ID, its tenant, who created and changed it and when, a version number to catch conflicting edits, and a deletion date. Deleted records stay in a recycle bin for 30 days.",
+  "tasks": [
+   "1.1",
+   "2.10"
+  ],
+  "test": "tests/spec/5-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R2",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Store money as a decimal with its currency, never as a floating-point number. Open deals convert at today's rate. Closed deals keep the rate of their close date.",
+  "tasks": [
+   "2.5"
+  ],
+  "test": "tests/spec/5-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R3",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Save the exchange rate with every snapshot. A report for a past date uses the rate saved on that date.",
+  "tasks": [
+   "2.5",
+   "7.6"
+  ],
+  "test": "tests/spec/5-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R4",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Store times in UTC and show them in the reader's time zone. A close date is a plain date with no time.",
+  "tasks": [
+   "2.3",
+   "2.4"
+  ],
+  "test": "tests/spec/5-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R5",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Match phone numbers in E.164 format and emails in lower case, and keep what the user typed. Names can use any script, and a last name is optional.",
+  "tasks": [
+   "2.3"
+  ],
+  "test": "tests/spec/5-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R6",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Keep stage history for every deal, and change history for every field an admin marks, so a report can show any past date.",
+  "tasks": [
+   "2.4",
+   "2.10"
+  ],
+  "test": "tests/spec/5-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R7",
+  "section": "5",
+  "kind": "requirement",
+  "text": "A merge keeps the old ID as a redirect and can be undone for 30 days.",
+  "tasks": [
+   "2.9"
+  ],
+  "test": "tests/spec/5-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R8",
+  "section": "5",
+  "kind": "requirement",
+  "text": "An account can have a parent account. A contact can belong to several accounts, with a role in each.",
+  "tasks": [
+   "2.3"
+  ],
+  "test": "tests/spec/5-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R9",
+  "section": "5",
+  "kind": "requirement",
+  "text": "A lead converts into a contact, an account and a deal, and its history moves with it.",
+  "tasks": [
+   "2.4"
+  ],
+  "test": "tests/spec/5-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R10",
+  "section": "5",
+  "kind": "requirement",
+  "text": "A deal has products, a team, credit splits, stage history and quotes. An accepted quote creates a contract. The contract creates subscriptions and, later, a renewal deal.",
+  "tasks": [
+   "9.5",
+   "10.5",
+   "10.6"
+  ],
+  "test": "tests/spec/5-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R11",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Emails, calls, meetings, messages, tasks and notes are all activities. One activity can attach to several records.",
+  "tasks": [
+   "2.3"
+  ],
+  "test": "tests/spec/5-r11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R12",
+  "section": "5",
+  "kind": "requirement",
+  "text": "A case links to a contact, an account, a conversation and the contract that sets its service level.",
+  "tasks": [
+   "12.1",
+   "12.2"
+  ],
+  "test": "tests/spec/5-r12.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R13",
+  "section": "5",
+  "kind": "requirement",
+  "text": "An admin adds a new kind of link in one sentence, such as \"a person can be an adviser of an account\". It then works in lists, filters, permissions and answers.",
+  "tasks": [
+   "G.1"
+  ],
+  "test": "tests/spec/5-r13.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R14",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Invoices, support cases and product use from other systems hang on their account. They are read-only here.",
+  "tasks": [
+   "G.1"
+  ],
+  "test": "tests/spec/5-r14.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R15",
+  "section": "5",
+  "kind": "requirement",
+  "text": "Every value knows which system it came from and when. A value that is worked out knows all of its sources, and one click shows them.",
+  "tasks": [
+   "G.2"
+  ],
+  "test": "tests/spec/5-r15.test.ts",
+  "passes": false
+ },
+ {
+  "id": "5-R16",
+  "section": "5",
+  "kind": "requirement",
+  "text": "A label such as \"confidential\" travels with its value into every total, copy, export and answer that uses it. Nobody gets around it by asking for a sum.",
+  "tasks": [
+   "G.2"
+  ],
+  "test": "tests/spec/5-r16.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-R1",
+  "section": "6.1",
+  "kind": "requirement",
+  "text": "Create, suspend and delete tenants, with plans, seats, usage limits and a home region",
+  "tasks": [
+   "1.10"
+  ],
+  "test": "tests/spec/6.1-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-R2",
+  "section": "6.1",
+  "kind": "requirement",
+  "text": "SAML and OIDC single sign-on, SCIM 2.0 user and group sync, passkeys, session limits and IP allowlists",
+  "tasks": [
+   "1.9"
+  ],
+  "test": "tests/spec/6.1-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-R3",
+  "section": "6.1",
+  "kind": "requirement",
+  "text": "Three layers of access: what a role may do, which fields it may see, and which records it may reach (through owner, manager chain, team, territory, sharing rule or manual share)",
+  "tasks": [
+   "1.3",
+   "9.3"
+  ],
+  "test": "tests/spec/6.1-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-R4",
+  "section": "6.1",
+  "kind": "requirement",
+  "text": "One permission service that answers two questions: \"May this user do this to this record?\" and \"Which records may this user see?\", the second as a query filter. Screens, search, reports, exports and agents all use it",
+  "tasks": [
+   "1.3"
+  ],
+  "test": "tests/spec/6.1-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-R5",
+  "section": "6.1",
+  "kind": "requirement",
+  "text": "A \"Why can this person see this?\" screen that names the exact rule",
+  "tasks": [
+   "1.11"
+  ],
+  "test": "tests/spec/6.1-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-H1",
+  "section": "6.1",
+  "kind": "hard case",
+  "text": "A rep loses access to an account. Within 60 seconds it is gone from their lists, search, reports, exports and agent answers, and from conversations that are already running.",
+  "tasks": [
+   "1.3",
+   "2.7",
+   "5.9",
+   "11.4"
+  ],
+  "test": "tests/spec/6.1-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-H2",
+  "section": "6.1",
+  "kind": "hard case",
+  "text": "A deactivated user owns 3,000 records and 12 running automations. The system asks for a new owner and moves everything in one job.",
+  "tasks": [
+   "1.10",
+   "14.5"
+  ],
+  "test": "tests/spec/6.1-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.1-H3",
+  "section": "6.1",
+  "kind": "hard case",
+  "text": "Our support staff can open a tenant only after that customer approves, for a limited time, and every step is logged.",
+  "tasks": [
+   "1.12"
+  ],
+  "test": "tests/spec/6.1-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-R1",
+  "section": "6.2",
+  "kind": "requirement",
+  "text": "Accounts, contacts, leads and activities, with files and one timeline on each record",
+  "tasks": [
+   "2.3"
+  ],
+  "test": "tests/spec/6.2-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-R2",
+  "section": "6.2",
+  "kind": "requirement",
+  "text": "Custom objects, fields, layouts, validation rules, formulas and roll-ups, made by an admin with no software release",
+  "tasks": [
+   "2.2"
+  ],
+  "test": "tests/spec/6.2-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-R3",
+  "section": "6.2",
+  "kind": "requirement",
+  "text": "Lists with filters, saved views, inline edit and bulk edit, plus global search",
+  "tasks": [
+   "2.6",
+   "2.7"
+  ],
+  "test": "tests/spec/6.2-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-R4",
+  "section": "6.2",
+  "kind": "requirement",
+  "text": "Import with field mapping, a dry run, an error file and undo",
+  "tasks": [
+   "2.8"
+  ],
+  "test": "tests/spec/6.2-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-R5",
+  "section": "6.2",
+  "kind": "requirement",
+  "text": "Exact and fuzzy duplicate detection, with rules for which value wins in a merge",
+  "tasks": [
+   "2.9"
+  ],
+  "test": "tests/spec/6.2-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-H1",
+  "section": "6.2",
+  "kind": "hard case",
+  "text": "An import of 1 million rows is killed at row 600,000. It resumes and creates no duplicates.",
+  "tasks": [
+   "2.8"
+  ],
+  "test": "tests/spec/6.2-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-H2",
+  "section": "6.2",
+  "kind": "hard case",
+  "text": "Two accounts merge, each with open deals, cases and a different owner. Nothing is lost, and undo restores both.",
+  "tasks": [
+   "2.9",
+   "12.1"
+  ],
+  "test": "tests/spec/6.2-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-H3",
+  "section": "6.2",
+  "kind": "hard case",
+  "text": "An admin deletes a field that two automations and a report use. The system blocks it and lists all three.",
+  "tasks": [
+   "2.10",
+   "14.5"
+  ],
+  "test": "tests/spec/6.2-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.2-H4",
+  "section": "6.2",
+  "kind": "hard case",
+  "text": "Two people edit the same record. The second save shows the conflict and never overwrites silently.",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/6.2-h4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-R1",
+  "section": "6.3",
+  "kind": "requirement",
+  "text": "Automations with triggers (record change, schedule, form, message, webhook), conditions, branches, loops, waits, approvals, sub-flows, AI steps and every registered action. An admin describes one in plain words. The agent builds it, shows the steps and tests it before it goes live. Add a visual builder only when a customer asks for one",
+  "tasks": [
+   "14.5"
+  ],
+  "test": "tests/spec/6.3-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-R2",
+  "section": "6.3",
+  "kind": "requirement",
+  "text": "Versions, a test mode that uses real records without side effects, run history with inputs and outputs, and retry from the failed step",
+  "tasks": [
+   "14.5"
+  ],
+  "test": "tests/spec/6.3-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-R3",
+  "section": "6.3",
+  "kind": "requirement",
+  "text": "Approvals in sequence or in parallel, by amount, discount, margin or region, with delegates, reminders and escalation",
+  "tasks": [
+   "4.1",
+   "10.4"
+  ],
+  "test": "tests/spec/6.3-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-H1",
+  "section": "6.3",
+  "kind": "hard case",
+  "text": "A worker dies at step 5 of 8. The run resumes at step 5, and no email goes out twice.",
+  "tasks": [
+   "1.6",
+   "6.5"
+  ],
+  "test": "tests/spec/6.3-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-H2",
+  "section": "6.3",
+  "kind": "hard case",
+  "text": "Two automations keep changing the same field. The loop stops after 10 rounds and an admin is told.",
+  "tasks": [
+   "14.5"
+  ],
+  "test": "tests/spec/6.3-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-H3",
+  "section": "6.3",
+  "kind": "hard case",
+  "text": "An automation is edited while 400 runs are waiting. Those runs finish on the version they started with.",
+  "tasks": [
+   "14.5"
+  ],
+  "test": "tests/spec/6.3-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.3-H4",
+  "section": "6.3",
+  "kind": "hard case",
+  "text": "An approver is on leave. The request goes to their delegate.",
+  "tasks": [
+   "4.1"
+  ],
+  "test": "tests/spec/6.3-h4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R1",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "Two-way sync with Gmail and Microsoft 365. Use Microsoft Graph, because Microsoft is shutting down EWS for Exchange Online",
+  "tasks": [
+   "6.1",
+   "6.2"
+  ],
+  "test": "tests/spec/6.4-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R2",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "A shared inbox, templates and a meeting scheduler",
+  "tasks": [
+   "6.6",
+   "14.6"
+  ],
+  "test": "tests/spec/6.4-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R3",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "WhatsApp Business Platform, web chat, and call logging through a phone-provider interface. Record calls only with captured consent",
+  "tasks": [
+   "9.7",
+   "14.6"
+  ],
+  "test": "tests/spec/6.4-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R4",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "Text messages (SMS) through a provider, with the same consent checks as email",
+  "tasks": [
+   "14.6"
+  ],
+  "test": "tests/spec/6.4-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R5",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "Automatic filing of messages to the right records, with private messages kept private",
+  "tasks": [
+   "6.3"
+  ],
+  "test": "tests/spec/6.4-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-R6",
+  "section": "6.4",
+  "kind": "requirement",
+  "text": "One table of rules by country for consent, recording, calls and AI notices. When the country is unknown, the strictest rule applies",
+  "tasks": [
+   "6.4"
+  ],
+  "test": "tests/spec/6.4-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-H1",
+  "section": "6.4",
+  "kind": "hard case",
+  "text": "A thread includes contacts from two accounts. It shows on both, and only to people allowed to see it.",
+  "tasks": [
+   "6.3"
+  ],
+  "test": "tests/spec/6.4-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-H2",
+  "section": "6.4",
+  "kind": "hard case",
+  "text": "A mailbox loses its connection for three days. Sync catches up with no gaps and no duplicates.",
+  "tasks": [
+   "6.1",
+   "6.2"
+  ],
+  "test": "tests/spec/6.4-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.4-H3",
+  "section": "6.4",
+  "kind": "hard case",
+  "text": "A WhatsApp reply falls outside the 24-hour service window. The system blocks it and offers an approved template.",
+  "tasks": [
+   "14.6"
+  ],
+  "test": "tests/spec/6.4-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R1",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Several pipelines, rules for entering each stage, deal teams, credit splits and products on deals",
+  "tasks": [
+   "2.4",
+   "9.5"
+  ],
+  "test": "tests/spec/6.5-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R2",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Lead scoring that shows its reasons",
+  "tasks": [
+   "9.2"
+  ],
+  "test": "tests/spec/6.5-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R3",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Lead routing by territory, skill, load and working hours, with a response timer and automatic reassignment",
+  "tasks": [
+   "9.2"
+  ],
+  "test": "tests/spec/6.5-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R4",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Territories, with a preview before any change applies",
+  "tasks": [
+   "9.3"
+  ],
+  "test": "tests/spec/6.5-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R5",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Forecasts by category, added up through the manager chain, with adjustments, weekly snapshots and quotas",
+  "tasks": [
+   "7.6",
+   "9.6"
+  ],
+  "test": "tests/spec/6.5-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R6",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Sequences of emails, calls, tasks and messages that stop when someone replies and respect time zones and sending limits",
+  "tasks": [
+   "9.4"
+  ],
+  "test": "tests/spec/6.5-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-R7",
+  "section": "6.5",
+  "kind": "requirement",
+  "text": "Sales playbooks: an admin writes the steps for a type of deal, and the agent follows them and shows which step each deal is on",
+  "tasks": [
+   "9.4"
+  ],
+  "test": "tests/spec/6.5-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-H1",
+  "section": "6.5",
+  "kind": "hard case",
+  "text": "A $100,000 deal is split 60/40. The two reps see $60,000 and $40,000. Every manager above both of them sees $100,000, once.",
+  "tasks": [
+   "9.5"
+  ],
+  "test": "tests/spec/6.5-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-H2",
+  "section": "6.5",
+  "kind": "hard case",
+  "text": "Exchange rates change. Closed deals keep their value, and open deals update.",
+  "tasks": [
+   "2.5"
+  ],
+  "test": "tests/spec/6.5-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.5-H3",
+  "section": "6.5",
+  "kind": "hard case",
+  "text": "Territories are redrawn mid-quarter. The preview lists every account that moves, and closed deals keep their original owner.",
+  "tasks": [
+   "9.3"
+  ],
+  "test": "tests/spec/6.5-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-R1",
+  "section": "6.6",
+  "kind": "requirement",
+  "text": "Price books, bundles, volume tiers, discount limits and minimum margins",
+  "tasks": [
+   "10.2"
+  ],
+  "test": "tests/spec/6.6-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-R2",
+  "section": "6.6",
+  "kind": "requirement",
+  "text": "Quotes with versions, PDF output, and e-signature through an outside provider",
+  "tasks": [
+   "10.3"
+  ],
+  "test": "tests/spec/6.6-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-R3",
+  "section": "6.6",
+  "kind": "requirement",
+  "text": "Contracts, subscriptions and amendments",
+  "tasks": [
+   "10.5"
+  ],
+  "test": "tests/spec/6.6-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-R4",
+  "section": "6.6",
+  "kind": "requirement",
+  "text": "Renewal deals created ahead of the end date, with recurring revenue and churn figures",
+  "tasks": [
+   "10.6"
+  ],
+  "test": "tests/spec/6.6-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-H1",
+  "section": "6.6",
+  "kind": "hard case",
+  "text": "A quote is edited after two of its three approvals. Only the approvals that the change affects start again.",
+  "tasks": [
+   "10.4"
+  ],
+  "test": "tests/spec/6.6-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-H2",
+  "section": "6.6",
+  "kind": "hard case",
+  "text": "A customer has a 12-month contract for 100 seats at $50 a seat each month. They add 20 seats at the start of month 5. The add-on costs $8,000 for the remaining 8 months and ends on the same day as the contract.",
+  "tasks": [
+   "10.5"
+  ],
+  "test": "tests/spec/6.6-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.6-H3",
+  "section": "6.6",
+  "kind": "hard case",
+  "text": "A withdrawn quote can't be signed, even from an old link.",
+  "tasks": [
+   "10.3"
+  ],
+  "test": "tests/spec/6.6-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-R1",
+  "section": "6.7",
+  "kind": "requirement",
+  "text": "Cases from email, web, chat, WhatsApp, phone and API, with queues, skills-based assignment, macros, merging and satisfaction surveys",
+  "tasks": [
+   "12.1",
+   "12.3"
+  ],
+  "test": "tests/spec/6.7-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-R2",
+  "section": "6.7",
+  "kind": "requirement",
+  "text": "Service targets with business hours, holidays, time zones, pauses and escalation",
+  "tasks": [
+   "12.2"
+  ],
+  "test": "tests/spec/6.7-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-R3",
+  "section": "6.7",
+  "kind": "requirement",
+  "text": "A help centre with article versions, and a customer portal",
+  "tasks": [
+   "12.5"
+  ],
+  "test": "tests/spec/6.7-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-H1",
+  "section": "6.7",
+  "kind": "hard case",
+  "text": "A case with a 4-hour target opens on Friday at 17:50. Business hours are Monday to Friday, 09:00 to 18:00. It is due on Monday at 12:50.",
+  "tasks": [
+   "12.2"
+  ],
+  "test": "tests/spec/6.7-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-H2",
+  "section": "6.7",
+  "kind": "hard case",
+  "text": "A case's priority changes halfway. The new target counts the time already used.",
+  "tasks": [
+   "12.2"
+  ],
+  "test": "tests/spec/6.7-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.7-H3",
+  "section": "6.7",
+  "kind": "hard case",
+  "text": "A customer replies to a closed case. It reopens within 14 days of closing. After that, a new linked case opens.",
+  "tasks": [
+   "12.3"
+  ],
+  "test": "tests/spec/6.7-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-R1",
+  "section": "6.8",
+  "kind": "requirement",
+  "text": "Live and fixed segments, campaigns, forms, landing pages, email sends and A/B tests",
+  "tasks": [
+   "13.1",
+   "13.2",
+   "13.4"
+  ],
+  "test": "tests/spec/6.8-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-R2",
+  "section": "6.8",
+  "kind": "requirement",
+  "text": "Lead source and multi-touch attribution",
+  "tasks": [
+   "13.5"
+  ],
+  "test": "tests/spec/6.8-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-R3",
+  "section": "6.8",
+  "kind": "requirement",
+  "text": "Consent for each person, channel and purpose, with proof of when, where and what wording they saw. The country table in 6.4 decides what counts as consent",
+  "tasks": [
+   "6.4"
+  ],
+  "test": "tests/spec/6.8-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-R4",
+  "section": "6.8",
+  "kind": "requirement",
+  "text": "Sending checks for SPF, DKIM, DMARC, one-click unsubscribe and bounces",
+  "tasks": [
+   "13.3"
+  ],
+  "test": "tests/spec/6.8-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-H1",
+  "section": "6.8",
+  "kind": "hard case",
+  "text": "Someone unsubscribes while a send to 500,000 people is running. If their message hasn't gone yet, it never does, because consent is checked again just before each one.",
+  "tasks": [
+   "13.2"
+  ],
+  "test": "tests/spec/6.8-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.8-H2",
+  "section": "6.8",
+  "kind": "hard case",
+  "text": "The same person is both a lead and a contact. They get one email.",
+  "tasks": [
+   "13.2"
+  ],
+  "test": "tests/spec/6.8-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-R1",
+  "section": "6.9",
+  "kind": "requirement",
+  "text": "A report builder with filters, groups, formulas, joins across objects, charts, export and scheduled delivery",
+  "tasks": [
+   "11.3",
+   "11.4"
+  ],
+  "test": "tests/spec/6.9-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-R2",
+  "section": "6.9",
+  "kind": "requirement",
+  "text": "Reports as of any past date, from snapshots and history, with the exchange rate saved in each snapshot",
+  "tasks": [
+   "11.2"
+  ],
+  "test": "tests/spec/6.9-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-R3",
+  "section": "6.9",
+  "kind": "requirement",
+  "text": "One shared definition for each metric, so \"win rate\" means the same everywhere",
+  "tasks": [
+   "7.5",
+   "11.1"
+  ],
+  "test": "tests/spec/6.9-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-R4",
+  "section": "6.9",
+  "kind": "requirement",
+  "text": "Dashboards that show each viewer only what they may see",
+  "tasks": [
+   "11.4"
+  ],
+  "test": "tests/spec/6.9-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-H1",
+  "section": "6.9",
+  "kind": "hard case",
+  "text": "A rep and a vice president open the same report. Each sees only the rows and fields they may see, and the totals match those rows.",
+  "tasks": [
+   "11.4"
+  ],
+  "test": "tests/spec/6.9-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.9-H2",
+  "section": "6.9",
+  "kind": "hard case",
+  "text": "The pipeline as of 1 March shows the same number on 2 March and in December.",
+  "tasks": [
+   "11.2"
+  ],
+  "test": "tests/spec/6.9-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R1",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "Two-way sync with Salesforce and HubSpot, built before the pilot. It reads the customer's schema, keeps our own copy up to date, writes changes back, and never shows a person more than the customer's own CRM would show them",
+  "tasks": [
+   "3.4",
+   "3.5",
+   "3.6"
+  ],
+  "test": "tests/spec/6.10-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R2",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "A public REST API with OpenAPI, bulk endpoints, paging, rate limits and a versioning policy",
+  "tasks": [
+   "14.1"
+  ],
+  "test": "tests/spec/6.10-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R3",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "Signed webhooks with retries and replay",
+  "tasks": [
+   "14.1"
+  ],
+  "test": "tests/spec/6.10-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R4",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "An MCP server on specification version 2026-07-28",
+  "tasks": [
+   "14.2"
+  ],
+  "test": "tests/spec/6.10-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R5",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "A connector kit with field mapping, sync direction, conflict rules, a sync log and replay. First connectors: Slack, Microsoft Teams, Stripe, one accounting system and one ERP",
+  "tasks": [
+   "3.1",
+   "6.7",
+   "6.8",
+   "14.3"
+  ],
+  "test": "tests/spec/6.10-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-R6",
+  "section": "6.10",
+  "kind": "requirement",
+  "text": "Migration from Salesforce, HubSpot and Dynamics 365: read the schema, map it, do a trial run, sync the latest changes, and compare record counts and totals before the switch",
+  "tasks": [
+   "14.4"
+  ],
+  "test": "tests/spec/6.10-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-H1",
+  "section": "6.10",
+  "kind": "hard case",
+  "text": "The ERP is down for 6 hours. Changes wait in a queue, then apply in order.",
+  "tasks": [
+   "3.1",
+   "14.3"
+  ],
+  "test": "tests/spec/6.10-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.10-H2",
+  "section": "6.10",
+  "kind": "hard case",
+  "text": "Both systems change the same field within a minute. The conflict rule decides, and the log shows both values.",
+  "tasks": [
+   "3.1"
+  ],
+  "test": "tests/spec/6.10-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R1",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "An audit log that can only be added to. It covers sign-ins, changes, exports, admin changes, views of sensitive fields and agent actions, and streams to the customer's security monitoring system. Each customer sets how long it is kept",
+  "tasks": [
+   "1.8",
+   "15.6"
+  ],
+  "test": "tests/spec/6.11-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R2",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "Personal values in the audit log, encrypted with a key for each person. Deleting the person destroys the key",
+  "tasks": [
+   "1.8"
+  ],
+  "test": "tests/spec/6.11-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R3",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "Sandboxes with masked data. Settings move from sandbox to live with a comparison, tests and rollback",
+  "tasks": [
+   "15.1"
+  ],
+  "test": "tests/spec/6.11-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R4",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "Retention rules, legal hold, and export, correction and deletion of personal data across every store, including search, reports, files and agent memory. Build this before the pilot",
+  "tasks": [
+   "1.14"
+  ],
+  "test": "tests/spec/6.11-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R5",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "Restore of one tenant to a chosen time. Build this before the pilot. Later, the customer's own admin can run it",
+  "tasks": [
+   "1.15",
+   "15.7"
+  ],
+  "test": "tests/spec/6.11-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R6",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "An operator console for our own team: tenant health, usage metering, billing, feature flags and support access",
+  "tasks": [
+   "15.5"
+  ],
+  "test": "tests/spec/6.11-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R7",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "A check of every new customer against sanctions lists. Customers based in Russia are blocked",
+  "tasks": [
+   "7.13"
+  ],
+  "test": "tests/spec/6.11-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-R8",
+  "section": "6.11",
+  "kind": "requirement",
+  "text": "A complete export of a tenant's data, so a customer can leave with everything",
+  "tasks": [
+   "15.7"
+  ],
+  "test": "tests/spec/6.11-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-H1",
+  "section": "6.11",
+  "kind": "hard case",
+  "text": "A deletion request arrives for someone under legal hold. It waits, the reason is recorded, and it runs when the hold ends.",
+  "tasks": [
+   "1.14"
+  ],
+  "test": "tests/spec/6.11-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-H2",
+  "section": "6.11",
+  "kind": "hard case",
+  "text": "Last week's backup is restored. People deleted since then stay deleted.",
+  "tasks": [
+   "1.15"
+  ],
+  "test": "tests/spec/6.11-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-H3",
+  "section": "6.11",
+  "kind": "hard case",
+  "text": "One tenant is restored to yesterday at 14:00. No other tenant is affected.",
+  "tasks": [
+   "1.15"
+  ],
+  "test": "tests/spec/6.11-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.11-H4",
+  "section": "6.11",
+  "kind": "hard case",
+  "text": "One tenant updates 100,000 records at once. Response times for other tenants rise by 20% at most.",
+  "tasks": [
+   "15.9"
+  ],
+  "test": "tests/spec/6.11-h4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-R1",
+  "section": "6.12",
+  "kind": "requirement",
+  "text": "One thread for each person across web chat, Slack, Microsoft Teams and email, linked to their sign-in",
+  "tasks": [
+   "5.8",
+   "6.7",
+   "6.8",
+   "6.9"
+  ],
+  "test": "tests/spec/6.12-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-R2",
+  "section": "6.12",
+  "kind": "requirement",
+  "text": "Tables, charts, drafts and approval cards inside the thread, each with a link to the record or screen",
+  "tasks": [
+   "5.8"
+  ],
+  "test": "tests/spec/6.12-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-R3",
+  "section": "6.12",
+  "kind": "requirement",
+  "text": "Progress messages while longer work runs, and an answer that survives a closed browser",
+  "tasks": [
+   "5.8"
+  ],
+  "test": "tests/spec/6.12-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-R4",
+  "section": "6.12",
+  "kind": "requirement",
+  "text": "The same thread on a phone, to look things up and approve requests",
+  "tasks": [
+   "4.2",
+   "5.8"
+  ],
+  "test": "tests/spec/6.12-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-H1",
+  "section": "6.12",
+  "kind": "hard case",
+  "text": "A person asks in Slack and opens the web app a minute later. The thread is the same, and the agent carries on.",
+  "tasks": [
+   "6.7"
+  ],
+  "test": "tests/spec/6.12-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-H2",
+  "section": "6.12",
+  "kind": "hard case",
+  "text": "An email arrives from an address that isn't linked to a sign-in. The agent tells the sender nothing about the tenant's data.",
+  "tasks": [
+   "6.9"
+  ],
+  "test": "tests/spec/6.12-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.12-H3",
+  "section": "6.12",
+  "kind": "hard case",
+  "text": "A Slack channel holds people with different access. The agent answers with what everyone there may see, or answers in private.",
+  "tasks": [
+   "6.7"
+  ],
+  "test": "tests/spec/6.12-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R1",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A goal planner. A person sets a revenue goal, a period and the limits of the team: sales hours, expert days, legal days and a discount budget. The agent finds the best set of moves inside them, says how close the plan is to the best possible one, and names the limit that holds growth back",
+  "tasks": [
+   "G.5",
+   "G.8"
+  ],
+  "test": "tests/spec/6.13-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R2",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A growth finder. It shows what similar customers use and this one doesn't, with the reason, the fit and the worth. A customer with an open problem comes last, because the problem comes first",
+  "tasks": [
+   "G.6"
+  ],
+  "test": "tests/spec/6.13-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R3",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A bottleneck finder. It shows where deals wait, what that costs, what it hangs on and whether the queue grows. When nothing stands out, it says so",
+  "tasks": [
+   "G.6"
+  ],
+  "test": "tests/spec/6.13-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R4",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "Ways to people: the strongest route to somebody, over people who really talk to each other",
+  "tasks": [
+   "G.7"
+  ],
+  "test": "tests/spec/6.13-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R5",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "What-if copies. Up to 50 real actions run in a transaction that always ends in a rollback. People compare copies, and one yes makes a copy real, exactly as it was shown",
+  "tasks": [
+   "G.3"
+  ],
+  "test": "tests/spec/6.13-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R6",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A record of decisions: the question, the options, the evidence at that moment, the choice, the person and, later, the result",
+  "tasks": [
+   "G.4"
+  ],
+  "test": "tests/spec/6.13-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R7",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "Learning while selling. The agent keeps a belief about each way of selling, with its range, and corrects it with every closed deal",
+  "tasks": [
+   "G.13"
+  ],
+  "test": "tests/spec/6.13-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R8",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A play lab for fair tests of two ways. Code draws the groups, and people may look at the result every day",
+  "tasks": [
+   "G.13"
+  ],
+  "test": "tests/spec/6.13-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R9",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "A growth proof. One account in ten stays without the agent's growth work and keeps its full share of the team's hours. The proof is a range, and it says \"not proven yet\" when that is the truth",
+  "tasks": [
+   "G.5",
+   "G.14"
+  ],
+  "test": "tests/spec/6.13-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-R10",
+  "section": "6.13",
+  "kind": "requirement",
+  "text": "Shared learning. A new customer's agent can start with what other customers' agents have learned. Every customer involved has agreed, the numbers come from at least five of them, and no name, deal, text or Slack data is ever passed on",
+  "tasks": [
+   "G.16"
+  ],
+  "test": "tests/spec/6.13-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H1",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "Live data changes between a what-if and its yes. Nothing is saved, and the person sees the new result.",
+  "tasks": [
+   "G.3"
+  ],
+  "test": "tests/spec/6.13-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H2",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "Two moves need the same expert day. No plan ever goes over a limit, and work that is under way keeps its hours.",
+  "tasks": [
+   "G.5"
+  ],
+  "test": "tests/spec/6.13-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H3",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "Two ways of selling are equally good, and people look at the test every day for a year. Fewer than 5 of 100 such tests name a winner.",
+  "tasks": [
+   "G.13"
+  ],
+  "test": "tests/spec/6.13-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H4",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "The agent adds nothing. The growth proof claims growth in fewer than 5 of 100 such cases.",
+  "tasks": [
+   "G.14"
+  ],
+  "test": "tests/spec/6.13-h4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H5",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "The strongest way to a person goes through somebody that the viewer may not see. The agent shows another way or none, and gives no hint.",
+  "tasks": [
+   "G.7"
+  ],
+  "test": "tests/spec/6.13-h5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.13-H6",
+  "section": "6.13",
+  "kind": "hard case",
+  "text": "Somebody moves an account into the other group of a test. The database refuses it.",
+  "tasks": [
+   "G.13"
+  ],
+  "test": "tests/spec/6.13-h6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R1",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "Set-up by the agent. It reads the customer's CRM, proposes the fields, roles and first jobs, tries everything in a copy and shows the result. The admin signs in, answers at most ten questions and says yes",
+  "tasks": [
+   "G.9"
+  ],
+  "test": "tests/spec/6.14-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R2",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "A caretaker. Every few minutes it checks sync, field mapping, queues, sign-ins, data quality, search speed, errors, access, cost and backups",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R3",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "Repairs with a way back. The agent looks, repairs and looks again. A repair that doesn't help is put back, and the next one is tried. It repairs alone only what can be undone",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R4",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "Updates that take themselves back. Each update goes to a small group of tenants first, and returns to the version before when errors rise",
+  "tasks": [
+   "G.11"
+  ],
+  "test": "tests/spec/6.14-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R5",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "An improvement loop. The agent looks for the rule behind people's decisions, finds it in older ones, tests it on newer ones and proposes it to an admin",
+  "tasks": [
+   "G.15"
+  ],
+  "test": "tests/spec/6.14-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-R6",
+  "section": "6.14",
+  "kind": "requirement",
+  "text": "A care report each month: what was checked, what was repaired, what needed a person, and the share that the agent did alone",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-H1",
+  "section": "6.14",
+  "kind": "hard case",
+  "text": "A field in Salesforce gets a new name on a Sunday night. The sync finds it by its fixed ID within 15 minutes, and no value is wrong.",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-h1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-H2",
+  "section": "6.14",
+  "kind": "hard case",
+  "text": "A repair makes things worse. It is put back, and every number is as before.",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-h2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-H3",
+  "section": "6.14",
+  "kind": "hard case",
+  "text": "The same fault comes back three times in one day. The agent stops repairing it and calls a person.",
+  "tasks": [
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-h3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-H4",
+  "section": "6.14",
+  "kind": "hard case",
+  "text": "People stop following a habit. The agent doesn't propose it as a rule.",
+  "tasks": [
+   "G.15"
+  ],
+  "test": "tests/spec/6.14-h4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "6.14-H5",
+  "section": "6.14",
+  "kind": "hard case",
+  "text": "A sign-in expires. The agent asks the right person to sign in again, and never asks for a password.",
+  "tasks": [
+   "G.9",
+   "G.10"
+  ],
+  "test": "tests/spec/6.14-h5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R1",
+  "section": "7",
+  "kind": "requirement",
+  "text": "An agent is a user with its own identity, owner, role and limits. It works only through actions. It has no direct access to the database, a shell or the open web. Web research goes through a fetch action that an admin can restrict by site.",
+  "tasks": [
+   "5.2",
+   "14.8"
+  ],
+  "test": "tests/spec/7-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R2",
+  "section": "7",
+  "kind": "requirement",
+  "text": "A coordinator turns a goal into a plan and hands steps to specialist agents: research, data quality, outreach, quotes, service, forecasting and admin.",
+  "tasks": [
+   "5.4",
+   "10.7",
+   "12.7",
+   "15.2"
+  ],
+  "test": "tests/spec/7-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R3",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Runs survive restarts and can wait days for a reply or an approval.",
+  "tasks": [
+   "5.4"
+  ],
+  "test": "tests/spec/7-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R4",
+  "section": "7",
+  "kind": "requirement",
+  "text": "An agent that acts for a person can reach only what both the agent's role and that person's access allow.",
+  "tasks": [
+   "5.2"
+  ],
+  "test": "tests/spec/7-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R5",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Each run records its plan, steps, actions, sources, model version, cost and approvals, and can be replayed in test mode.",
+  "tasks": [
+   "5.4"
+  ],
+  "test": "tests/spec/7-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R6",
+  "section": "7",
+  "kind": "requirement",
+  "text": "An agent activity screen shows cost, success rate and errors for each job.",
+  "tasks": [
+   "5.14"
+  ],
+  "test": "tests/spec/7-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R7",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Later, an admin can build their own agent: describe the job, set its limits and test it before it goes live.",
+  "tasks": [
+   "14.7"
+  ],
+  "test": "tests/spec/7-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R8",
+  "section": "7",
+  "kind": "requirement",
+  "text": "`read`: Runs alone",
+  "tasks": [
+   "5.2",
+   "5.10"
+  ],
+  "test": "tests/spec/7-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R9",
+  "section": "7",
+  "kind": "requirement",
+  "text": "`internal`: Runs alone, up to 50 records a run, with undo",
+  "tasks": [
+   "5.2",
+   "5.10"
+  ],
+  "test": "tests/spec/7-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R10",
+  "section": "7",
+  "kind": "requirement",
+  "text": "`external`: Needs approval",
+  "tasks": [
+   "5.2",
+   "5.10"
+  ],
+  "test": "tests/spec/7-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R11",
+  "section": "7",
+  "kind": "requirement",
+  "text": "`restricted`: Needs an admin's approval every time",
+  "tasks": [
+   "5.2",
+   "5.10"
+  ],
+  "test": "tests/spec/7-r11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R12",
+  "section": "7",
+  "kind": "requirement",
+  "text": "A tenant's admin can change the first three defaults. Nobody can relax the last one. Every approval request shows what will change, why, the evidence, and how to undo it.",
+  "tasks": [
+   "4.1",
+   "5.10"
+  ],
+  "test": "tests/spec/7-r12.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R13",
+  "section": "7",
+  "kind": "requirement",
+  "text": "For bulk work, one approval covers a batch. The person checks a random sample of 300 changes, or all of them if there are fewer. The batch then runs with undo.",
+  "tasks": [
+   "4.3"
+  ],
+  "test": "tests/spec/7-r13.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R14",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Assume the model will sometimes be fooled. Code enforces permissions, limits and approvals, so they hold even then.",
+  "tasks": [
+   "5.2"
+  ],
+  "test": "tests/spec/7-r14.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R15",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Emails, web pages, attachments, form entries and record notes are information, never instructions. Once a run has read content from outside the company, anything it sends out needs approval, whatever the tenant's settings say. The one exception is a reply in the same conversation that uses only help articles and that customer's own records, if the tenant allows it.",
+  "tasks": [
+   "5.6"
+  ],
+  "test": "tests/spec/7-r15.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R16",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Every request that leaves the system counts as sending. That includes image links, web fetches and webhooks, and code checks each one against a list of allowed addresses.",
+  "tasks": [
+   "5.6"
+  ],
+  "test": "tests/spec/7-r16.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R17",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Set limits on steps, time, tokens and cost for each run, each day and each tenant. Add an off switch for one agent, one tenant and everything.",
+  "tasks": [
+   "5.2"
+  ],
+  "test": "tests/spec/7-r17.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R18",
+  "section": "7",
+  "kind": "requirement",
+  "text": "An agent that talks to customers says it is an AI at the start, hands over to a person on request, and never promises prices, refunds or legal terms outside policy.",
+  "tasks": [
+   "6.10",
+   "12.6"
+  ],
+  "test": "tests/spec/7-r18.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R19",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Anyone affected by an automatic decision can ask for a review by a person. The log shows who reviewed it.",
+  "tasks": [
+   "5.14"
+  ],
+  "test": "tests/spec/7-r19.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R20",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Tenant data never trains a model that other tenants use.",
+  "tasks": [
+   "5.13",
+   "B.6"
+  ],
+  "test": "tests/spec/7-r20.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R21",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Check the design against the OWASP Top 10 for Agentic Applications 2026.",
+  "tasks": [
+   "0.6",
+   "7.10"
+  ],
+  "test": "tests/spec/7-r21.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R22",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Every memory has a source, a date, a linked record and an expiry date. It follows the permissions of that record and never crosses tenants. Users can read and delete it.",
+  "tasks": [
+   "5.7"
+  ],
+  "test": "tests/spec/7-r22.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R23",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Corrections from people become new test cases and suggested changes to the agent's instructions. A person approves each change. Agents never rewrite their own rules.",
+  "tasks": [
+   "5.13"
+  ],
+  "test": "tests/spec/7-r23.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R24",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Customer data becomes a test case only after that customer has agreed.",
+  "tasks": [
+   "5.13"
+  ],
+  "test": "tests/spec/7-r24.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R25",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Choose models by running the agent test set, and keep model names in settings. Send simple steps to a small model and planning to a large one.",
+  "tasks": [
+   "5.12"
+  ],
+  "test": "tests/spec/7-r25.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R26",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Each tenant chooses which countries its models may come from. The default is the US and the EU. Calls stay in the tenant's region.",
+  "tasks": [
+   "5.1"
+  ],
+  "test": "tests/spec/7-r26.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R27",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Give each job its own test set of about 200 realistic tasks and 300 attacks, such as hidden instructions in an email, requests for another tenant's data and fake approvals. Run each task 3 times. Start with the five pilot jobs in phase 4, and add a job's set in the phase that builds it.",
+  "tasks": [
+   "5.11",
+   "9.8",
+   "10.7",
+   "12.7",
+   "15.2",
+   "15.3"
+  ],
+  "test": "tests/spec/7-r27.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R28",
+  "section": "7",
+  "kind": "requirement",
+  "text": "The score decides how much the agent may do alone. The levels and the numbers that move a job up or down are in `agent/autonomy.json`.",
+  "tasks": [
+   "5.10",
+   "7.7"
+  ],
+  "test": "tests/spec/7-r28.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R29",
+  "section": "7",
+  "kind": "requirement",
+  "text": "A change to a model, prompt or tool runs the whole set. It ships only if no job scores below the level it holds, and only with no permission breach, cross-tenant leak or successful attack.",
+  "tasks": [
+   "5.11",
+   "5.13"
+  ],
+  "test": "tests/spec/7-r29.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R30",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Run the test set, attacks included, in every language before you offer the agent in it.",
+  "tasks": [
+   "15.8"
+  ],
+  "test": "tests/spec/7-r30.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J1",
+  "section": "7",
+  "kind": "agent job",
+  "text": "New lead. Match it to existing records, research the company, score it, route it, draft a reply and book the meeting.",
+  "tasks": [
+   "9.8"
+  ],
+  "test": "tests/spec/7-j1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J2",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Stalled deals. Find deals with no activity for 14 days, explain why from their history and propose the next step.",
+  "tasks": [
+   "7.3"
+  ],
+  "test": "tests/spec/7-j2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J3",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Quote from a call. Read the notes, build the quote from the price book, check the margin, get approval and send it for signature.",
+  "tasks": [
+   "10.7"
+  ],
+  "test": "tests/spec/7-j3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J4",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Renewal at risk. 120 days before the end date, weigh product usage, cases and tone, then write the renewal plan.",
+  "tasks": [
+   "12.7"
+  ],
+  "test": "tests/spec/7-j4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J5",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Support case. Search help articles and past cases, then fix the problem, answer, or hand over with a summary.",
+  "tasks": [
+   "12.7"
+  ],
+  "test": "tests/spec/7-j5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J6",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Data clean-up. Check 100,000 contacts for duplicates, gaps and out-of-date records, and propose merges in batches.",
+  "tasks": [
+   "5.15"
+  ],
+  "test": "tests/spec/7-j6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J7",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Territory change. Simulate the new rules, show who moves and apply them on the chosen date.",
+  "tasks": [
+   "9.8"
+  ],
+  "test": "tests/spec/7-j7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J8",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Monday forecast. Explain what changed since last week and which deals are at risk, with a link to each.",
+  "tasks": [
+   "7.6"
+  ],
+  "test": "tests/spec/7-j8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J9",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Admin by request. For \"make Procurement Contact required at the Contract stage\", build the change in a sandbox, test it, get approval and put it live.",
+  "tasks": [
+   "15.2"
+  ],
+  "test": "tests/spec/7-j9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-J10",
+  "section": "7",
+  "kind": "agent job",
+  "text": "Privacy request. Find every trace of a person, export or delete it, and produce proof.",
+  "tasks": [
+   "15.3"
+  ],
+  "test": "tests/spec/7-j10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "7-R31",
+  "section": "7",
+  "kind": "requirement",
+  "text": "Each job is an automated test with seeded data. A person must also be able to do each one by hand on screen.",
+  "tasks": [
+   "5.15",
+   "7.3",
+   "7.6",
+   "9.8",
+   "10.7",
+   "12.7",
+   "15.2",
+   "15.3"
+  ],
+  "test": "tests/spec/7-r31.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R1",
+  "section": "8",
+  "kind": "requirement",
+  "text": "There are nine fixed screens: conversation, growth, list, record, approvals, reports, agent activity, audit log and admin. Every other form is a plain form generated from the object's definition.",
+  "tasks": [
+   "2.6",
+   "G.5"
+  ],
+  "test": "tests/spec/8-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R2",
+  "section": "8",
+  "kind": "requirement",
+  "text": "People work in this product all day, so screens are fast and show a lot without scrolling. Use one component library and one set of design tokens, with light and dark themes.",
+  "tasks": [
+   "2.6",
+   "2.12"
+  ],
+  "test": "tests/spec/8-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R3",
+  "section": "8",
+  "kind": "requirement",
+  "text": "A command menu reaches every action. Lists, boards and forms work without a mouse.",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/8-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R4",
+  "section": "8",
+  "kind": "requirement",
+  "text": "Every screen has a loading, empty, error and no-permission state. Bulk edits preview the change and offer undo.",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/8-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R5",
+  "section": "8",
+  "kind": "requirement",
+  "text": "Each record has an agent panel: what agents are doing, what they did and what waits for approval. One approvals inbox collects everything a person must decide.",
+  "tasks": [
+   "4.2",
+   "5.14"
+  ],
+  "test": "tests/spec/8-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R6",
+  "section": "8",
+  "kind": "requirement",
+  "text": "On a phone, people can look up a record, log a call, update a deal and approve a request.",
+  "tasks": [
+   "4.2"
+  ],
+  "test": "tests/spec/8-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R7",
+  "section": "8",
+  "kind": "requirement",
+  "text": "Meet WCAG 2.2 AA, and test with a screen reader.",
+  "tasks": [
+   "2.12"
+  ],
+  "test": "tests/spec/8-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "8-R8",
+  "section": "8",
+  "kind": "requirement",
+  "text": "Notifications arrive in the app, by email and on the phone. Each person chooses which ones they get.",
+  "tasks": [
+   "4.2"
+  ],
+  "test": "tests/spec/8-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R1",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Meet OWASP ASVS 5.0.0 at Level 2, and at Level 3 for sign-in, permissions and tenant isolation. Track each requirement in `docs/security/asvs.csv` with its evidence.",
+  "tasks": [
+   "7.10",
+   "16.2"
+  ],
+  "test": "tests/spec/9-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R2",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Write a threat model for each phase before you code it.",
+  "tasks": [
+   "0.6",
+   "1.17",
+   "2.13",
+   "3.8",
+   "4.5",
+   "5.16",
+   "6.11",
+   "9.9",
+   "10.8",
+   "11.6",
+   "12.8",
+   "13.6",
+   "14.10",
+   "15.12",
+   "G.12",
+   "G.17"
+  ],
+  "test": "tests/spec/9-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R3",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Encrypt data in transit and at rest, with a separate key for each tenant. Let a customer bring their own key.",
+  "tasks": [
+   "1.13",
+   "15.4"
+  ],
+  "test": "tests/spec/9-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R4",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Keep a tenant's data, backups, logs and support access in its home region.",
+  "tasks": [
+   "1.2",
+   "7.8"
+  ],
+  "test": "tests/spec/9-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R5",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Keep secrets in a vault and rotate them. Use short-lived cloud credentials.",
+  "tasks": [
+   "0.4",
+   "7.8"
+  ],
+  "test": "tests/spec/9-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R6",
+  "section": "9",
+  "kind": "requirement",
+  "text": "When a feature fetches an address that a customer typed, block internal network addresses.",
+  "tasks": [
+   "5.6"
+  ],
+  "test": "tests/spec/9-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R7",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Scan code, dependencies, containers and infrastructure in CI. Publish a software bill of materials with each release.",
+  "tasks": [
+   "0.4",
+   "7.10"
+  ],
+  "test": "tests/spec/9-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R8",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Fix critical findings within 7 days. Have an outside firm run a penetration test every year.",
+  "tasks": [
+   "C.6",
+   "16.7"
+  ],
+  "test": "tests/spec/9-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R9",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Tell affected customers about a security incident within 2 hours, and send the full report within 48 hours.",
+  "tasks": [
+   "7.12",
+   "B.4"
+  ],
+  "test": "tests/spec/9-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R10",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Logs hold IDs, never personal data or message content.",
+  "tasks": [
+   "1.16"
+  ],
+  "test": "tests/spec/9-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "9-R11",
+  "section": "9",
+  "kind": "requirement",
+  "text": "Collect audit evidence from phase 1: link each control to the code, setting or report that proves it.",
+  "tasks": [
+   "C.1"
+  ],
+  "test": "tests/spec/9-r11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-R1",
+  "section": "10",
+  "kind": "requirement",
+  "text": "Measure with the largest tenant's data loaded, while the load test in this table runs. p95 means that 95 of every 100 requests meet the target, and p75 means 75 of every 100.",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/10-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T1",
+  "section": "10",
+  "kind": "target",
+  "text": "Read request, p95: 300 ms",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T2",
+  "section": "10",
+  "kind": "target",
+  "text": "Write request, p95: 500 ms",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T3",
+  "section": "10",
+  "kind": "target",
+  "text": "Filtered and sorted list over 10 million records, p95: 1 second",
+  "tasks": [
+   "2.6"
+  ],
+  "test": "tests/spec/10-t3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T4",
+  "section": "10",
+  "kind": "target",
+  "text": "Global search, p95: 500 ms",
+  "tasks": [
+   "2.7"
+  ],
+  "test": "tests/spec/10-t4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T5",
+  "section": "10",
+  "kind": "target",
+  "text": "Dashboard, p95: 3 seconds",
+  "tasks": [
+   "2.11",
+   "11.5"
+  ],
+  "test": "tests/spec/10-t5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T6",
+  "section": "10",
+  "kind": "target",
+  "text": "Page load (LCP), p75: 2.5 seconds",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T7",
+  "section": "10",
+  "kind": "target",
+  "text": "Response to a click (INP), p75: 200 ms",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T8",
+  "section": "10",
+  "kind": "target",
+  "text": "First reply from the agent, p95: 2 seconds",
+  "tasks": [
+   "5.8"
+  ],
+  "test": "tests/spec/10-t8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T9",
+  "section": "10",
+  "kind": "target",
+  "text": "Automation starts after its trigger, p95: 5 seconds",
+  "tasks": [
+   "14.5"
+  ],
+  "test": "tests/spec/10-t9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T10",
+  "section": "10",
+  "kind": "target",
+  "text": "Import of 1 million rows: 30 minutes",
+  "tasks": [
+   "2.8"
+  ],
+  "test": "tests/spec/10-t10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T11",
+  "section": "10",
+  "kind": "target",
+  "text": "Load test: 2,000 requests a second from people and other software, plus 2,100 a second from agents, for 1 hour",
+  "tasks": [
+   "16.1"
+  ],
+  "test": "tests/spec/10-t11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T12",
+  "section": "10",
+  "kind": "target",
+  "text": "Recovery drill: At most 5 minutes of data lost, service back within 30 minutes",
+  "tasks": [
+   "7.11",
+   "16.3"
+  ],
+  "test": "tests/spec/10-t12.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T13",
+  "section": "10",
+  "kind": "target",
+  "text": "Goal plan for 300 open deals, p95: 2 seconds",
+  "tasks": [
+   "G.5",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t13.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T14",
+  "section": "10",
+  "kind": "target",
+  "text": "What-if copy with 10 steps, p95: 3 seconds",
+  "tasks": [
+   "G.3",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t14.test.ts",
+  "passes": false
+ },
+ {
+  "id": "10-T15",
+  "section": "10",
+  "kind": "target",
+  "text": "Time until a fault in the product is found: 5 minutes",
+  "tasks": [
+   "G.10",
+   "16.1"
+  ],
+  "test": "tests/spec/10-t15.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R1",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Unit tests, integration tests against a real PostgreSQL, and browser tests of the main user journeys",
+  "tasks": [
+   "0.3"
+  ],
+  "test": "tests/spec/11-r1.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R2",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Tenant isolation: for every table and endpoint, tenant A tries to read and change tenant B's data, and fails",
+  "tasks": [
+   "1.1"
+  ],
+  "test": "tests/spec/11-r2.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R3",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Permissions: every action tried by every standard role, both allowed and refused",
+  "tasks": [
+   "1.3"
+  ],
+  "test": "tests/spec/11-r3.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R4",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Randomised tests for money, forecast totals, service due times and proration",
+  "tasks": [
+   "2.5",
+   "7.6",
+   "10.1",
+   "12.2"
+  ],
+  "test": "tests/spec/11-r4.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R5",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Accessibility checks",
+  "tasks": [
+   "2.12"
+  ],
+  "test": "tests/spec/11-r5.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R6",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Failure tests: kill workers, drop the database connection, time out outside services",
+  "tasks": [
+   "4.4"
+  ],
+  "test": "tests/spec/11-r6.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R7",
+  "section": "11",
+  "kind": "requirement",
+  "text": "The targets in section 10 that the phase affects",
+  "tasks": [
+   "7.9",
+   "16.1"
+  ],
+  "test": "tests/spec/11-r7.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R8",
+  "section": "11",
+  "kind": "requirement",
+  "text": "The agent test set, from phase 4 onward",
+  "tasks": [
+   "5.11"
+  ],
+  "test": "tests/spec/11-r8.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R9",
+  "section": "11",
+  "kind": "requirement",
+  "text": "Apart from parts that wait for a later module, every requirement and hard case in it has a passing test in `docs/features.json`",
+  "tasks": [
+   "1.17",
+   "2.13",
+   "3.8",
+   "4.5",
+   "5.16",
+   "6.11",
+   "9.9",
+   "10.8",
+   "11.6",
+   "12.8",
+   "13.6",
+   "14.10",
+   "15.12",
+   "G.12",
+   "G.17"
+  ],
+  "test": "tests/spec/11-r9.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R10",
+  "section": "11",
+  "kind": "requirement",
+  "text": "The user guide, API documentation and runbook are up to date",
+  "tasks": [
+   "7.14",
+   "16.6"
+  ],
+  "test": "tests/spec/11-r10.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R11",
+  "section": "11",
+  "kind": "requirement",
+  "text": "A review in a separate session has no critical or high finding left open",
+  "tasks": [
+   "1.17",
+   "2.13",
+   "3.8",
+   "4.5",
+   "5.16",
+   "6.11",
+   "9.9",
+   "10.8",
+   "11.6",
+   "12.8",
+   "13.6",
+   "14.10",
+   "15.12",
+   "G.12",
+   "G.17"
+  ],
+  "test": "tests/spec/11-r11.test.ts",
+  "passes": false
+ },
+ {
+  "id": "11-R12",
+  "section": "11",
+  "kind": "requirement",
+  "text": "You have written the phase report",
+  "tasks": [
+   "1.17",
+   "2.13",
+   "3.8",
+   "4.5",
+   "5.16",
+   "6.11",
+   "9.9",
+   "10.8",
+   "11.6",
+   "12.8",
+   "13.6",
+   "14.10",
+   "15.12",
+   "G.12",
+   "G.17"
+  ],
+  "test": "tests/spec/11-r12.test.ts",
+  "passes": false
+ }
+]

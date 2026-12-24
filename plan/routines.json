@@ -1,0 +1,249 @@
+{
+ "note": "Work that comes back. Each routine starts when the task in \"after\" is done. usd is a guess of what one run costs.",
+ "routines": [
+  {
+   "id": "watch",
+   "role": "operations",
+   "title": "Watch and repair the product",
+   "every": "minutes",
+   "after": "7.12",
+   "do": [
+    "Check sync, queues, sign-ins, speed, errors, access, cost and backups.",
+    "Repair with a way back, look again, and wake an agent only when something is wrong."
+   ],
+   "proof": "The care log of the product",
+   "usd": 0,
+   "by": "code"
+  },
+  {
+   "id": "day-plan",
+   "role": "lead",
+   "title": "Plan the day",
+   "every": "day",
+   "after": "0.12",
+   "do": [
+    "Look at what is stuck, what is late and what costs too much.",
+    "Put today's order of work into docs/routines/today.md."
+   ],
+   "proof": "The order of work, with a reason for each change",
+   "usd": 1
+  },
+  {
+   "id": "money-day",
+   "role": "money",
+   "title": "Compare spending with the mandate",
+   "every": "day",
+   "after": "0.12",
+   "do": [
+    "Match each payment of yesterday with an act in owner/acts.jsonl.",
+    "Tell the Lead agent when a limit is less than two weeks away."
+   ],
+   "proof": "No payment without an act",
+   "usd": 0.5
+  },
+  {
+   "id": "replies",
+   "role": "sales",
+   "title": "Answer everybody who wrote",
+   "every": "day",
+   "after": "M.7",
+   "do": [
+    "Answer each reply within a day, and book the talks that people ask for.",
+    "Prepare today's first messages, at most as many as the mandate allows."
+   ],
+   "proof": "No reply is older than one workday",
+   "usd": 3
+  },
+  {
+   "id": "customers",
+   "role": "customer",
+   "title": "Answer customers and look at their use",
+   "every": "day",
+   "after": "8.1",
+   "do": [
+    "Answer each question within an hour on workdays.",
+    "Look at every customer that uses the product less than last week."
+   ],
+   "proof": "No question is open without a next step",
+   "usd": 4
+  },
+  {
+   "id": "week-page",
+   "role": "lead",
+   "title": "Write your page",
+   "every": "week",
+   "after": "0.12",
+   "do": [
+    "Say what was finished, what is late, what it cost and what comes next. Bad news first.",
+    "List every act of the week that reached somebody outside."
+   ],
+   "proof": "One page in docs/reports/weekly/",
+   "usd": 2
+  },
+  {
+   "id": "sample",
+   "role": "review",
+   "title": "Check 50 pieces of work at random",
+   "every": "week",
+   "after": "0.12",
+   "do": [
+    "Let code draw them: code, messages, answers and payments.",
+    "Count mistakes, and turn each one into a test or a rule."
+   ],
+   "proof": "The share of mistakes, with its range",
+   "usd": 4
+  },
+  {
+   "id": "fixes",
+   "role": "build",
+   "title": "Repair the ten most frequent problems",
+   "every": "week",
+   "after": "8.1",
+   "do": [
+    "Count problems in the logs and in what customers wrote.",
+    "Repair them in the order of how many people they hit."
+   ],
+   "proof": "Each problem has a test, and its count falls",
+   "usd": 60
+  },
+  {
+   "id": "libraries",
+   "role": "security",
+   "title": "Update libraries and read security news",
+   "every": "week",
+   "after": "1.17",
+   "do": [
+    "Read what is new about every library, model and supplier in use.",
+    "Update, test and release within 7 days when it is serious."
+   ],
+   "proof": "No known serious weakness is older than 7 days",
+   "usd": 6
+  },
+  {
+   "id": "rivals",
+   "role": "research",
+   "title": "Watch rivals, prices, laws and platforms",
+   "every": "week",
+   "after": "M.1",
+   "do": [
+    "Note what is new, each item with its link and date.",
+    "Propose a change to the plan only when a number in it is wrong now."
+   ],
+   "proof": "A list with links",
+   "usd": 2
+  },
+  {
+   "id": "customer-week",
+   "role": "customer",
+   "title": "Send each customer its weekly report",
+   "every": "week",
+   "after": "8.5",
+   "do": [
+    "Hours saved, changes made, mistakes found, and what comes next."
+   ],
+   "proof": "Every number can be traced to a record",
+   "usd": 3
+  },
+  {
+   "id": "stories",
+   "role": "marketing",
+   "title": "Improve the website and the guides",
+   "every": "week",
+   "after": "M.5",
+   "do": [
+    "Answer in writing what people asked twice.",
+    "Take out every claim that is no longer true."
+   ],
+   "proof": "Every claim has a proof",
+   "usd": 3
+  },
+  {
+   "id": "books",
+   "role": "money",
+   "title": "Send bills, chase payments and close the books",
+   "every": "month",
+   "after": "B.7",
+   "do": [
+    "Send each bill, and a friendly reminder after 7 days.",
+    "Close the month, and put the real numbers into the money plan."
+   ],
+   "proof": "Bank, bills and books agree to the cent",
+   "usd": 8
+  },
+  {
+   "id": "proofs",
+   "role": "law",
+   "title": "Collect the proofs for the auditors",
+   "every": "month",
+   "after": "C.1",
+   "do": [
+    "Collect this month's proof for each control.",
+    "Check the list of suppliers and what each may do with data."
+   ],
+   "proof": "No control is without a proof",
+   "usd": 6
+  },
+  {
+   "id": "restore",
+   "role": "operations",
+   "title": "Restore a backup",
+   "every": "month",
+   "after": "0.9",
+   "do": [
+    "Restore last night's backup into an empty place and compare the counts."
+   ],
+   "proof": "Counts and sums are equal",
+   "usd": 2
+  },
+  {
+   "id": "attacks",
+   "role": "security",
+   "title": "Attack the CRM's agent",
+   "every": "month",
+   "after": "5.11",
+   "do": [
+    "Run every attack in the set, and add ten new ones.",
+    "Look who has access, and take away what nobody used."
+   ],
+   "proof": "No attack works",
+   "usd": 25
+  },
+  {
+   "id": "levels",
+   "role": "lead",
+   "title": "Look again at levels, prices and the plan",
+   "every": "quarter",
+   "after": "7.7",
+   "do": [
+    "Test newer models. Propose a higher or lower level where the numbers say so.",
+    "Compare price, cost and dates with the plan, and propose what to stop."
+   ],
+   "proof": "Two pages with numbers, for you to read",
+   "usd": 30
+  },
+  {
+   "id": "drill",
+   "role": "operations",
+   "title": "Practise a disaster",
+   "every": "quarter",
+   "after": "7.11",
+   "do": [
+    "Take a whole region away in the test environment and bring the service back."
+   ],
+   "proof": "Back within 30 minutes, with at most 5 minutes of data lost",
+   "usd": 12
+  },
+  {
+   "id": "renewals",
+   "role": "customer",
+   "title": "Prepare the renewals",
+   "every": "month",
+   "after": "8.9",
+   "do": [
+    "Start 120 days before the end of each order, with the customer's own results."
+   ],
+   "proof": "Each renewal has an offer and an answer",
+   "usd": 4
+  }
+ ]
+}

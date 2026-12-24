@@ -1,0 +1,17 @@
+{
+ "note": "The team that does all the work. Each agent is a fresh session with its own sheet in prompts/roles/. Nobody checks their own work.",
+ "agents": [
+  { "id": "lead", "name": "Lead", "does": "Plans the day, hands out the work, watches money and dates, and writes your page each week", "reaches": "The plan, the logs and the money plan", "checked_by": "Review" },
+  { "id": "design", "name": "Design", "does": "Architecture, data model, screens and the look", "reaches": "The project and a browser", "checked_by": "Review" },
+  { "id": "build", "name": "Build", "does": "Writes the product and its tests, two at a time", "reaches": "The project and the test environment", "checked_by": "Review, and code" },
+  { "id": "review", "name": "Review", "does": "Looks for mistakes in the work of all others, and breaks it on purpose", "reaches": "Everything, but changes nothing", "checked_by": "Planted mistakes" },
+  { "id": "security", "name": "Security", "does": "Threats, attacks, keys and access", "reaches": "The project, the test environment and the vault's list of names", "checked_by": "Review, and outside attackers" },
+  { "id": "operations", "name": "Operations", "does": "Servers, updates, alarms, repairs and backups", "reaches": "The cloud, with keys that end after an hour", "checked_by": "Code, and recovery drills" },
+  { "id": "research", "name": "Research", "does": "Finds companies that fit, rivals, rules and prices, each with its source", "reaches": "The open web", "checked_by": "Review" },
+  { "id": "marketing", "name": "Marketing", "does": "Name, website, demo, guides and help texts", "reaches": "The website's test version", "checked_by": "Review" },
+  { "id": "sales", "name": "Sales", "does": "Writes to companies, holds the talks, runs the five-day proof and sends the order", "reaches": "The sales mailbox and the talk room", "checked_by": "Review, and the full transcript" },
+  { "id": "customer", "name": "Customer", "does": "Sets customers up, trains them, answers them and prepares renewals", "reaches": "The customer's tenant, inside the customer's rules", "checked_by": "The customer, and samples" },
+  { "id": "law", "name": "Law and audit", "does": "Contracts, privacy, policies, certificates and the reviews of the platforms", "reaches": "The company folder and the law mailbox", "checked_by": "A lawyer, and auditors" },
+  { "id": "money", "name": "Money", "does": "Bills, payments, books, taxes and the money plan", "reaches": "Read access to the bank account, and the card through the door", "checked_by": "Code, and a tax adviser" }
+ ]
+}

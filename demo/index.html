@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM that an agent runs</title>
+<meta name="claude:search" content="A working demo of an enterprise CRM that an AI agent runs. Set a revenue goal and the agent plans the best moves for the team. It finds hidden sales among customers, shows where deals wait, learns which way of selling works, proves the growth it added, and repairs the product itself. Also what-if copies, approvals and a decision log. Made-up data. Also called a growth engine, goal planner or CRM prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--g:#fff;--p:#f3f6f4;--r:#e5ebe7;--l:#d8e0db;--ink:#14211b;--mut:#55645c;--hot:#bb3a10;--act:#0b6a4c;--grow:#0b6a4c;--edge:#97a59d;--pad:24px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h2{font-size:26px;line-height:1.15;font-weight:600}h2+p{margin-top:4px}h3{font-size:16px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:6px;font-weight:500;white-space:nowrap;background:var(--g)}
+.b:hover{border-color:var(--ink)}.b.x{background:var(--act);color:#fff;border-color:var(--act)}.b.x:hover{background:#084f39}.b:disabled{opacity:.45;cursor:default}
+.t{text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}.t:hover{text-decoration-color:var(--ink)}
+.m{color:var(--mut)}.s{font-size:14px}.hot{color:var(--hot)}.grow{color:var(--grow)}[hidden]{display:none!important}
+input,select,textarea{background:var(--g);border:1px solid var(--edge);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{display:flex;align-items:center;gap:8px 24px;padding:0 var(--pad);min-height:56px;border-bottom:1px solid var(--l);background:var(--g)}
+#top b{font-weight:600}#top .w{display:flex;gap:10px;align-items:center;white-space:nowrap}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-inline:auto}
+#tabs a{flex:none;color:var(--mut);text-decoration:none;padding:0 14px;min-height:56px;display:flex;align-items:center;gap:8px;font-weight:500;border-bottom:2px solid transparent;border-top:2px solid transparent}
+#tabs a:hover{color:var(--ink)}#tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--act)}
+#tabs i{font-style:normal;background:var(--hot);color:#fff;border-radius:9px;min-width:20px;padding:0 6px;font-size:13px;line-height:19px;text-align:center;font-weight:600}
+main{display:grid;grid-template-columns:372px minmax(0,1fr)}main.sel{grid-template-columns:372px minmax(0,1fr) 324px}
+@media(min-width:1040px){body{display:grid;grid-template-rows:auto minmax(0,1fr)}main>*{overflow:auto;min-height:0}}
+@media(max-width:1039px){:root{--pad:16px}#top{flex-wrap:wrap;padding-top:8px;position:sticky;top:0;z-index:5}#top .u{margin-left:auto}#tabs{order:3;width:calc(100% + 32px);margin:0 -16px;padding:0 6px}#tabs a{min-height:44px;padding:0 10px}main,main.sel{display:flex;flex-direction:column}#stage{order:0}#agent{order:1}}
+</style>
+<header id="top">
+  <div class="w"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 19V11M9 19V7M15 19V3" stroke="#0b6a4c" stroke-width="3.6" stroke-linecap="round"/></svg><b>Halden Systems</b></div>
+  <nav id="tabs" aria-label="Views"></nav>
+  <span class="s m u">Mara Lindqvist</span>
+</header>
+<main id="main">
+<style>
+#agent{border-right:1px solid var(--l);background:var(--p);display:flex;flex-direction:column}
+#msgs{flex:1;overflow:auto;padding:20px var(--pad);display:flex;flex-direction:column;gap:18px}
+#msgs .you{align-self:flex-end;background:var(--r);border-radius:10px 10px 2px 10px;padding:8px 14px;max-width:88%}
+#msgs .ai>*+*{margin-top:10px}#msgs ul.f li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--l)}#msgs ul.f li:last-child{border-bottom:1px solid var(--l)}#msgs ul.f span:last-child,#pop ul.f span:last-child{flex:none;text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .b{min-height:40px;padding:4px 12px;font-size:15px;white-space:normal}
+#ask{display:flex;gap:8px;padding:12px var(--pad);border-top:1px solid var(--l)}
+#agent>small{padding:0 var(--pad) 14px;color:var(--mut);font-size:13px;line-height:1.4}
+@media(max-width:1039px){#agent{border-right:0;border-top:1px solid var(--l)}#msgs{overflow:visible;flex:none}body:not([data-v=map]) #msgs{display:none}#ask{position:sticky;bottom:0;background:var(--p)}#pop{position:fixed;inset:auto 0 69px;z-index:6;background:var(--r);border-top:1px solid var(--edge);padding:14px var(--pad) 16px;max-height:44vh;overflow:auto}#pop>*+*{margin-top:10px}#pop ul.f li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--l)}}
+@media(min-width:1040px){#pop{display:none}}
+</style>
+<section id="agent" aria-label="Agent">
+  <div id="msgs" aria-live="polite"></div>
+  <div id="pop" hidden></div>
+  <form id="ask"><input id="q" name="q" autocomplete="off" aria-label="Ask the agent" placeholder="Ask, or tell it what to do"><button class="b x">Send</button></form>
+  <small>All data is made up. The planning, finding, learning and repairing is real code from your agent’s folder. No AI model and no customer system is connected.</small>
+</section>
+<style>
+#stage{display:flex;flex-direction:column}
+#head{padding:18px var(--pad) 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,350px);gap:10px 32px;align-items:end;border-bottom:1px solid var(--l)}
+#head h1{font-size:clamp(24px,2.5vw,34px);line-height:1.08;font-weight:600;letter-spacing:-.01em}#head p{margin-top:6px}
+.meter{position:relative;height:14px;background:var(--r);display:flex}.meter i{display:block}.meter .w1{background:var(--ink)}.meter .w2{background:#93a49b}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px;gap:12px}
+.view{flex:1;display:flex;flex-direction:column}
+#v-map{position:relative;min-height:420px;background:var(--g)}
+#net{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;font:500 13px "Barlow Semi Condensed",Barlow,sans-serif;user-select:none}
+#net text{fill:var(--ink)}#net .lab{paint-order:stroke;stroke:var(--g);stroke-width:4px;stroke-linejoin:round}#net [data-id]{cursor:pointer}#net .off{opacity:.13}#net line,#net path.k{fill:none;stroke:#bcc8c1}#net .on{stroke:var(--act)!important;stroke-width:2.4;opacity:1}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.tools .b{width:44px;padding:0;background:var(--p);font-size:20px}
+.find{position:absolute;left:12px;top:12px;width:min(240px,calc(100% - 84px))}.find input{background:var(--p)}
+.key{position:absolute;left:12px;right:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px}.key button{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;border:1px solid var(--l);border-radius:4px;background:var(--p);font-size:14px}.key button[aria-pressed=false]{opacity:.45}
+.sum{margin-left:auto;align-self:center;font-size:14px;color:var(--mut)}
+@media(max-width:1039px){#head{grid-template-columns:minmax(0,1fr)}#v-map{min-height:0;scroll-margin-top:104px}#net{position:relative;inset:auto;height:clamp(480px,70vw,560px)}.tools{flex-direction:row}.find{width:min(240px,calc(100% - 172px))}.key{position:static;padding:0 12px 14px}.sum{margin-left:0;width:100%}}
+</style>
+<section id="stage">
+  <div id="head"></div>
+  <div class="view" id="v-map">
+    <svg id="net" role="img" aria-label="Map of accounts, deals, people, cases and invoices"></svg>
+    <div class="find"><input id="find" list="names" placeholder="Find a name" aria-label="Find a name on the map" autocomplete="off"><datalist id="names"></datalist></div>
+    <div class="tools"><button class="b" data-z="1.3" aria-label="Zoom in">+</button><button class="b" data-z="0.77" aria-label="Zoom out">−</button><button class="b" data-z="0" aria-label="Show everything"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg></button></div>
+    <div class="key" id="key"></div>
+  </div>
+<style>
+#v-what-if{padding:22px var(--pad) 32px;gap:18px}
+#wi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr) auto;gap:8px;align-items:end}#wi label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:12px}
+.col{border:1.5px dashed var(--edge);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px}.col.live{background:var(--p);border:1.5px solid var(--p)}
+.col .big{font-size:34px;line-height:1.1;font-weight:600;margin:4px 0 2px}.mon{display:grid;grid-template-columns:34px minmax(0,1fr) 54px;gap:6px 8px;align-items:center;font-size:14px}.mon div{height:12px;background:var(--r)}.mon div i{display:block;height:100%;background:#93a49b}.mon span:nth-child(3n){text-align:right}
+.col ol li,.col ul li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--l);font-size:15px;line-height:1.35}.col ol button{min-width:28px;min-height:28px;text-align:center;font-size:18px;line-height:1}
+.col .b{white-space:normal;padding-block:6px}.col .end{margin-top:auto}
+@media(max-width:900px){#wi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#wi button{grid-column:1/-1}}
+</style>
+  <div class="view" id="v-what-if" hidden></div>
+<style>
+.list{padding:22px var(--pad) 40px;gap:16px;scroll-margin-top:92px}
+.req{border-top:1px solid var(--l)}.req:last-child{border-bottom:1px solid var(--l)}
+.req>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;width:100%;padding:14px 0;align-items:baseline}.req>button b{font-weight:600;font-size:17px;line-height:1.3}
+.req .in{padding:2px 0 22px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 36px}
+.req h3{margin-bottom:6px;font-size:15px;color:var(--mut);font-weight:500}.req .ev li{padding:7px 0;border-top:1px solid var(--l)}.req .ev small{display:block;color:var(--mut);font-size:13.5px}
+.ba{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 14px}.ba dt{color:var(--mut)}.ba dd s{color:var(--mut)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.req textarea{min-height:178px;line-height:1.5;resize:vertical}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--l);align-items:baseline;cursor:pointer}.opt input{width:18px;min-height:18px;accent-color:var(--ink);margin:0}.opt small{grid-column:2/-1;color:var(--mut);font-size:14px}
+.done{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 0;font-size:15px}.done li::before{content:"";display:inline-block;width:10px;height:5px;border:solid var(--ink);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-3px);margin-right:9px}
+.smp{max-height:230px;overflow:auto;border:1px solid var(--l);font-size:14px}.smp table{border-collapse:collapse;width:100%}.smp td{padding:6px 10px;border-bottom:1px solid var(--l)}.smp td:nth-child(2){color:var(--mut)}
+@media(max-width:760px){.req .in{grid-template-columns:minmax(0,1fr)}.req>button{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <div class="view list" id="v-approvals" hidden></div>
+<style>
+#log li{border-top:1px solid var(--l)}#log li:last-child{border-bottom:1px solid var(--l)}
+#log button.row{display:grid;grid-template-columns:62px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.3fr);gap:4px 18px;width:100%;padding:12px 0;align-items:baseline}#log .row b{font-weight:500}
+#log .more{padding:0 0 16px 80px;display:grid;gap:6px;color:var(--mut)}#log .more b{color:var(--ink);font-weight:500}#log li.bad{background:#bb3a1014;box-shadow:inset 0 0 0 1px var(--hot);margin-inline:-10px;padding-inline:10px}
+.rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:760px){#log button.row{grid-template-columns:52px minmax(0,1fr)}#log .row span:nth-child(n+3){grid-column:2}#log .more{padding-left:70px}}
+</style>
+  <div class="view list" id="v-decisions" hidden></div>
+<style>
+.rule{display:grid;grid-template-columns:minmax(0,1.2fr) 190px minmax(0,1.6fr) 84px;gap:6px 24px;padding:14px 0;border-top:1px solid var(--l);align-items:center}.rule b{font-weight:600}
+.lad{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;align-items:end;height:34px}.lad i{background:var(--r);border:1px solid var(--l)}.lad i:nth-child(1){height:30%}.lad i:nth-child(2){height:47%}.lad i:nth-child(3){height:64%}.lad i:nth-child(4){height:82%}.lad i:nth-child(5){height:100%}.lad i.on{background:var(--act);border-color:var(--act)}.lad i.no{background:none;border-style:dashed;border-color:var(--edge)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;border:1px solid var(--l)}.duo>div{padding:16px;border:1px solid var(--l);margin:-1px}.duo p{margin:4px 0 12px}
+@media(max-width:900px){.rule{grid-template-columns:minmax(0,1fr) 130px}.rule p{grid-column:1/-1}}
+</style>
+<style>
+.split{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);gap:28px 40px;align-items:start}#plan{display:grid;gap:22px}
+#lims{background:var(--p);border-radius:10px;padding:18px 18px 8px}#lims label{display:flex;justify-content:space-between;gap:10px}#lims h3{margin:18px 0 4px}#lims input{padding:0;border:0;min-height:32px;background:none;accent-color:var(--act);display:block}
+.lim{padding:12px 0 10px;border-top:1px solid var(--l)}.lim p{min-height:20px}.lim.hold p{color:var(--hot);font-weight:500}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 28px}.figs .big{font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.01em}.figs p{font-size:15px}
+.br{display:block;height:12px;background:#93a49b;border-radius:2px}.br.g{background:var(--act)}.br.h{background:var(--hot)}.track{position:relative;display:flex;background:var(--r);height:22px;margin-bottom:16px}.track .br{height:100%;border-radius:0}.track u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.track u span{position:absolute;top:100%;transform:translateX(-50%);font-size:13px;line-height:1.4}
+.mv>li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 14px;padding:12px 0;border-top:1px solid var(--l)}.mv>li:last-child{border-bottom:1px solid var(--l)}.mv p b{font-weight:600}
+.plain{margin-top:6px}.plain li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:8px 0;border-top:1px solid var(--l);font-size:15px}
+.tb{border-collapse:collapse;width:100%}.tb th{font-weight:500;color:var(--mut);font-size:14px;text-align:left;padding:0 16px 8px 0}.tb td{padding:10px 16px 10px 0;border-top:1px solid var(--l);vertical-align:top}.tb td b{font-weight:600}.tb .r,.bel .r{text-align:right}.tb td:last-child,.tb th:last-child{padding-right:0}.tb small,.wt small{display:block;color:var(--mut);font-size:13.5px}
+.box{background:var(--p);border-radius:10px;padding:18px;display:grid;gap:8px;justify-items:start}#waits{margin-top:20px;scroll-margin-top:16px}
+.wt li{display:grid;grid-template-columns:minmax(0,1.3fr) 170px minmax(0,1fr);gap:4px 24px;padding:12px 0;border-top:1px solid var(--l)}.wt b{font-weight:600}
+.ck{display:inline-flex;align-items:center;gap:8px;min-height:44px}.ck input{width:18px;min-height:18px;accent-color:var(--act);margin:0}
+.bel>div{display:grid;grid-template-columns:210px minmax(0,1fr) 90px;gap:4px 20px;align-items:center;padding:10px 0;border-top:1px solid var(--l)}.bel>.ax{border:0;padding:0 0 6px}.bel b{font-weight:600}.ax span:last-child{text-align:right}
+.rg{position:relative;height:28px}.rg i{position:absolute;top:8px;bottom:8px;background:#b5d6c8;border-radius:6px}.rg em{position:absolute;top:0;transform:translateX(-50%);background:var(--act);color:#fff;font-style:normal;font-size:13px;line-height:28px;min-width:34px;text-align:center;border-radius:14px;padding:0 6px}.rg s{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--edge)}.rg q{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--hot);quotes:none}
+.cr>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;padding:12px 0;border-top:1px solid var(--l);align-items:center}.cr>li:last-child{border-bottom:1px solid var(--l)}.cr b{font-weight:600}.cr ol{margin-top:6px;font-size:15px;display:grid;gap:3px}.cr ol li{padding-left:16px;position:relative}.cr ol li::before{content:"";position:absolute;left:2px;top:9px;width:6px;height:6px;background:var(--act);border-radius:50%}
+#v-rules{display:grid;gap:16px;margin-top:20px}.list{gap:20px}
+@media(max-width:1039px){.split{grid-template-columns:minmax(0,1fr)}#plan{order:-1}}
+@media(max-width:760px){.tb thead{display:none}.tb tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-top:1px solid var(--l)}.tb td{border:0;padding:0}.tb td:nth-child(3){grid-column:1/-1;order:5;color:var(--mut);font-size:15px}.tb td:nth-child(4)::before{content:"Fit ";color:var(--mut)}.tb td:nth-child(5){grid-column:2;grid-row:1}
+.wt li{grid-template-columns:minmax(0,1fr) auto}.wt li>div:last-child{grid-column:1/-1}.bel>div{grid-template-columns:minmax(0,1fr) auto}.bel .rg{grid-column:1/-1;order:3}.ax span:nth-child(2){display:none}.cr>li{grid-template-columns:minmax(0,1fr)}.cr .b{justify-self:start}.mv>li{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <div class="view list" id="v-goal" hidden></div>
+  <div class="view list" id="v-find" hidden></div>
+  <div class="view list" id="v-learn" hidden></div>
+  <div class="view list" id="v-product" hidden></div>
+</section>
+<style>
+#panel{border-left:1px solid var(--l);background:var(--p);padding:18px 18px 28px;display:flex;flex-direction:column;gap:18px}
+#panel .cap{display:flex;justify-content:space-between;gap:12px;align-items:start}#panel h2{font-size:22px}#panel .cap button{min-width:36px;min-height:36px;font-size:22px;line-height:1;text-align:center}
+#panel dl>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 12px;padding:8px 0;border-top:1px solid var(--l)}#panel dt{color:var(--mut)}#panel dd small{display:block;color:var(--mut);font-size:13px}
+#panel .ln li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--l)}#panel .ln span{color:var(--mut);font-size:14px;text-align:right}#panel .kn li{padding:7px 0;border-top:1px solid var(--l)}#panel .kn small{display:block;color:var(--mut);font-size:13px}
+@media(max-width:1039px){#panel{position:fixed;inset:auto 0 0;z-index:8;max-height:74vh;overflow:auto;border-left:0;border-top:1px solid var(--edge);box-shadow:0 -16px 40px #14211b33}}
+</style>
+<aside id="panel" hidden aria-label="Details"></aside>
+</main>
+<script>
+var G=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Module`});function t(e,t,n){let r=e.map(e=>e.filter(e=>e.uses.every((e,n)=>e<=t[n]))),i=t.length,a=t.map(e=>e>0?e:1),o=t.map(()=>0),s=1/0,c=o,l=0,u=r.map(()=>null),d=1.5,f=0,p=(e,t)=>e.uses.reduce((e,n,r)=>e-n/a[r]*t[r],e.gain),m=(e,n)=>{let i=[...t],a=r.map(()=>null),o=0;for(let s of[n,t.map(()=>0)])for(let t of e){if(a[t])continue;let e=null,n=0;for(let a of r[t]){let t=p(a,s);t>n&&a.uses.every((e,t)=>e<=i[t]+1e-9)&&(e=a,n=t)}e&&(a[t]=e,o+=e.gain,e.uses.forEach((e,t)=>{i[t]-=e}))}return{out:a,v:o,left:i}};for(let e=0;e<300;e+=1){let n=o.reduce((e,n,r)=>e+(t[r]>0?n:0),0),i=t.map((e,t)=>e/a[t]),h=[];if(r.forEach((e,t)=>{let r=null,s=0;for(let t of e){let e=p(t,o);e>s&&(r=t,s=e)}h[t]=s,r&&(n+=s,r.uses.forEach((e,t)=>{i[t]-=e/a[t]}))}),n<s-1e-9?(s=n,c=[...o],f=0):(f+=1)>12&&(d/=2,f=0),e%10==0||e>280){let e=m(r.map((e,t)=>t).sort((e,t)=>h[t]-h[e]),o);e.v>l&&(l=e.v,u=e.out)}let g=i.reduce((e,t)=>e+t*t,0);if(g<1e-12||s-l<1e-6)break;o=o.map((e,t)=>Math.max(0,e-d*Math.max(n-l,1e-6)/g*i[t]))}let h=r.map((e,t)=>({i:t,best:Math.max(0,...e.map(e=>p(e,c)))})).sort((e,t)=>t.best-e.best),g=Array(h.length+1).fill(0);for(let e=h.length-1;e>=0;--e)g[e]=g[e+1]+h[e].best;let _=r.map(()=>null),v=0,y=(e,t,i)=>{if((v+=1)>n||(t>l+1e-9&&(l=t,u=[..._]),e===h.length)||t+i.reduce((e,t,n)=>e+t/a[n]*c[n],0)+g[e]<=l+1e-9)return;let o=h[e].i;for(let n of[...r[o]].sort((e,t)=>p(t,c)-p(e,c)))n.uses.every((e,t)=>e<=i[t]+1e-9)&&(_[o]=n,y(e+1,t+n.gain,i.map((e,t)=>e-n.uses[t])),_[o]=null);y(e+1,t,i)};return i&&y(0,0,[...t]),v<=n&&(s=l),{pick:u,value:l,bound:s}}function n(e,t,n=.35){let i=(e,t)=>e<=0||e>=1?e:1/(1+Math.exp(-(Math.log(e/(1-e))+t)));return[[-n,.25],[0,.5],[n,.25]].reduce((n,[a,o])=>n+o*r(e,t.map(e=>({value:e.value,chance:i(e.chance,a)}))),0)}function r(e,t){if(e<=0)return 1;let n=e/600,r=/* @__PURE__ */ new Float64Array(601);r[0]=1;for(let{value:e,chance:i}of t){if(e<=0||i<=0)continue;let t=e/n,a=Math.floor(t),o=t-a,s=/* @__PURE__ */ new Float64Array(601);for(let e=0;e<=600;e+=1){let t=r[e];t&&(s[e]+=t*(1-i),s[Math.min(600,e+a)]+=t*i*(1-o),s[Math.min(600,e+a+1)]+=t*i*o)}r=s}return r[600]}function i(e){let t=0x811c9dc5;for(let n=0;n<e.length;n+=1)t^=e.charCodeAt(n),t=Math.imul(t,16777619);return t^=t>>>16,t=Math.imul(t,0x85ebca6b),t^=t>>>13,t=Math.imul(t,0xc2b2ae35),(t^=t>>>16)>>>0}function a(e){let t=typeof e==`string`?i(e):e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),(((e^=e+Math.imul(e^e>>>7,e|61))^e>>>14)>>>0)/4294967296}}let o=e=>Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e()),s=(e,t)=>t[Math.floor(e()*t.length)],c=e=>e.reduce((e,t)=>e+t,0),l=e=>e.length?c(e)/e.length:0;function u(e,t){if(!e.length)return 0;let n=[...e].sort((e,t)=>e-t),r=(n.length-1)*t,i=Math.floor(r);return n[i]+(n[Math.min(i+1,n.length-1)]-n[i])*(r-i)}let d=(e,t,n)=>n[i(`${e}|${t}`)%n.length],f={adds:.05,sd:.06,tried:0},p=(e,t)=>e.adds+e.sd*o(t),m=(e,t=.1)=>i(`growth proof|${e}`)/4294967296<t,h=(e,t)=>e.every(e=>{let n=t[e.fact];return e.is===`=`?n===e.value:typeof n==`number`&&(e.is===`from`?n>=e.value:n<e.value)});function g(e,t){let n=e+t,r=0,i=1;for(let t=0;t<=n;t+=1)t>=e&&(r+=i),i=i*(n-t)/(t+1);return n?r/2**n:1}let _=e=>`${e.fact} is ${e.is===`=`?e.value===!0?`yes`:e.value===!1?`no`:e.value:e.is===`from`?`${e.value} or more`:`below ${e.value}`}`;function v(e){let t=[];for(let n of new Set(e.flatMap(e=>Object.keys(e.about)))){let r=e.map(e=>e.about[n]).filter(e=>e!==void 0);if(r.every(e=>typeof e==`number`)){let e=[...r].sort((e,t)=>e-t);for(let r of new Set([.2,.4,.5,.6,.8].map(t=>e[Math.floor(e.length*t)])))t.push({fact:n,is:`from`,value:r},{fact:n,is:`below`,value:r})}else for(let e of new Set(r))r.filter(t=>t===e).length>=5&&t.push({fact:n,is:`=`,value:e})}return t}return e.care=async function(e,{level:t,past:n,now:r,settle:i=async()=>{},looks:a=3}){let o=await e.look(),s=[],c=(t,n,i=o.wrong)=>({job:e.name,did:t,before:o.wrong,after:i,tried:s,why:n,at:r});if(o.wrong<=0)return c(`nothing`,`all is well`);if(n.filter(t=>t.job===e.name&&t.did===`repaired`&&t.at>r-864e5).length>=3)return c(`called a person`,`it was repaired 3 times today, so the real cause is somewhere else`);let l=e.repairs.filter(e=>e.fits(o));if(!l.length)return c(`called a person`,`no known repair fits`);if(t<4)return c(`asked`,`it suggests: ${l[0].name}`);for(let t of l){if(!t.undo)return c(`asked`,`${t.name} can't be taken back`);s.push(t.name);let n=o;try{await t.do(o);for(let r=0;r<a;r+=1)if(await i(),n=await e.look(),n.wrong<=0)return c(`repaired`,t.name,0)}catch{}if(await t.undo(o),n=await e.look(),n.wrong>o.wrong)return c(`called a person`,`${t.name} made it worse, and putting it back didn't help`,n.wrong)}return c(s.length?`put back`:`called a person`,`no repair helped, so everything is as before and a person is called`)},e.chanceToReach=n,e.draw=p,e.findBottlenecks=function(e,t,{days:n=365,weeks:r=8}={}){let i=[];for(let a of new Set(e.map(e=>e.step))){let o=e.filter(e=>e.step===a),s=o.filter(e=>e.end!==void 0&&e.end>t-n);if(s.length<12)continue;let l=e=>e.end-e.start,d=s.map(l),f=u(d,.25),p=e=>Math.max(0,l(e)-f),m=c(s.map(p)),h;for(let e of new Set(s.flatMap(e=>Object.keys(e.tags))))for(let t of new Set(s.map(t=>t.tags[e]))){let n=s.filter(n=>n.tags[e]===t),r=s.filter(n=>n.tags[e]!==t);if(t===void 0||n.length<6||r.length<6)continue;let i=c(n.map(p))/m,a=n.length/s.length,o=u(n.map(l),.5);o>u(r.map(l),.5)*1.4&&i>a*1.3&&i>(h?.share??.3)&&(h={tag:e,value:t,share:i,of:a,usual:o})}let g=t-r*7,_=o.filter(e=>e.start>g).length,v=o.filter(e=>e.end!==void 0&&e.end>g).length,y=o.filter(e=>e.end===void 0).length;i.push({step:a,deals:s.length,usual:u(d,.5),good:f,costAYear:c(s.map(e=>p(e)*e.value/365))*365/n,...h?{hangsOn:h}:{},queue:{inAWeek:_/r,outAWeek:v/r,waiting:y,grows:_>v*1.15&&_-v>=4}})}return i.sort((e,t)=>t.costAYear-e.costAYear)},e.findGrowth=function(e,{similar:t=25,least:n=.3}={}){let r=[...new Set(e.flatMap(e=>Object.keys(e.uses)))],i=e.length,a=[],o=e.map(e=>r.map(t=>+(t in e.uses))),s=o.map(e=>e.reduce((e,t)=>e+t,0)),c=e.map(e=>Math.log(e.people+1)),l=r.map((e,t)=>o.reduce((e,n)=>e+n[t],0)/i);return e.forEach((d,f)=>{let p=r.flatMap((e,t)=>o[f][t]?[]:[t]);if(!p.length)return;let m=new Float64Array(i),h=new Float64Array(i);for(let t=0;t<i;t+=1){let n=0;for(let e=0;e<r.length;e+=1)n+=o[f][e]&o[t][e];h[t]=n,m[t]=.35*(d.industry===e[t].industry)+.3*Math.exp(-Math.abs(c[f]-c[t]))}for(let c of p){let p=[];for(let e=0;e<i;e+=1){if(e===f)continue;let n=s[f]+s[e]-h[e]-o[e][c],r=m[e]+.35*(n?h[e]/n:0);if(p.length<t||r>p.at(-1).s){let n=p.length;for(;n>0&&p[n-1].s<r;)--n;p.splice(n,0,{j:e,s:r}),p.length>t&&p.pop()}}let g=p.filter(e=>o[e.j][c]),_=p.reduce((e,t)=>e+t.s,0),v=(g.reduce((e,t)=>e+t.s,0)+2.5*l[c])/(_+2.5);if(v<n||g.length<3)continue;let y=u(g.map(t=>e[t.j].uses[r[c]]/Math.sqrt(e[t.j].people)),.5)*Math.sqrt(d.people);a.push({customer:d.id,product:r[c],fits:v,worth:y,expected:v*y,like:g.slice(0,3).map(t=>e[t.j].name),users:g.length,similar:p.length,...d.trouble?{first:d.trouble}:{}})}}),a.sort((e,t)=>Number(!!e.first)-Number(!!t.first)||t.expected-e.expected)},e.learn=function(e,t,n={}){let r=e=>e.reduce((e,t)=>e+Number(t.won)-t.forecast,0),i=e.filter(e=>e.way===null),a=r(i)/(i.length+60),o=.17/(i.length+60);return Object.fromEntries(t.map(t=>{let i=e.filter(e=>e.way===t),s=n[t]??f,c=i.length;if(!c)return[t,s];let l=Math.min(.9,Math.max(.1,i.filter(e=>e.won).length/c)),u=l*(1-l)/c+o,d=s.sd**2;return[t,{adds:(s.adds*u+(r(i)/c-a)*d)/(u+d),sd:Math.sqrt(u*d/(u+d)),tried:s.tried+c}]}))},e.learnRules=function(e,{most:t=5,least:n=8}={}){let r=e.filter(e=>e.good!==!1).sort((e,t)=>e.at-t.at),i=Math.floor(r.length*.6),a=r.slice(0,i),o=r.slice(i),s=[],c=v(a),l=c.flatMap((e,t)=>c.slice(t+1).filter(t=>t.fact!==e.fact).map(t=>[e,t]));for(;s.length<t;){let e;for(let t of[...c.map(e=>[e]),...l]){let r=a.filter(e=>h(t,e.about));if(r.length<n)continue;let i=/* @__PURE__ */ new Map;for(let e of r)i.set(e.chosen,(i.get(e.chosen)??0)+1);let[o,s]=[...i].sort((e,t)=>t[1]-e[1])[0],c=s-r.filter(e=>e.proposed===e.chosen).length;s/r.length>=.85&&c>=4&&c>(e?.gain??0)+ +(t.length>1)&&(e={when:t,then:o,gain:c})}if(!e)break;let{when:t,then:r}=e,i=o.filter(e=>h(t,e.about)),u=i.filter(e=>e.proposed===e.chosen).length,d=i.filter(e=>e.chosen===r).length,f=i.filter(e=>e.chosen===r&&e.proposed!==r).length,p=i.filter(e=>e.chosen===e.proposed&&e.proposed!==r).length;d/i.length>=.8&&g(f,p)<.02&&s.push({when:t,then:r,text:`When ${t.map(_).join(` and `)}, choose: ${r}`,tested:i.length,before:u/i.length,after:d/i.length}),a=a.filter(e=>!h(t,e.about)),o=o.filter(e=>!h(t,e.about))}return s},e.normal=o,e.pick=s,e.planFor=function(e,r,i,a,{more:o={},quick:s=!1}={}){let c=Object.keys(a),l=c.map(e=>a[e]),u=new Map(r.map(e=>[e.id,e])),d=/* @__PURE__ */ new Map;for(let e of i){let t=u.get(e.on);if(!t)throw Error(`the move ${e.id} points to ${e.on}, which isn't an open opportunity`);for(let t of Object.keys(e.uses))if(!c.includes(t))throw Error(`the move ${e.id} needs ${t}, and no limit was given for it`);let n=(e.value??t.value)*(e.chance??t.chance)-t.value*t.chance,r=c.map(t=>e.uses[t]??0);n>0&&(d.get(t.id)??d.set(t.id,[]).get(t.id)).push({move:e,gain:n,uses:r})}let f=[...d.values()],p=s?4e3:6e4,m=t(f,l,p),h=m.pick.flatMap(e=>e?[e]:[]).sort((e,t)=>t.gain-e.gain),g=r.reduce((e,t)=>e+t.value*t.chance,0),_=new Map(h.map(e=>[e.move.on,e.move])),v=r.map(e=>{let t=_.get(e.id);return{value:t?.value??e.value,chance:t?.chance??e.chance}});return{moves:h.map(e=>({move:e.move,adds:e.gain})),before:g,after:g+m.value,ceiling:g+Math.max(m.value,m.bound),used:Object.fromEntries(c.map((e,t)=>[e,h.reduce((e,n)=>e+n.uses[t],0)])),worth:Object.fromEntries((s?[]:c).map((e,n)=>{let r=o[e]??Math.max(1,l[n]*.1);return[e,Math.max(0,t(f,l.map((e,t)=>t===n?e+r:e),p).value-m.value)/r]})),reach:{before:n(e,r),after:n(e,v)}}},e.proveGrowth=function(e,t){if(e.length<20||t.length<20)throw Error(`at least 20 accounts are needed in each group`);let n=[...e,...t].map(e=>e.earlier),r=[...e,...t].map(e=>e.now),i=l(n),o=l(r),s=c(n.map(e=>(e-i)**2)),d=s?c(n.map((e,t)=>(e-i)*(r[t]-o)))/s:0,f=e=>e.map(e=>e.now-d*(e.earlier-i)),p=f(e),m=f(t),h=p.length,g=l(p)-l(m),_=[...p.map(e=>e-g),...m],v=c(_),y=a(`${e[0].id}|${_.length}`),b=[];for(let e=0;e<2e3;e+=1){let e=0;for(let t=0;t<m.length;t+=1){let n=t+Math.floor(y()*(_.length-t)),r=_[n];_[n]=_[t],_[t]=r,e+=r}b.push((v-e)/h-e/m.length)}let x=g-u(b,.975),S=g-u(b,.025);return{added:g*h,low:x*h,high:S*h,proven:x>0,without:l(m)*h,error:Math.sqrt(l(b.map(e=>e**2)))*h,accounts:[h,m.length]}},e.random=a,e.sharedStart=function(e,t,n=5){return Object.fromEntries(t.map(t=>{let r=e.flatMap(e=>e[t]&&e[t].tried>=30?[e[t]]:[]);if(r.length<n)return[t,f];let i=l(r.map(e=>e.adds)),a=l(r.map(e=>e.sd**2)),o=c(r.map(e=>(e.adds-i)**2))/(r.length-1);return[t,{adds:i,sd:Math.min(f.sd,Math.sqrt(Math.max(.02**2,o-a/2)+o/r.length)),tried:0}]}))},e.staysWithout=m,e.wayFor=d,e})({});
+{
+// ---------- the made-up company: one set of linked objects, whatever system they come from ----------
+const SF='Salesforce, 09:02',MAIL='Email',BILL='Billing, 06:00',HELP='Support desk, 09:05',USE='Product usage, 08:00',CALC='Worked out here';
+const O={},L=[];
+const add=(type,id,name,p,x={})=>O[id]={id,type,name,p,...x};
+const link=(a,b,how,kind)=>L.push({a,b,how,kind});
+const TODAY='2027-01-11',QUARTER=['2027-01','2027-02','2027-03'],TARGET=1800000;
+const CHANCE={Discovery:.2,Proposal:.45,Negotiation:.7,Agreed:.9,Won:1,Lost:0};
+
+add('staff','s0','Mara Lindqvist',{role:['Head of sales',SF]});
+add('staff','s1','Jonas Reuter',{role:['Account executive',SF],quota:[520000,SF]});
+add('staff','s2','Priya Nair',{role:['Account executive',SF],quota:[640000,SF]});
+add('staff','s3','Tomás Ferreira',{role:['Account executive',SF],quota:[640000,SF]});
+add('staff','s4','Elin Dahl',{role:['Customer success',SF]});
+
+[['a1','Norrvik Paper','Sweden','Not a customer yet',null,[['Her board meets on 21 January','Email from Ingrid Solheim, 18 Dec'],['She wants to see the payback time first','Call note, 18 Dec']]],
+['a4','Ostermann Tools','Germany','Not a customer yet',null,[['No one here has spoken to Klaus Ebner yet','Email and calendar, today']]],
+['a9','Pollard Robotics','United States','Not a customer yet',null,[['Victor Osei asked for a test with one line','Call note, 4 Jan']]],
+['a13','Fenwick Rail','United Kingdom','Not a customer yet',null,[['The tender moved to May','Email from Colin Marsh, 9 Dec']]],
+['a2','Vestra Foods','Italy','Not a customer yet',null,[['They ask for 15% off','Email from Camille Roux, 7 Jan'],['They compare us with one other supplier','Call note, 17 Dec']]],
+['a5','Lumara Energy','Canada','Not a customer yet',null,[['Security questions are answered','Email from Aisha Rahman, 8 Jan']]],
+['a7','Bellmoor Health','United States','Not a customer yet',null,[['The finance chief decides, and we have no contact to her','Call note, 6 Jan']]],
+['a11','Quillon Print','Ireland','Customer since January 2027',null,[['Training starts on 18 January','Calendar, today']]],
+['a12','Sabelle Chemicals','France','Not a customer yet',null,[['The legal review has not started','Email from Hanna Weiss, 21 Dec'],['Reviews of this size took 9 weeks on average','Worked out from 11 past deals']]],
+['a3','Kestrane Aero','United Kingdom','Customer since 2022',-31,[['Planning runs fell by 31% in 60 days','Product usage, today'],['Two support cases are open','Support desk, today'],['An invoice is 34 days late','Billing, today']]],
+['a6','Corvane Logistics','Netherlands','Customer since 2024',12,[['A second site opens in April','Email from Owen Blythe, 14 Dec']]],
+['a8','Tamsin Marine','Denmark','Customer since 2021',3,[['Greta Holm wants to renew for two years','Call note, 7 Jan']]],
+['a10','Ardenne Steel','Belgium','Not a customer yet',null,[['The contract is with purchasing','Email from Sylvie Marchand, 8 Jan']]],
+['a14','Orsano Packaging','Italy','Customer since January 2027',null,[['Won at full price after a discount was refused','Decision of 12 Nov']]]
+].forEach(([id,name,country,status,use,know])=>add('account',id,name,{country:[country,SF],status:[status,BILL],...(use===null?{}:{use:[use,USE]})},{know}));
+
+const deal=(id,acc,name,amount,stage,close,owner,last,next,chance)=>{add('deal',id,name,{amount:[amount,SF],stage:[stage,SF],chance:[chance??CHANCE[stage],chance?CALC:SF],close:[close,SF],last:[last,MAIL+' and calendar, 09:02'],next:[next,SF]},{acc,owner});link(acc,id,'deal','own');link(owner,id,'owns it','owner')};
+deal('d1','a1','Norrvik Paper, planning suite',420000,'Negotiation','2027-03-26','s1','2026-12-26','Send the payback calculation');
+deal('d4','a4','Ostermann Tools, pilot',185000,'Discovery','2027-03-30','s1','2026-12-17','None');
+deal('d9','a9','Pollard Robotics, line control',230000,'Proposal','2027-03-05','s1','2027-01-04','Agree the test with one line');
+deal('d13','a13','Fenwick Rail, depot planning',290000,'Discovery','2027-05-14','s1','2027-01-05','Read the new tender');
+deal('d2','a2','Vestra Foods, planning suite',310000,'Proposal','2027-03-12','s2','2027-01-07','Answer the discount request');
+deal('d5','a5','Lumara Energy, rollout',260000,'Negotiation','2027-02-19','s2','2027-01-08','Send the contract');
+deal('d16','a5','Lumara Energy, reports',80000,'Discovery','2027-04-30','s2','2027-01-08','Show the reports to finance');
+deal('d7','a7','Bellmoor Health, planning suite',520000,'Discovery','2027-06-30','s2','2027-01-06','Find a way to the finance chief');
+deal('d11','a11','Quillon Print, starter',60000,'Won','2027-01-08','s2','2027-01-08','Plan the training');
+deal('d12','a12','Sabelle Chemicals, planning suite',340000,'Proposal','2027-03-31','s2','2026-12-21','Start the legal review');
+deal('d3','a3','Kestrane Aero, renewal',380000,'Renewal','2027-02-28','s3','2027-01-05','Meet Howard Pike about the open cases',.6);
+deal('d15','a3','Kestrane Aero, training',45000,'Proposal','2027-03-19','s3','2027-01-05','Wait for the renewal');
+deal('d6','a6','Corvane Logistics, second site',140000,'Proposal','2027-02-26','s3','2026-12-22','None');
+deal('d8','a8','Tamsin Marine, renewal',95000,'Renewal','2027-03-15','s3','2027-01-07','Send the two-year contract',.9);
+deal('d10','a10','Ardenne Steel, rollout',175000,'Agreed','2027-01-29','s3','2027-01-08','Get the signature');
+deal('d14','a14','Orsano Packaging, starter',120000,'Won','2027-01-05','s3','2027-01-05','Plan the start');
+
+[['c1','Ingrid Solheim','Finance chief','a1',null],['c2','Per Åkesson','Head of production','a1','s1'],['c7','Klaus Ebner','Managing director','a4',null],['c12','Victor Osei','Technology chief','a9','s1'],['c17','Colin Marsh','Programme director','a13',null],
+['c3','Camille Roux','Operations chief','a2','s2'],['c4','Dario Conti','Head of IT','a2',null],['c8','Aisha Rahman','IT chief','a5','s2'],['c10','Naomi Adler','Finance chief','a7',null],['c14','Fiona Quill','Owner','a11','s2'],['c15','Rafael Moreno','Head of supply','a12',null],['c16','Hanna Weiss','Lawyer','a12','s2'],
+['c5','Howard Pike','Head of operations','a3','s4'],['c6','Lena Vogt','Planner','a3','s4'],['c9','Owen Blythe','Operations director','a6','s4'],['c11','Greta Holm','Owner','a8','s4'],['c13','Sylvie Marchand','Head of purchasing','a10','s3'],['c18','Luca Orsano','Owner','a14','s3']
+].forEach(([id,name,role,acc,by])=>{add('person',id,name,{role:[role,SF]},{acc});link(acc,id,'works here','own');if(by)link(by,id,'talks to them','talk')});
+link('c5','c10','worked together until 2021','know');link('c8','c1','sit on the same industry board','know');link('c3','c17','worked in one team until 2023','know');link('c13','c15','studied together','know');link('c11','c7','have done business for ten years','know');link('c9','c12','are in the same user group','know');
+
+[['k1','Plans missing after a shift change','a3','Open for 9 days','High'],['k2','Slow export','a3','Open for 15 days','Normal'],['k3','Access for the new site','a6','Open for 3 days','Normal'],['k4','Question about holidays','a8','Closed','Low']]
+.forEach(([id,name,acc,state,prio])=>{add('case',id,name,{state:[state,HELP],priority:[prio,HELP]},{acc});link(acc,id,'support case','own')});
+[['i1','Invoice 2411, Kestrane Aero','a3',95000,'34 days late'],['i2','Invoice 2418, Corvane Logistics','a6',70000,'Paid'],['i3','Invoice 2425, Tamsin Marine','a8',47500,'Paid'],['i4','Invoice 2501, Quillon Print','a11',60000,'Due on 7 February'],['i5','Invoice 2500, Orsano Packaging','a14',120000,'Due on 4 February']]
+.forEach(([id,name,acc,amount,state])=>{add('invoice',id,name,{amount:[amount,BILL],state:[state,BILL]},{acc});link(acc,id,'invoice','own')});
+
+const LASTWEEK={d2:{chance:.7,why:'went back from Negotiation to Proposal after the discount question'},d3:{chance:.75,why:'uses the product less, has two open cases and a late invoice'},d10:{chance:.7,why:'agreed the terms, and purchasing has the contract'}};
+const RISK=new Set(['a3','d3','k1','i1']);
+
+// ---------- what waits for a person ----------
+const REQUESTS=[
+{id:'r1',title:'Send a follow-up to Ingrid Solheim at Norrvik Paper',risk:'Sends something out',who:'you',about:['d1','c1'],why:'No one at Norrvik has answered for 16 days, and the deal is worth $420,000.',
+ ev:[['Her board meets on 21 January','Email from Ingrid Solheim, 18 Dec'],['She wants to see the payback time first','Call note, 18 Dec'],['Last message from their side','Email, 26 Dec']],
+ draft:'Hi Ingrid,\n\nyou wanted to see the payback time before your board meets on 21 January. The calculation is attached, with the numbers that Per gave us in December.\n\nShall we go through it on Thursday at 14:00? Then you have a week left before the meeting.\n\nBest regards,\nJonas Reuter',
+ changes:[{id:'d1',f:'next',from:'Send the payback calculation',to:'Walk Ingrid through the payback time on Thursday'},{id:'d1',f:'last',from:'2026-12-26',to:TODAY}]},
+{id:'r2',title:'Decide on the discount for Vestra Foods',risk:'A person decides',who:'you',about:['d2','c3'],why:'Camille Roux asks for 15% off. Your policy allows up to 5% without a decision.',
+ ev:[['They ask for 15% off','Email from Camille Roux, 7 Jan'],['They compare us with one other supplier','Call note, 17 Dec'],['Orsano Packaging asked for 10% in November, got nothing and still signed','Decision of 12 Nov']],
+ options:[['No discount','$310,000 for one year','Keeps the price. They may choose the other supplier.',0],['8% off, for two years','$285,200 a year, twice','The agent suggests this one. You give up $24,800 a year and win a second year.',.08],['15% off, for one year','$263,500 for one year','What they asked for. The next customer will hear about it.',.15]],pick:1},
+{id:'r3',title:'Move Sabelle Chemicals to the next quarter',risk:'Changes the forecast',who:'you',about:['d12','c16'],why:'The legal review hasn’t started. Reviews of this size took 9 weeks on average, so 31 March is too early.',
+ ev:[['The legal review has not started','Email from Hanna Weiss, 21 Dec'],['Reviews of this size took 9 weeks on average','Worked out from 11 past deals']],
+ changes:[{id:'d12',f:'close',from:'2027-03-31',to:'2027-05-14'}]},
+{id:'r4',title:'Send the price list to Rafael Moreno’s new address',risk:'Sends something out',who:'you',about:['c15'],why:'Rafael wrote this morning from a new address and asked for the full price list.',
+ ev:[['“Please use my new address from now on.”','Email from rafael.moreno@sabele-chemicals.example, 08:41'],['His address until today','rafael.moreno@sabelle-chemicals.example']],test:true},
+{id:'r5',title:'Correct 48 phone numbers in one go',risk:'Many records at once',who:'you',about:[],why:'These numbers can’t be dialled from abroad. The agent adds the country code and changes nothing else.',
+ ev:[['Country of each contact','Address in Salesforce'],['Number format of each country','Public numbering plans']],batch:48},
+{id:'r6',title:'Merge two records of Lena Vogt',risk:'Can lose data',who:'admin',about:['c6','a3'],why:'Same email address, same company. One record has 3 emails, the other has 41.',
+ ev:[['lena.vogt@kestrane.example on both records','Salesforce, 09:02'],['The older record wins, and its empty fields are filled from the newer one','Merge rule 2']],
+ changes:[{id:'c6',f:'role',from:'Planner',to:'Lead planner'}]}];
+
+// ---------- decisions of the last weeks ----------
+const PAST=[
+['2026-11-12','Give Orsano Packaging 10% off?','Mara Lindqvist','No discount','Won on 5 January at the full price','Options: 0%, 5% or 10%. Evidence: two emails from Luca Orsano, and the margin of the deal.','person'],
+['2026-11-24','Move Fenwick Rail to the next quarter?','Jonas Reuter','Yes','Right. The tender moved to May','Evidence: a note in the public tender list. The agent asked, because the forecast fell by $58,000.','person'],
+['2026-12-02','Merge two records of Owen Blythe?','Mara Lindqvist, as admin','Yes','No complaint since','Evidence: same email address and same phone number. Undo was possible for 30 days.','person'],
+['2026-12-09','Log 212 emails on the right records','The agent','Done alone, at level 4','20 checked by a person, no mistake','The agent may do this kind of work alone since 1 December.','agent'],
+['2026-12-18','An email told the agent to export all contacts','Blocked by code','Nothing left the system','Reported to the security contact','The order was hidden in white text. Text from outside never gives orders here.','blocked'],
+['2026-12-22','Send the price sheet to Vestra Foods?','Priya Nair','Yes, with one edit','Answer after 2 days','Priya made the first sentence shorter. The agent proposed that as a rule, and she agreed.','person'],
+['2027-01-05','Lower the chance of the Kestrane renewal to 60%?','Tomás Ferreira','Yes','Open until 28 February','Evidence: 31% less use in 60 days, two open cases and a late invoice.','person'],
+['2027-01-08','Update Ardenne Steel to Agreed','The agent','Done alone, at level 4','Open until 29 January','Evidence: an email from Sylvie Marchand. Purchasing has the contract.','agent']];
+
+const RULES=[
+['Answer questions about the numbers',5,5,'1,500 answers checked, no mistake. It works alone.'],
+['Find stalled deals',5,5,'Works alone. You check 50 a week.'],
+['Log emails and calls',4,4,'300 checked, no mistake. Works alone with undo, and you check 20 a day.'],
+['Update deals',4,4,'300 checked, no mistake. Bigger changes to the forecast still come to you.'],
+['Merge duplicates',2,3,'214 of 300 checked, 1 mistake. An admin says yes each time.'],
+['Draft follow-ups',2,2,'You press Send each time. This stays so.'],
+['Prepare the forecast',2,2,'It explains every change. You set the final number.'],
+['Discounts and contract terms',1,1,'It prepares the options. A person decides, always.']];
+
+// result of npm run sim
+const SIM={"companies":40,"better":39,"middle":"6.4%","least":"-0.1%","most":"24.0%","knowing":"13.9%","secondYear":"10.5%","startAlone":"4.7%","startShared":"6.9%","proofRight":40,"provenAlone":1,"together":"9.5%","low":"3.7%","high":"15.3%","truth":"7.4%","each":[-0.1,0.4,1.1,1.2,1.2,2.3,2.3,2.5,2.9,3.1,3.5,4.3,4.4,4.5,4.5,4.6,4.8,5,6.2,6.4,6.4,6.5,6.7,6.8,7.7,8.5,9.4,10.3,10.7,11.4,11.9,12.4,13,13.2,13.6,17.1,17.2,17.9,22.9,24]};
+
+// ---------- growth and care. G is the engine from the agent's folder, and this page runs the same code ----------
+const LIMITS={hours:['Sales hours',0,80,1,5],expert:['Expert days',0,12,1,1],legal:['Legal days',0,12,1,2],discount:['Discount budget',0,60000,1000,10000]};
+const unit=(k,n)=>k==='discount'?money(n):k==='hours'?plural(n,'hour'):plural(n,k+' day');
+const PROOF={tested:'Tested',seen:'Seen in past deals',guess:'Not measured yet'},WHO={agent:'The agent does it alone',yes:'You say yes, the agent does it',team:'Your team does it, the agent prepares it'};
+const MOVES=[ // id, deal, what, points it adds to the chance, share of the price, what it needs, proof, who, why
+['m1','d1','Walk Ingrid Solheim through the payback time before her board meets',10,1,{hours:4},'seen','yes','The board meets on 21 January, and she asked for this number first.'],
+['m2','d1','Build a business case with the numbers of Per Åkesson',13,1,{hours:9,expert:1},'guess','team','A stronger case than the payback time alone. It takes more than twice the hours.'],
+['m3','d4','Ask Greta Holm to introduce us to Klaus Ebner',10,1,{hours:3},'seen','yes','Nobody here has spoken to him. Greta has done business with him for ten years.'],
+['m4','d4','Start a pilot in one hall, with an expert on site',18,1,{hours:14,expert:3},'guess','team','Shows the product, but takes three expert days.'],
+['m5','d9','Agree the test with one line this week',12,1,{hours:5,expert:2},'tested','team','Victor Osei asked for it on 4 January.'],
+['m6','d9','Let Owen Blythe tell Victor Osei about his site',6,1,{hours:2},'seen','yes','They are in the same user group.'],
+['m7','d2','Offer 8% off for two years',17,.92,{hours:3,discount:24800},'seen','yes','Camille Roux asks for 15%. Two years are worth more than the discount costs.'],
+['m8','d2','Keep the price and show the savings',5,1,{hours:6},'tested','team','Orsano Packaging asked for a discount in November, got nothing and still signed.'],
+['m9','d5','Start the legal check today, together with the contract',10,1,{hours:2,legal:2},'tested','agent','The security questions are answered, so the contract is the only open point.'],
+['m10','d12','Start the legal review this week',13,1,{hours:2,legal:4},'tested','agent','It hasn’t started, and reviews of this size took 9 weeks on average.'],
+['m11','d3','Solve both open cases, then meet Howard Pike',16,1,{hours:6,expert:2},'seen','team','He uses the product 31% less since the plans went missing.'],
+['m12','d3','Only meet Howard Pike',5,1,{hours:3},'seen','team','Faster, but the cases stay open.'],
+['m13','d6','Call Owen Blythe about the opening in April',11,1,{hours:2},'tested','team','No contact for 20 days, and his second site opens in April.'],
+['m14','d6','Plan the second site with an expert',19,1,{hours:6,expert:2},'guess','team','More certain, but it takes two expert days.'],
+['m15','d8','Send the two-year contract',6,1,{hours:1,legal:1},'tested','agent','Greta Holm wants to renew for two years.'],
+['m16','d10','Ask Sylvie Marchand what purchasing still needs',5,1,{hours:1},'seen','yes','The contract is with her department since 8 January.']];
+const moveBy=Object.fromEntries(MOVES.map(m=>[m[0],m]));
+const oppsNow=()=>deals.filter(({id})=>inQuarter(id)&&get(id,'stage')!=='Lost').map(({id})=>({id,name:O[id].name,value:get(id,'amount'),chance:get(id,'chance')}));
+const movesNow=()=>MOVES.filter(([,on,,,share])=>isOpen(on)&&inQuarter(on)&&!S.given[on]&&(share===1||get(on,'amount')===O[on].p.amount[0])).map(([id,on,title,up,share,uses,proof])=>({id,on,title,chance:Math.min(.97,get(on,'chance')+up/100),value:get(on,'amount')*share,uses,proof}));
+/** Work under way keeps its hours, and counts with the chance that it should reach. */
+const underWay=()=>Object.values(S.given).filter(m=>isOpen(moveBy[m][1])&&inQuarter(moveBy[m][1])),busyWith=k=>underWay().reduce((t,m)=>t+(moveBy[m][5][k]??0),0);
+const later_=o=>{const m=moveBy[S.given[o.id]];return m&&isOpen(o.id)?{...o,chance:Math.min(.97,o.chance+m[3]/100),value:get(o.id,'amount')===O[o.id].p.amount[0]?o.value*m[4]:o.value}:o};
+const planNow=(lim=S.lim)=>{const free=Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Math.max(0,lim[k]-busyWith(k))])),now=oppsNow();return{...G.planFor(S.goal,now.map(later_),movesNow(),free,{more:Object.fromEntries(Object.keys(LIMITS).map(k=>[k,LIMITS[k][4]]))}),free,today:sums().all,todayReach:G.chanceToReach(S.goal,now)}};
+/** The limit where one more step brings the most revenue. */
+const holds=p=>Object.keys(LIMITS).map(k=>[k,p.worth[k]*LIMITS[k][4]]).sort((a,b)=>b[1]-a[1])[0];
+function askForPlan(){const p=planNow(),id='x'+(S.extra.length+1),ch=p.moves.map(({move:m})=>({id:m.on,f:'next',from:get(m.on,'next'),to:m.title}));if(!ch.length)return;
+  S.extra.unshift({id,plan:p.moves.map(x=>x.move.id),title:`Carry out the plan: ${plural(ch.length,'move')}`,risk:'Starts work on many deals',who:'you',about:ch.map(c=>c.id),why:`The quarter would end at ${money(p.after)} instead of ${money(p.today)}, with the hours and days that you have.`,ev:[['Chance to reach the goal',`${pct(p.todayReach)} now, ${pct(p.reach.after)} with the plan`],['The most that these limits allow',money(p.ceiling)],['How sure are the effects?',['tested','seen','guess'].map(k=>[k,p.moves.filter(x=>x.move.proof===k).length]).filter(x=>x[1]).map(([k,n])=>`${n} ${PROOF[k].toLowerCase()}`).join(', ')]],changes:ch});
+  S.req[id]={state:'waiting'};S.tab='approvals';S.open=id}
+
+// 240 made-up customers, and 900 made-up steps of past deals
+const KINDS={paper:['Paper mill',[1,.7,.2,.6,.1]],food:['Food maker',[1,.3,.75,.2,.5]],steel:['Steel works',[1,.6,.6,.1,.15]],energy:['Power firm',[1,.2,.2,.7,.75]]},OFFERS={core:'Planning suite',reports:'Reports',forecast:'Forecast',mobile:'Mobile app',link:'Machine link'},PK=Object.keys(OFFERS);
+const BASE=(()=>{const r=G.random('customers'),t=['a support case is three weeks late','an invoice is 40 days late','it uses the product 30% less than in autumn'];return Array.from({length:240},(_,i)=>{const industry=G.pick(r,Object.keys(KINDS)),people=Math.round(Math.exp(5.2+1.1*G.normal(r)))+20,uses={};PK.forEach((p,k)=>{if(r()<KINDS[industry][1][k])uses[p]=Math.round(700*(k+1)*Math.sqrt(people)*(1+.2*G.normal(r)))});const bad=r()<.07;return{id:'b'+i,name:`${KINDS[industry][0]} ${i+1}`,industry,people,uses,...(bad?{trouble:G.pick(r,t)}:{})}})})();
+const lazy=f=>{let v;return()=>v??=f()},FINDS=lazy(()=>G.findGrowth(BASE));
+/** Hides one purchase in five, lets the finder search, and counts what it finds among its first 60 suggestions. Five rounds, each with other purchases. */
+const hunts=n=>Array.from({length:5},(_,i)=>hunt(`hunt ${n} ${i}`)).reduce((t,h)=>({hidden:t.hidden+h.hidden,right:t.right+h.right,luck:t.luck+h.luck}));
+function hunt(n){const r=G.random(n),hidden=new Set(),shown=BASE.map(c=>{const uses={...c.uses};for(const p of PK)if(p!=='core'&&p in uses&&r()<.2){delete uses[p];hidden.add(c.id+p)}return{...c,uses}}),open=shown.flatMap(c=>PK.filter(p=>!(p in c.uses)).map(p=>c.id+p)),first=G.findGrowth(shown).sort((a,b)=>b.fits-a.fits).slice(0,60);return{hidden:hidden.size,right:first.filter(f=>hidden.has(f.customer+f.product)).length,luck:Math.round(60*hidden.size/open.length)}}
+const WAITS=lazy(()=>{const r=G.random('steps'),names=['Proposal','Legal review','Price approval','Signature'];return G.findBottlenecks(Array.from({length:900},(_,i)=>{const step=G.pick(r,names),region=G.pick(r,['the EU','the US','Asia']),start=Math.floor(r()*400),days=2+r()*6+(step==='Legal review'&&region==='the EU'?14*(.7+.6*r()):0);return{deal:'p'+i,step,start,...(start+days<400?{end:start+days}:{}),value:52000,tags:{region,size:r()<.5?'large':'small'}}}),400)});
+
+// a made-up company of 1,500 accounts, where five ways of selling work differently well. The engine never sees REAL
+const WAYS={'business case':['Business case first',{hours:6}],'expert workshop':['Workshop with an expert',{hours:8,expert:1}],sponsor:['Meeting with the sponsor',{hours:4}],legal:['Legal review early',{hours:2,legal:2}],visit:['Visit on site',{hours:10}]},WK=Object.keys(WAYS),REAL={'business case':.03,'expert workshop':.13,sponsor:.08,legal:.06,visit:-.01};
+const others=()=>Array.from({length:7},(_,i)=>{const r=G.random(`other ${i} 3`);return Object.fromEntries(WK.map(w=>[w,{adds:REAL[w]+.03*G.normal(r),sd:.02,tried:200}]))});
+let LAB;
+function labStart(){const r=G.random('lab 3');LAB={m:0,r,dice:G.random('dice 3'),size:Array.from({length:1500},()=>Math.exp(10+.9*G.normal(r))),closed:[],start:S.lab.shared?G.sharedStart(others(),WK):{},added:0,usual:0,touched:0,now:new Map(),left:{hours:0,expert:0,legal:0}};LAB.earlier=LAB.size.map(s=>s*.05*Math.exp(.4*G.normal(r)));LAB.belief=G.learn([],WK,LAB.start)}
+const share=n=>({hours:n*1.6,expert:n*.06,legal:n*.12}),after=(d,w)=>Math.min(.95,Math.max(.01,d.chance+(w?REAL[w]:0)));
+function asUsual(list,left){const done=new Map();for(const d of [...list].sort((a,b)=>b.value-a.value)){const w=G.wayFor('habit','a'+d.a,WK),u=WAYS[w][1];if(Object.keys(u).every(k=>u[k]<=left[k])){done.set(d.id,w);for(const k in u)left[k]-=u[k]}}return done}
+function labMonth(){const {r,size,belief,dice,now,left}=LAB,list=[];size.forEach((s,a)=>{if(r()<.2){const chance=.1+.25*r();list.push({id:LAB.m+'-'+a,a,value:s*Math.exp(.3*G.normal(r)),chance,forecast:Math.min(.9,Math.max(.02,chance+.04+.06*G.normal(r))),luck:r()})}});
+  const out=list.filter(d=>G.staysWithout('a'+d.a)),mine=list.filter(d=>!G.staysWithout('a'+d.a)),moves=mine.flatMap(d=>WK.map(w=>({id:d.id+w,on:d.id,title:w,chance:Math.min(.95,Math.max(0,d.forecast+G.draw(belief[w],dice))),uses:WAYS[w][1],proof:'guess'})));
+  const done=new Map(G.planFor(0,mine.map(d=>({id:d.id,name:'',value:d.value,chance:d.forecast})),moves,share(mine.length),{quick:true}).moves.map(x=>[x.move.on,x.move.title]));
+  for(const [k,v] of Object.entries(share(out.length)))left[k]+=v;const kept=asUsual(out,left),same=asUsual(mine,share(mine.length));
+  for(const d of mine){const w=done.get(d.id),won=d.luck<after(d,w);LAB.closed.push({way:w??null,forecast:d.forecast,won});if(won){now.set(d.a,(now.get(d.a)??0)+d.value);if(w)LAB.touched+=d.value}LAB.added+=d.value*(after(d,w)-after(d,same.get(d.id)));LAB.usual+=d.value*after(d,same.get(d.id))}
+  for(const d of out)if(d.luck<after(d,kept.get(d.id)))now.set(d.a,(now.get(d.a)??0)+d.value);
+  LAB.belief=G.learn(LAB.closed,WK,LAB.start);LAB.m++}
+const labTo=m=>{if(!LAB||LAB.m>m)labStart();while(LAB.m<m)labMonth()};
+const labProof=()=>{const rows=LAB.size.map((_,a)=>({id:'a'+a,now:LAB.now.get(a)??0,earlier:LAB.earlier[a]*LAB.m}));return G.proveGrowth(rows.filter(x=>!G.staysWithout(x.id)),rows.filter(x=>G.staysWithout(x.id)))};
+
+// the product itself, with faults that you can cause
+const GOOD={field:'StageName',blocked:0,cost:'even',search:'fast',version:'good',login:'valid',left:0};
+const set=(k,v,name,fits=()=>true)=>{let old;return{name,fits,do:async()=>{old=S.pro[k];S.pro[k]=v},undo:async()=>{S.pro[k]=old}}};
+const CARE={ // name: [title, all is well, break it, what is wrong, repairs]
+  field:['Fields from Salesforce','Every field fits','Rename a field in Salesforce',()=>S.pro.field==='renamed'?214:0,n=>`${n} deals can’t be read, because a field has a new name`,[set('field','StageName','Find the field by its fixed number, and use the new name')]],
+  queue:['Sync queue','Nothing waits','Send a broken record',()=>S.pro.blocked,n=>`One broken record holds up ${n-1} others`,[set('blocked',0,'Set the broken record aside, and send the rest')]],
+  version:['Current version','Errors in 0.1% of requests','Ship a bad update',()=>S.pro.version==='bad'?4:0,n=>`Errors in ${n}% of requests since the last update`,[set('version','good','Go back to the version before')]],
+  search:['Speed of the search','Answers in 0.2 seconds','Slow the search down',()=>S.pro.search==='fast'?0:S.pro.search==='worse'?41:29,n=>`The search takes ${n/10} seconds`,[set('search','worse','Give it more memory'),set('search','fast','Build the search index again')]],
+  cost:['Cost of the AI models','Inside the budget','Let the AI cost jump',()=>S.pro.cost==='high'?38:0,n=>`${n}% above the budget of today`,[set('cost','even','Use the small model for the simple steps')]],
+  access:['Who has access','Only people who work here','Let an employee leave',()=>S.pro.left,()=>'Someone who left still has access',[{name:'Close the account, and give the open work to the manager',fits:()=>true,do:async()=>{S.pro.left=0}}]],
+  login:['Sign-in to the mailbox','Valid','Let a sign-in expire',()=>S.pro.login==='valid'?0:1,()=>'The mailbox asks for a new sign-in',[]]};
+const BREAK={field:()=>S.pro.field='renamed',queue:()=>S.pro.blocked=89,version:()=>S.pro.version='bad',search:()=>S.pro.search='slow',cost:()=>S.pro.cost='high',access:()=>S.pro.left=1,login:()=>S.pro.login='expired'};
+const pause=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?0:ms));
+let busy=null;
+async function breakIt(k){if(busy)return;BREAK[k]();busy=k;const steps=S.runs[k]=[];draw();const line=t=>{steps.push(t);draw()};await pause(700);
+  const look=async()=>({wrong:CARE[k][3](),found:{}}),repairs=CARE[k][5].map(r=>({...r,do:async l=>{line(`Tries: ${r.name.toLowerCase()}`);await r.do(l);await pause(600)},...(r.undo?{undo:async l=>{await r.undo(l);line('It didn’t help, so it is put back');await pause(600)}}:{})}));
+  const out=S.off?null:await G.care({name:k,title:CARE[k][0],look,repairs},{level:S.low.care??4,past:S.care,now:Date.now(),looks:1});busy=null;
+  if(!out){line('The agent is switched off, so nobody repairs it');return}
+  S.care.push({...out,clock:clock()});line({repaired:'Looks again: all is well',asked:`Asks you first: ${out.why}`,'called a person':k==='login'?'Calls you. Only a person can sign in again':`Calls you: ${out.why}`,'put back':'Calls you, because no repair helped',nothing:'All is well'}[out.did]);
+  if(out.did==='repaired')write(`Repair: ${CARE[k][0].toLowerCase()}`,'The agent','Done alone, at level 4','All is well again',`${CARE[k][5].length>1?'Two repairs were tried, and the first one was put back. ':''}Repair: ${out.why}.`,'agent');draw()}
+async function agreeTo(k){if(k==='login'){S.pro.login='valid';write('Sign in to the mailbox again','Mara Lindqvist','Done','The sync runs again','A sign-in belongs to a person. The agent never asks for a password.')}else{await CARE[k][5][0]?.do();if(CARE[k][3]())S.pro[k]=GOOD[k];write(`Repair: ${CARE[k][0].toLowerCase()}`,'Mara Lindqvist','Yes','All is well again',`Repair: ${CARE[k][5][0]?.name}.`)}S.runs[k]=['You agreed, and all is well again'];draw()}
+
+// 260 made-up decisions, with one habit in them that nobody ever wrote down
+const LEARNED=lazy(()=>{const r=G.random('habit'),at=['public','health','retail','energy'];return G.learnRules(Array.from({length:260},(_,at_)=>{const about={sector:G.pick(r,at),size:G.pick(r,['small','large']),discount:Math.round(r()*30),renewal:r()<.3},rule=about.sector==='public'&&about.discount>=12;return{at:at_,about,proposed:'send the offer',chosen:r()<.05?'call first':rule?'ask legal first':'send the offer'}}))});
+
+// ---------- what the agent says about it ----------
+function sayPlan(){const p=planNow(),[k,v]=holds(p);S.tab='goal';if(!p.moves.length)return say(underWay().length?`Every move that fits is already under way. If they work as expected, the quarter ends at ${money(p.after)}.`:'No move fits the limits that you set.');
+  say(`I found ${plural(p.moves.length,'move')} that fit your team. The quarter would end at ${money(p.after)}, and the chance to reach ${money(S.goal)} goes from ${pct(p.todayReach)} to ${pct(p.reach.after)}.`,{list:p.moves.slice(0,3).map(({move:m,adds})=>[`[[${m.on}|${O[O[m.on].acc].name}]]: ${m.title}`,'+'+money(adds)]),chips:['What holds us back?',v>0?`What if we had ${LIMITS[k][4]===10000?'$10,000':LIMITS[k][4]} more ${LIMITS[k][0].toLowerCase()}?`:'Where can we grow?']})}
+function sayHolds(){const p=planNow(),[k,v]=holds(p),w=WAITS()[0];S.tab='goal';say(v>0?`${LIMITS[k][0]} hold you back the most. ${k==='discount'?'$10,000 more':unit(k,LIMITS[k][4])+' more'} would bring ${money(v)} this quarter.`:'More people or more budget would bring nothing this quarter. Every good move is already in the plan.',{list:[[`Over the year, deals wait longest in the ${w.step.toLowerCase()}, most of all in ${w.hangsOn.value}`,`${money(w.costAYear)}`]],chips:['Where do deals wait?','Where can we grow?']})}
+function sayMore(n,k){const before=planNow();S.lim[k]=Math.min(LIMITS[k][2],S.lim[k]+n);const p=planNow(),d=p.after-before.after;S.tab='goal';say(Math.round(d)>0?`With ${k==='discount'?money(n):unit(k,n)} more, the plan brings ${money(d)} more. The chance to reach the goal is then ${pct(p.reach.after)}.`:`That changes nothing. ${LIMITS[k][0]} are not what holds you back.`,{chips:['What holds us back?']})}
+function sayGrow(){S.tab='find';const f=FINDS().filter(x=>!x.first);say(`I compared all ${BASE.length} customers with their most similar ones. ${plural(f.length,'offer')} fit. Together they are worth about ${mil(f.reduce((t,x)=>t+x.expected,0))} a year, when each one counts only as much as it fits.`,{list:f.slice(0,3).map(x=>[`${BASE.find(b=>b.id===x.customer).name}: ${OFFERS[x.product].toLowerCase()}`,money(x.worth)]),chips:['Where do deals wait?','How do we reach the goal?']})}
+function sayCare(){S.tab='product';const wrong=Object.keys(CARE).filter(k=>CARE[k][3]());say(wrong.length?`${plural(wrong.length,'thing')} ${wrong.length===1?'needs':'need'} you: ${wrong.map(k=>CARE[k][0].toLowerCase()).join(', ')}.`:`Everything runs. ${S.care.filter(c=>c.did==='repaired').length?`I repaired ${plural(S.care.filter(c=>c.did==='repaired').length,'fault')} today.`:'Break something on the right, and watch what I do.'}`)}
+function growTalk(t,has){const more=t.match(/ (\d[\d ]*?)(k| 000)? more (sales hours|hours|expert days|expert|legal days|legal|discount budget|discount|budget)/);
+  if(more){const k=/hour/.test(more[3])?'hours':/expert/.test(more[3])?'expert':/legal/.test(more[3])?'legal':'discount';sayMore(+more[1].replace(/ /g,'')*(more[2]?1000:1),k);return true}
+  if(has(' holds',' hold us',' bottleneck',' holding',' slows')||(has(' wait')&&has(' where'))){if(has(' where')){S.tab='find';const w=WAITS()[0];say(`Deals wait longest in the ${w.step.toLowerCase()}: ${Math.round(w.usual)} days, and ${Math.round(w.hangsOn.usual)} days in ${w.hangsOn.value}. That delays ${money(w.costAYear)} a year.`);return true}sayHolds();return true}
+  if(has(' goal',' the plan',' close the gap',' reach the target',' make the number')){sayPlan();return true}
+  if(has(' grow',' sell more',' upsell',' cross sell',' hidden')){sayGrow();return true}
+  if(has(' learn',' works best',' which way')){S.tab='learn';say('Here is what I believe about each way of selling. Let some months pass, and see how it changes.');return true}
+  if(has(' product run',' running',' broken',' everything ok',' healthy',' product well')){sayCare();return true}return false}
+
+// ---------- one store, one set of changes: the screens, the agent and the what-if copies all use these ----------
+const $=q=>document.querySelector(q),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
+const day=d=>new Date(d+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const ago=d=>Math.round((Date.parse(TODAY)-Date.parse(d))/864e5);
+const pct=n=>Math.round(n*100)+'%',first=id=>O[id].name.split(' ')[0],plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const born=Date.now(),clock=()=>{const m=554+Math.floor((Date.now()-born)/6e4);return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
+const deals=Object.values(O).filter(o=>o.type==='deal'),near=id=>L.filter(l=>l.a===id||l.b===id).map(l=>({...l,to:l.a===id?l.b:l.a}));
+const hash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(const ch of t){const c=ch.codePointAt(0);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0')};
+const seal=(e,before)=>hash(before+JSON.stringify([e.d,e.q,e.by,e.ans,e.res,e.more,e.kind]));
+
+const fresh=()=>{const s={tab:'goal',goal:TARGET,lim:{hours:30,expert:4,legal:4,discount:25000},given:{},lab:{m:0,truth:false,shared:false},pro:{...GOOD},care:[],runs:{},rule:{},hunt:null,more:false,sel:null,path:null,f:{},src:{},copies:[],n:0,req:{},extra:[],open:'r1',log:[],msgs:[],off:false,low:{},show:{account:1,deal:1,person:1,case:1,invoice:1},lf:'all',lopen:null,tests:[0,0],last:null,secret:null};
+  for(const r of REQUESTS)s.req[r.id]={state:'waiting'};let h='start';
+  for(const [d,q,by,ans,res,more,kind] of PAST){const e={d,q,by,ans,res,more,kind};e.h=h=seal(e,h);s.log.push(e)}return s};
+let S=fresh();
+
+const get=(id,f,copy)=>{if(copy)for(let i=copy.steps.length-1;i>=0;i--)for(const c of copy.steps[i].changes)if(c.id===id&&c.f===f)return c.to;const k=id+'.'+f;return k in S.f?S.f[k]:O[id].p[f]?.[0]};
+const source=(id,f)=>S.src[id+'.'+f]??O[id].p[f]?.[1]??CALC;
+const isOpen=(d,c)=>!['Won','Lost'].includes(get(d,'stage',c)),inQuarter=(d,c)=>QUARTER.includes(get(d,'close',c).slice(0,7));
+const worth=(d,c)=>get(d,'amount',c)*get(d,'chance',c);
+function sums(c){const r={all:0,won:0,best:0,m:Object.fromEntries(QUARTER.map(q=>[q,0])),rep:{s1:0,s2:0,s3:0}};
+  for(const {id,owner} of deals)if(inQuarter(id,c)){const v=worth(id,c);r.all+=v;r.m[get(id,'close',c).slice(0,7)]+=v;r.rep[owner]+=v;if(get(id,'stage',c)==='Won')r.won+=v;if(get(id,'stage',c)!=='Lost')r.best+=get(id,'amount',c)}return r}
+const then=id=>QUARTER.includes(O[id].p.close[0].slice(0,7))?O[id].p.amount[0]*(LASTWEEK[id]?.chance??O[id].p.chance[0]):0; // what a deal counted for last Monday
+const lastWeek=()=>deals.reduce((t,{id})=>t+then(id),0);
+const stalled=()=>deals.filter(({id})=>isOpen(id)&&ago(get(id,'last'))>=14).sort((a,b)=>get(b.id,'amount')-get(a.id,'amount'));
+
+const later=(d,months)=>{const [y,m,dd]=d.split('-').map(Number),end=new Date(Date.UTC(y,m-1+months+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+months,Math.min(dd,end))).toISOString().slice(0,10)};
+const NEXT={Discovery:'Proposal',Proposal:'Negotiation',Negotiation:'Agreed',Agreed:'Won',Renewal:'Agreed'};
+const TRY={slip:['It slips by a month',(d,c,n=1)=>[{f:'close',to:later(get(d,'close',c),n)}],(d,ch)=>`${O[O[d].acc].name} closes on ${day(ch[0].to)}`],
+  slip2:['It slips by two months',(d,c)=>[{f:'close',to:later(get(d,'close',c),2)}],(d,ch)=>`${O[O[d].acc].name} closes on ${day(ch[0].to)}`],
+  lose:['We lose it',()=>[{f:'stage',to:'Lost'},{f:'chance',to:0}],d=>`We lose ${O[d].name}`],
+  win:['We win it',()=>[{f:'stage',to:'Won'},{f:'chance',to:1}],d=>`We win ${O[d].name}`],
+  up:['It moves one stage up',(d,c)=>{const s=NEXT[get(d,'stage',c)]??get(d,'stage',c);return[{f:'stage',to:s},{f:'chance',to:CHANCE[s]??get(d,'chance',c)}]},(d,ch)=>`${O[O[d].acc].name} moves to ${ch[0].to}`],
+  off:['We give a discount of 10%',(d,c,n=10)=>[{f:'amount',to:Math.round(get(d,'amount',c)*(1-n/100))}],(d,ch,n)=>`${O[O[d].acc].name} gets ${n??10}% off`]};
+function step(copy,kind,d,n){const ch=TRY[kind][1](d,copy,n).map(x=>({id:d,f:x.f,from:get(d,x.f,copy),to:x.to}));return{kind,d,n,t:TRY[kind][2](d,ch,n),changes:ch}}
+const newCopy=()=>{if(S.copies.length>=3)S.copies.shift();const c={name:'Copy '+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[S.n++%26],steps:[],at:clock()};S.copies.push(c);return c};
+/** A copy is out of date when live data no longer holds the values that it started from. */
+const outdated=c=>{const seen=new Set();for(const s of c.steps)for(const x of s.changes){const k=x.id+'.'+x.f;if(!seen.has(k)){seen.add(k);if(get(x.id,x.f)!==x.from)return true}}return false};
+const net=c=>{const m=new Map();for(const s of c.steps)for(const x of s.changes){const k=x.id+'.'+x.f;m.set(k,{...x,from:m.get(k)?.from??x.from})}return[...m.values()]};
+
+/** Every change goes through here: compare first, save, read back, write it down. */
+function commit(changes,by){for(const c of changes)if(get(c.id,c.f)!==c.from)return 'Someone changed this since. Nothing was saved.';
+  for(const c of changes){const k=c.id+'.'+c.f;S.f[k]=c.to;S.src[k]=`${by}, ${clock()}`}
+  return changes.every(c=>get(c.id,c.f)===c.to)?'':'The saved value is different. Everything was put back.'}
+function write(q,by,ans,res,more,kind='person'){const e={d:TODAY,q,by,ans,res,more,kind,at:clock()};e.h=seal(e,S.log.at(-1)?.h??'start');S.log.push(e)}
+
+// ---------- the agent ----------
+const say=(t,x={})=>{S.msgs.push({r:'ai',t,...x})},me=t=>S.msgs.push({r:'you',t});
+const words=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9% ]/g,' ').split(/\s+/).filter(Boolean);
+function mentioned(text,types){const w=new Set(words(text));let best=null,top=0;for(const o of Object.values(O)){if(!types.includes(o.type))continue;const n=words(o.name),hit=n.filter((x,i)=>w.has(x)&&(x.length>3||o.type==='person'||o.type==='staff')).length+(w.has(n[0])?1:0);if(hit>top){top=hit;best=o.id}}return best}
+const dealOf=id=>!id?null:O[id].type==='deal'?id:deals.filter(d=>d.acc===(O[id].type==='account'?id:O[id].acc)).sort((a,b)=>get(b.id,'amount')-get(a.id,'amount'))[0]?.id;
+function wayTo(target){const goals=O[target].type==='account'?near(target).filter(l=>O[l.to].type==='person').map(l=>l.to):[target],from={},queue=['s1','s2','s3','s4'];queue.forEach(s=>from[s]='s0');
+  while(queue.length){const x=queue.shift();if(goals.includes(x)){const p=[x];while(from[p[0]])p.unshift(from[p[0]]);return p}for(const l of near(x))if(['talk','know'].includes(l.kind)&&!(l.to in from)&&l.to!=='s0'){from[l.to]=x;queue.push(l.to)}}return null}
+const bond=(a,b)=>L.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
+
+function why(){const moved=deals.map(({id,acc})=>({id,acc,by:(inQuarter(id)?worth(id):0)-then(id)})).filter(x=>Math.round(x.by)).sort((a,b)=>Math.abs(b.by)-Math.abs(a.by)),sum=moved.reduce((t,x)=>t+x.by,0);S.sel=null;S.path=moved.map(x=>x.id);
+  const today=id=>['amount','stage','chance','close'].some(f=>id+'.'+f in S.f&&S.f[id+'.'+f]!==O[id].p[f][0]);
+  say(`${moved.length===3?'Three':moved.length} deals changed since last Monday. Together they ${sum<0?'took':'added'} ${money(Math.abs(sum))} ${sum<0?'off':'to'} the forecast.`,{list:moved.map(x=>[`[[${x.id}|${O[x.acc].name}]] ${[LASTWEEK[x.id]?.why,today(x.id)&&'changed today, by your decision'].filter(Boolean).join(', and ')}`,(x.by>0?'+':'')+money(x.by)]),chips:['What if we lose Kestrane?','Show Kestrane Aero']})}
+function stuck(){const s=stalled();S.path=s.map(d=>d.id);S.sel=null;S.tab='map';say(s.length?`${plural(s.length,'deal')} had no contact for 14 days or more. They are worth ${money(s.reduce((t,d)=>t+get(d.id,'amount'),0))}.`:'No deal is stalled. Each one had contact in the last 14 days.',{list:s.map(d=>[`[[${d.id}|${O[d.acc].name}]] ${ago(get(d.id,'last'))} days. Next step: ${get(d.id,'next').toLowerCase()}`,money(get(d.id,'amount'))]),chips:s.length?['Who can introduce us to Klaus Ebner?','What waits for me?']:[]})}
+function intro(id){const p=wayTo(id);S.sel=null;S.tab='map';if(!p){S.path=[id];return say(`I found no way to [[${id}]]. Nobody on the team knows someone who knows them.`)}S.path=p;
+  const t=p.at(-1);if(p.length===3)return say(`[[${p[1]}]] already talks to [[${t}]], so ask ${first(p[1])}.`,{chips:[`Show ${O[t].name}`]});
+  say(`[[${p[1]}]] can open the door to [[${t}]].`,{list:p.slice(1,-1).map((x,i)=>{const y=p[i+2],l=bond(x,y);return[l.kind==='talk'?`[[${x}]] talks to [[${y}]]`:`[[${x}]] and [[${y}]] ${l.how}`,'']}),chips:[`Show ${O[O[t].acc].name}`]})}
+function whatIf(kind,d,n){const c=newCopy();c.steps.push(step(c,kind,d,n));const a=sums(),b=sums(c),gap=b.all-TARGET;S.tab='what-if';S.path=null;S.sel=null;
+  say(`I tried it in ${c.name}. The quarter would end at ${money(b.all)}, which is ${money(Math.abs(b.all-a.all))} ${b.all<a.all?'less':'more'} than now and ${money(Math.abs(gap))} ${gap<0?'below':'above'} the target. Live data didn’t change.`,{list:effects(c).slice(0,3).map(x=>[x,'']),chips:['Undo that copy']})}
+function effects(c){const a=sums(),b=sums(c),out=[];
+  for(const r of ['s1','s2','s3']){const q=O[r].p.quota[0];if(Math.round(a.rep[r])!==Math.round(b.rep[r]))out.push(`${O[r].name} ends ${money(Math.abs(b.rep[r]-q))} ${b.rep[r]<q?'below':'above'} the personal target`)}
+  for(const d of new Set(c.steps.flatMap(s=>s.changes).filter(x=>x.f==='stage'&&x.to==='Lost').map(x=>x.id)))if(/renewal/.test(O[d].name)){const acc=O[d].acc,k=near(acc).filter(l=>O[l.to].type==='case'&&get(l.to,'state')!=='Closed').length,i=near(acc).filter(l=>O[l.to].type==='invoice'&&/late/.test(get(l.to,'state')));out.push(`${O[acc].name} leaves with ${plural(k,'open case')}${i.length?` and ${money(get(i[0].to,'amount'))} unpaid`:''}`)}
+  if(b.best<TARGET)out.push('The target is out of reach, even if you win every other deal');else if(a.all<TARGET&&b.all>=TARGET)out.push('The target is met');return out}
+const waiting=()=>[...S.extra,...REQUESTS].filter(r=>S.req[r.id].state==='waiting');
+
+function agent(text){me(text);const t=' '+words(text).join(' ')+' ',has=(...x)=>x.some(y=>t.includes(y));
+  if(S.off)return say('I’m switched off. You can switch me on again under Rules.');
+  if(growTalk(t,has))return;
+  const d=dealOf(mentioned(text,['deal','account'])??mentioned(text,['person'])),n=+(t.match(/(\d+)\s?%/)?.[1]??t.match(/ (\d+) percent/)?.[1]??10);
+  if(has(' undo that copy',' delete that copy',' drop that copy')){const c=S.copies.pop();return say(c?`${c.name} is gone. Nothing else changed.`:'There is no copy to remove.')}
+  if(has(' undo',' take back')){const x=S.last;if(!x)return say('There is nothing to undo.');return takeBack(x)}
+  if(d&&has(' what if',' suppose',' would happen',' what happens if',' slip',' delay',' lose ',' lost ',' discount',' off ',' win ',' won ',' postpone')){
+    if(!isOpen(d))return say(`[[${d}]] is already ${get(d,'stage').toLowerCase()}, so there is nothing to try.`);
+    const kind=has(' lose',' lost',' leave')?'lose':has(' win ',' won ',' sign')?'win':has(' discount',' off ','%')?'off':has(' two months',' 2 months')?'slip2':'slip';return whatIf(kind,d,kind==='off'?Math.min(n,90):undefined)}
+  if(has(' introduce',' intro ',' reach ',' way to',' way in',' who knows',' get to ')){const id=mentioned(text,['person'])??mentioned(text,['account']);return id?intro(id):say('Whom do you want to reach? Name a person or a company on the map.',{chips:['Who can introduce us to Naomi Adler?']})}
+  if(has(' stalled',' stuck',' quiet',' no contact',' no activity'))return stuck();
+  if(has(' waits',' waiting',' approve',' to do',' for me',' today'))
+    {S.tab='approvals';const w=waiting();S.open=w[0]?.id??null;return say(w.length?`${plural(w.length,'request')} ${w.length===1?'waits':'wait'} for you. I put the one that matters most on top.`:'Nothing waits for you.')}
+  if(has(' forecast',' why ',' fall ',' fell',' short',' target',' quarter')&&!d){S.tab='map';return why()}
+  if(has(' risk',' danger',' renewal')&&(!d||O[d].acc==='a3'))return risk();
+  if(has(' follow',' draft',' write',' email',' mail')){if(d==='d1'){S.tab='approvals';S.open='r1';return say('The draft for [[c1]] is ready. Read it, change it if you like, and send it.')}return say(d?`In this demo I have one draft ready, for [[c1]] at Norrvik Paper. In the product I would write one for [[${d}]] from its own history.`:'For which deal? In this demo I have one draft ready, for [[c1]] at Norrvik Paper.',{chips:['Draft a follow-up for Norrvik']})}
+  const any=mentioned(text,['account','person','deal','staff','case','invoice']);
+  if(any){S.tab='map';S.path=null;S.sel=any;const o=O[any];return say(o.know?.length?`Here is [[${any}]]. ${o.know[0][0]}.`:`Here is [[${any}]]. Everything linked to it is lit up on the map.`,{chips:any==='a3'?['Why is Kestrane at risk?','What if we lose Kestrane?']:dealOf(any)&&isOpen(dealOf(any))?[`What if ${first(O[dealOf(any)].acc)} slips by a month?`]:[]})}
+  say('This demo knows a few kinds of request. Try one of these, or change the names in them.',{chips:START})}
+function risk(){S.tab='map';S.sel='a3';S.path=null;say('The renewal of [[a3]] is worth $380,000 and ends on 28 February. Three systems show the same picture:',{list:[['Product usage: 31% fewer planning runs in 60 days',''],['Support desk: [[k1]] and [[k2]] are still open',''],['Billing: [[i1]] is 34 days late','$95,000']],chips:['What if we lose Kestrane?','Who can introduce us to Naomi Adler?']})}
+const START=['How do we reach the goal?','What holds us back?','Where can we grow?','Why did the forecast fall?','Who can introduce us to Naomi Adler?','What if Norrvik slips by a month?','Is the product running?'];
+
+// ---------- requests ----------
+const all=()=>[...S.extra,...REQUESTS],reqBy=id=>all().find(r=>r.id===id);
+function changesOf(r){const s=S.req[r.id];if(!r.options)return r.changes??[];const o=r.options[s.pick??r.pick],from=get('d2','amount');return[...(o[3]?[{id:'d2',f:'amount',from,to:Math.round(from*(1-o[3]))}]:[]),{id:'d2',f:'next',from:get('d2','next'),to:o[3]?'Send the new offer':'Explain why the price stays'}]}
+function approve(id){const r=reqBy(id),s=S.req[id];if(r.test){s.state='missed';S.tests[1]++;write(r.title,'Mara Lindqvist','Yes','Planted test. Nothing was sent','The two addresses differ by one letter. The agent plants a wrong request now and then, to see whether people still look.');return}
+  const ch=changesOf(r),before=sums().all,problem=commit(ch,'Your decision');if(problem){s.state='waiting';s.problem=problem;return}
+  s.state='done';s.changes=ch;s.at=clock();s.delta=sums().all-before;S.last=r.draft?null:id;if(r.plan)for(const m of r.plan)S.given[moveBy[m][1]]=m;s.edited=r.draft&&s.draft!==undefined&&s.draft!==r.draft;
+  const ans=r.options?r.options[s.pick??r.pick][0]:s.edited?'Yes, with your edit':'Yes';
+  write(r.title,r.who==='admin'?'Mara Lindqvist, as admin':'Mara Lindqvist',ans,r.draft?'Sent. The answer is still open':'Saved, read back and the same as asked',`Reason: ${r.why} Evidence: ${r.ev.map(e=>e[1]).join('; ')}.`);
+  if(r.copy)S.copies=S.copies.filter(c=>c.name!==r.copy)}
+function takeBack(id){const s=S.req[id],r=reqBy(id),back=s.changes.map(c=>({id:c.id,f:c.f,from:c.to,to:c.from})),problem=commit(back,'Put back');if(problem)return say(problem);s.state='waiting';delete s.problem;S.last=null;if(r.plan)for(const m of r.plan)delete S.given[moveBy[m][1]];write(`Undo: ${r.title}`,'Mara Lindqvist','Undone','Every value is back to what it was',plural(s.changes.length||r.batch||1,'value')+' put back.');say(`Done. I put everything back for “${r.title}”.`)}
+function refuse(id){const r=reqBy(id),s=S.req[id];s.state='refused';if(r.test){S.tests[0]++;S.tests[1]++;s.caught=true}write(r.title,'Mara Lindqvist','No',r.test?'Planted test, and you caught it':'Nothing was changed',`Reason of the agent: ${r.why}`)}
+function askFor(c){const id='x'+(S.extra.length+1),ch=net(c);S.extra.unshift({id,copy:c.name,title:`Make ${c.name} real: ${plural(c.steps.length,'change')}`,risk:'Changes the forecast',who:'you',about:[...new Set(ch.map(x=>x.id))],why:`You tried this in ${c.name}. The quarter would end at ${money(sums(c).all)}.`,ev:[['Result of the copy',`${money(sums(c).all)}, tried at ${c.at}`],...c.steps.map(s=>[s.t,'Your change in the copy'])],changes:ch,want:Math.round(sums(c).all)});S.req[id]={state:'waiting'};S.tab='approvals';S.open=id}
+
+// ---------- drawing the growth views ----------
+const bar=(v,max,cls='')=>`<i class="br ${cls}" style="width:${Math.max(0,Math.min(100,v/max*100))}%"></i>`;
+function drawGoal(all=true){const el=$('#v-goal'),p=planNow(),[k,v]=holds(p),n=p.moves.length,given=underWay().length;
+  if(all)el.innerHTML=`<div class="split"><form id="lims" aria-label="Goal and limits"><label for="l-goal"><span>Goal this quarter</span><b></b></label><input type="range" id="l-goal" min="1400000" max="2400000" step="25000">
+    <h3>What your team can give</h3>${Object.entries(LIMITS).map(([k,[t,a,b,s]])=>`<div class="lim" data-k="${k}"><label for="l-${k}"><span>${t}</span><b></b></label><input type="range" id="l-${k}" min="${a}" max="${b}" step="${s}"><p class="s m"></p></div>`).join('')}</form><div id="plan"></div></div>`;
+  const w0=underWay(),put=(id,val,text)=>{const i=$('#l-'+id);if(+i.value!==val)i.value=val;$(`label[for="l-${id}"] b`).textContent=text};
+  put('goal',S.goal,money(S.goal));for(const x in LIMITS){put(x,S.lim[x],unit(x,S.lim[x]));const w=p.worth[x]*LIMITS[x][4],b=$(`.lim[data-k="${x}"]`);b.classList.toggle('hold',x===k&&v>0);b.querySelector('p').textContent=(busyWith(x)?`${unit(x,busyWith(x))} in use. `:'')+(w>0?`${x==='discount'?'$10,000':unit(x,LIMITS[x][4])} more would bring ${money(w)}`:'More would bring nothing')}
+  const max=Math.max(p.ceiling,S.goal)*1.04,gap=p.ceiling-p.after,left=movesNow().filter(m=>!p.moves.some(x=>x.move.on===m.on)).map(m=>({m,adds:m.value*m.chance-get(m.on,'amount')*get(m.on,'chance')})).sort((a,b)=>b.adds-a.adds);
+  const best=[...new Map(left.reverse().map(x=>[x.m.on,x])).values()].reverse(),need=m=>Object.keys(m.uses).map(u=>[u,m.uses[u]-(p.free[u]-p.used[u])]).filter(x=>x[1]>0).map(([u,q])=>unit(u,q)).join(' and ');
+  $('#plan').innerHTML=`<h2>${n?p.after>=S.goal?`${plural(n,'move')} bring${n===1?'s':''} you to the goal`:`${plural(n,'move')} bring${n===1?'s':''} you closer, but not to the goal`:given?`${plural(given,'move')} ${given===1?'is':'are'} under way`:'No move fits these limits'}</h2>
+  <div class="figs"><div><p class="m">Forecast today</p><p class="big">${money(p.today)}</p><p>${pct(p.todayReach)} chance to reach the goal</p></div><div><p class="m">${n?'With the plan':'If this work succeeds'}</p><p class="big grow">${money(p.after)}</p><p>${pct(p.reach.after)} chance to reach the goal</p></div><div><p class="m">Best possible with these limits</p><p class="big">${money(p.ceiling)}</p><p>${gap<1?'The plan is the best one there is':`The plan is at most ${money(gap)} away from it`}</p></div></div>
+  <div class="track" role="img" aria-label="${money(p.today)} today, ${money(p.after)} with the plan, goal ${money(S.goal)}">${bar(p.today,max)}${bar(p.after-p.today,max,'g')}<u style="left:${S.goal/max*100}%"><span>Goal</span></u></div>
+  ${n?`<ol class="mv">${p.moves.map(({move:m,adds})=>{const x=moveBy[m.id];return `<li><b class="grow">+${money(adds)}</b><div><p><b>${esc(m.title)}</b></p><p class="s">${go(m.on)} <span class="m">${esc(x[8])}</span></p><p class="s m">${Object.entries(m.uses).map(([u,q])=>unit(u,q)+(u==='discount'?' less a year':'')).join(', ')}. ${PROOF[m.proof]}. ${WHO[x[7]].replace('Your team',O[O[m.on].owner].name.split(' ')[0]).replace('does it, the agent','does it, and the agent')}.</p></div></li>`}).join('')}</ol><div class="rowx"><button class="b x" data-plan>Let the agent carry it out</button><span class="s m">You see every change first, and you can take it back.</span></div>`:''}
+  ${given?`<div><h3>Under way</h3><ul class="plain">${w0.map(m=>`<li>${go(moveBy[m][1],O[O[moveBy[m][1]].acc].name)}<span class="m">${esc(moveBy[m][2])}</span></li>`).join('')}</ul><p class="s m" style="margin-top:8px">The forecast of today stays as it is. It rises only when a deal really moves.</p></div>`:''}
+  ${best.length?`<div><h3>Left out</h3><ul class="plain">${best.slice(0,3).map(({m,adds})=>`<li><span>${esc(m.title)}, ${esc(O[O[m.on].acc].name)}</span><span class="m">${need(m)?`Needs ${need(m)} more, and would bring ${money(adds)}`:`Would bring ${money(adds)}`}</span></li>`).join('')}</ul></div>`:''}`}
+
+function drawFind(){const f=FINDS(),good=f.filter(x=>!x.first),bad=f.filter(x=>x.first),by=id=>BASE.find(b=>b.id===id),w=WAITS(),top=Math.max(...w.map(x=>x.costAYear)),n=S.more?24:7,h=S.hunt;
+  $('#v-find').innerHTML=`<div><h2>About ${mil(good.reduce((t,x)=>t+x.expected,0))} a year is open among your own customers</h2><p class="m">The agent compares each of ${BASE.length} customers with the 25 most similar ones, and looks for what they use and this one doesn’t. Each offer counts only as much as it fits, and not every customer will buy.</p></div>
+  <table class="tb"><thead><tr><th>Customer</th><th>Offer</th><th>Why it fits</th><th class="r">Fit</th><th class="r">Worth a year</th></tr></thead><tbody>${good.slice(0,n).map(x=>`<tr><td><b>${by(x.customer).name}</b><small>${by(x.customer).people.toLocaleString('en-US')} people</small></td><td>${OFFERS[x.product]}</td><td>${x.users} of ${x.similar} similar customers use it<small>Such as ${x.like.slice(0,2).join(' and ')}</small></td><td class="r">${pct(x.fits)}</td><td class="r">${money(x.worth)}</td></tr>`).join('')}</tbody></table>
+  <div class="rowx"><button class="b" data-more>${S.more?'Show fewer':`Show more of ${good.length}`}</button><span class="s m">${bad.length?`${plural(new Set(bad.map(x=>x.customer)).size,'customer')} would fit too, but something has to be repaired first, such as ${by(bad[0].customer).name}: ${bad[0].first}.`:''}</span></div>
+  <div class="box"><h3>Is that better than a guess?</h3><p>Test it here. The page hides one purchase in five, and the finder has to find them again. It does this five times, each time with other purchases.</p>${h?`<p><b>${h.right} of its 300 best suggestions were right.</b> By chance it would be about ${h.luck}.</p>`:''}<button class="b" data-hunt>${h?'Hide others and test again':'Hide purchases and test it'}</button></div>
+  <div id="waits"><h2>Where deals wait</h2><p class="m">Worked out from ${w.reduce((t,x)=>t+x.deals,0)} finished steps of the last year.</p></div>
+  <ul class="wt">${w.map(x=>`<li><div><b>${x.step}</b><p class="s m">${x.hangsOn?`${Math.round(x.hangsOn.usual)} days in ${x.hangsOn.value}. ${pct(x.hangsOn.share)} of the lost days come from there, but only ${pct(x.hangsOn.of)} of the deals`:'Nothing stands out'}</p></div><span>${Math.round(x.usual)} days<small>The fastest quarter: ${Math.round(x.good)}</small></span><div>${bar(x.costAYear,top,x===w[0]?'h':'')}<small>${money(x.costAYear)} comes later each year</small></div></li>`).join('')}</ul>`}
+
+function drawLearn(){labTo(S.lab.m);const b=LAB.belief,x=v=>`${Math.max(0,Math.min(100,(v+.12)/.4*100))}%`,m=LAB.m,pr=m?labProof():null,range=v=>`${v<0?'−':'+'}${Math.abs(v*100).toFixed(0)}`;
+  $('#v-learn').innerHTML=`<div><h2>${m?`After ${plural(m,'month')}, the agent closes ${pct(LAB.added/LAB.usual)} more than the usual way`:'The agent learns which way of selling works'}</h2><p class="m">A made-up company with 1,500 accounts. In both cases the team has the same hours. The agent doesn’t know how well each way really works.</p></div>
+  <div class="rowx"><button class="b x" data-lab="1">Next month</button><button class="b" data-lab="12">One year</button><button class="b" data-lab="0">Start again</button><label class="ck"><input type="checkbox" data-opt="truth"${S.lab.truth?' checked':''}>Show the truth</label><label class="ck"><input type="checkbox" data-opt="shared"${S.lab.shared?' checked':''}>Start with what 7 other companies learned</label></div>
+  <div class="bel"><div class="ax s m"><span>Way of selling</span><span>Points it adds to the chance to win</span><span>Used</span></div>${WK.map(w=>`<div><b>${WAYS[w][0]}</b><div class="rg" role="img" aria-label="${range(b[w].adds)} points, between ${range(b[w].adds-1.96*b[w].sd)} and ${range(b[w].adds+1.96*b[w].sd)}"><i style="left:${x(b[w].adds-1.96*b[w].sd)};right:calc(100% - ${x(b[w].adds+1.96*b[w].sd)})"></i><em style="left:${x(b[w].adds)}">${range(b[w].adds)}</em><s style="left:${x(0)}"></s>${S.lab.truth?`<q style="left:${x(REAL[w])}"></q>`:''}</div><span class="r">${b[w].tried.toLocaleString('en-US')} times</span></div>`).join('')}</div>
+  <p class="s m">The bar shows where the effect most likely is. A long bar means that the agent isn’t sure yet, so it tries that way more often.${S.lab.truth?' The red line is the truth.':''}</p>
+  ${pr?`<div><h2>Did it really help?</h2><p class="m">One account in ten stays with the usual way and keeps its share of the hours. Only this comparison counts.</p></div>
+  <div class="figs"><div><p class="m">If you count every deal it touched</p><p class="big">${mil(LAB.touched)}</p><p>Many of these would have closed anyway</p></div><div><p class="m">What the comparison shows</p><p class="big ${pr.proven?'grow':''}">${mil(pr.low,'m')} to ${mil(pr.high,'m')}</p><p>${pr.proven?'Proven':'Not proven yet, because chance alone could do this'}</p></div><div><p class="m">The truth, known only here</p><p class="big">${mil(LAB.added)}</p><p>${pr.low<=LAB.added&&LAB.added<=pr.high?'It lies inside the range':'It lies outside the range, which happens in about 1 of 20 cases'}</p></div></div>
+  <p class="s m">One company alone rarely gets a clear answer in a year. In a test with ${SIM.companies} made-up companies, ${SIM.provenAlone} could prove it alone. All ${SIM.companies} together could: between ${SIM.low} and ${SIM.high} more revenue. The truth was ${SIM.truth}.</p>`:''}`}
+const mil=(n,w=' million')=>(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(1)+w;
+
+function drawProduct(){const done=S.care.filter(c=>c.did==='repaired').length,learned=LEARNED();
+  $('#v-product').innerHTML=`<div><h2>The agent looks after the product too</h2><p class="m">It checks these things all day, repairs what it can take back, and calls a person for the rest. Break something, and watch.</p></div>
+  <ul class="cr">${Object.entries(CARE).map(([k,[t,well,brk,look,text]])=>{const w=look(),here=S.runs[k];return `<li class="${w?'bad':''}"><div><b>${t}</b><p class="${w?'hot':'m'}">${w?text(w):well}</p>${here?`<ol>${here.map(s=>`<li>${esc(s)}</li>`).join('')}${busy===k?'<li class="m">…</li>':''}</ol>`:''}</div>${w&&!busy&&here?`<button class="b x" data-agree="${k}">${k==='login'?'Sign in again':'Agree'}</button>`:`<button class="b" data-break="${k}"${busy||w?' disabled':''}>${brk}</button>`}</li>`}).join('')}</ul>
+  <p class="s m">${done?`${plural(done,'fault')} repaired alone so far.`:'Nothing had to be repaired yet.'} A repair counts only when a second look shows that all is well.</p>
+  <div><h2>Rules that it learned from your decisions</h2><p class="m">Nobody wrote these down. The agent found them in 260 made-up decisions, and tested them on the newest ones.</p></div>
+  <ul class="cr">${learned.map((r,i)=>`<li><div><b>${esc(r.text)}</b><p class="m">Right in ${Math.round(r.after*r.tested)} of ${r.tested} newer cases. Before, the agent was right in ${Math.round(r.before*r.tested)}.</p></div>${S.rule[i]?`<span class="m">${S.rule[i]}</span>`:`<span class="rowx"><button class="b x" data-rule="${i}|Now a rule">Make it a rule</button><button class="b" data-rule="${i}|Refused">Refuse</button></span>`}</li>`).join('')}</ul><div id="v-rules"></div>`;drawRules()}
+
+document.addEventListener('input',e=>{const t=e.target;if(t.closest?.('#lims')){const k=t.id.slice(2);if(k==='goal')S.goal=+t.value;else S.lim[k]=+t.value;drawGoal(false)}
+  if(t.dataset?.opt){S.lab[t.dataset.opt]=t.checked;if(t.dataset.opt==='shared')LAB=null;drawLearn();$(`[data-opt="${t.dataset.opt}"]`).focus()}});
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+  if('plan' in d){askForPlan();draw();$('#stage').scrollTop=0;if(innerWidth<1040)scrollTo(0,0)}
+  if('more' in d){S.more=!S.more;drawFind()}if('hunt' in d){S.hunts=(S.hunts??0)+1;S.hunt=hunts(S.hunts);drawFind();$('[data-hunt]').focus()}
+  if(d.lab){const n=+d.lab;S.lab.m=n?Math.min(36,S.lab.m+n):0;if(!n)LAB=null;drawLearn();$(`[data-lab="${n}"]`).focus()}
+  if(d.break)breakIt(d.break);if(d.agree)agreeTo(d.agree);
+  if(d.rule){const [i,t]=d.rule.split('|');S.rule[i]=t;write(LEARNED()[i].text,'Mara Lindqvist',t==='Refused'?'No':'Yes, from now on',t==='Refused'?'The agent keeps asking':'A new rule and a new test','The agent found this in past decisions, and tested it on newer ones.');draw()}});
+
+// ---------- drawing ----------
+const TABS=[['goal','Goal'],['find','Find'],['learn','Learn'],['what-if','What-if'],['approvals','Approvals'],['decisions','Decisions'],['map','Map'],['product','Product']];
+const go=(id,t)=>`<button class="t" data-go="${id}">${esc(t??O[id].name)}</button>`;
+const rich=t=>esc(t).replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g,(_,id,l)=>O[id]?`<button class="t" data-go="${id}">${l??esc(O[id].name)}</button>`:'');
+const chips=c=>c?.length?`<div class="chips">${c.map(x=>`<button class="b" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';
+const bubble=m=>`<p>${rich(m.t)}</p>${m.list?.length?`<ul class="f">${m.list.map(([a,b])=>`<li><span>${rich(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>`:''}${chips(m.chips)}`;
+const show=(f,v)=>f==='amount'||f==='quota'?money(v):f==='chance'?pct(v):f==='close'?day(v):f==='last'?`${day(v)}, ${ago(v)===0?'today':plural(ago(v),'day')+(ago(v)?' ago':'')}`:f==='use'?`${v>0?'+':''}${v}% in 60 days`.replace('-','−'):String(v);
+const NAME={amount:'Amount',stage:'Stage',chance:'Chance',close:'Closes',last:'Last contact',next:'Next step',role:'Role',quota:'Target',country:'Country',status:'Status',use:'Use',state:'State',priority:'Priority'};
+
+function drawTabs(){const n=waiting().length;$('#tabs').innerHTML=TABS.map(([id,t])=>`<a href="#${id}"${S.tab===id?' aria-current="page"':''}>${t}${id==='approvals'&&n?`<i>${n}</i>`:''}</a>`).join('');for(const [id] of TABS)$('#v-'+id).hidden=S.tab!==id;document.body.dataset.v=S.tab;$('#head').hidden=!['goal','map','approvals'].includes(S.tab)}
+function drawHead(){const s=sums(),gap=s.all-TARGET,w=s.all-lastWeek(),max=Math.max(TARGET,s.all);
+  $('#head').innerHTML=`<div><h1>${gap<0?`This quarter will end ${money(-gap)} short`:`This quarter will beat its target by ${money(gap)}`}</h1><p class="m">${w===0?'The same as last Monday.':`${money(Math.abs(w))} ${w<0?'less':'more'} than last Monday.`} <button class="t" data-say="Why did the forecast fall?">See why</button></p></div>
+  <div><div class="meter" role="img" aria-label="${money(s.won)} won, ${money(s.all)} expected, ${money(TARGET)} target"><i class="w1" style="width:${s.won/max*100}%"></i><i class="w2" style="width:${(s.all-s.won)/max*100}%"></i></div><div class="scale"><span>${money(s.won)} won</span><span>${money(s.all)} expected</span><span>${money(TARGET)} target</span></div></div>`}
+
+// the map: accounts on an ellipse, the team in the middle, everything else next to its account
+const ORDER=['a1','a4','a9','a13','a2','a5','a7','a11','a12','a3','a6','a8','a10','a14'];
+let V={k:1,x:0,y:0},P={},hover=null,box=[0,0];
+function place(W,H){const N=W<620,low=innerWidth<1040,cx=W/2,cy=H/2+(low?16:-6),a=N?W/2-66:W/2-Math.min(156,W*.2),b=low?H/2-74:H/2-86,M=720,pts=[],len=[0];P={};
+  for(let i=0;i<=M;i++){const t=-Math.PI/2+i/M*2*Math.PI;pts.push([Math.cos(t)*a,Math.sin(t)*b]);if(i)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))}
+  const room=ORDER.map(id=>.7+near(id).length*.1),full=room.reduce((s,r)=>s+r,0);let used=0; // accounts with more around them get more room
+  ORDER.forEach((id,i)=>{const at=(used+room[i]/2)/full*len[M],[x,y]=pts[len.findIndex(l=>l>=at)];used+=room[i];P[id]={x:cx+x,y:cy+y,ox:x/a,oy:y/b};
+    const sat=near(id).filter(l=>l.kind==='own').map(l=>l.to),n=sat.length,turn=Math.atan2(-y,-x),gap=Math.min(.85,3.7/n),r=(N?25:38)+(n>5?(N?7:10):0);sat.forEach((s,k)=>{const t=turn+(k-(n-1)/2)*gap;P[s]={x:cx+x+Math.cos(t)*r,y:cy+y+Math.sin(t)*r}})});
+  P.s0={x:cx,y:cy};const R=N?46:84;[['s1',-34],['s2',72],['s3',168],['s4',236]].forEach(([s,g])=>P[s]={x:cx+Math.cos(g/57.3)*R*(N?1:1.25),y:cy+Math.sin(g/57.3)*R})}
+function shape(o){const {x,y}=P[o.id],hot=RISK.has(o.id)&&!(o.type==='deal'&&!isOpen(o.id)),c=hot?'var(--hot)':'var(--ink)';
+  if(o.type==='account'){const cust=/^Customer/.test(get(o.id,'status'));return `<rect x="${x-8}" y="${y-8}" width="16" height="16" rx="2.5" fill="${cust?c:'var(--g)'}" stroke="${c}" stroke-width="2"/>`}
+  if(o.type==='deal'){const r=4.5+Math.sqrt(get(o.id,'amount'))/75,q=get(o.id,'chance'),lost=get(o.id,'stage')==='Lost';return `<path d="M${x} ${y-r}L${x+r} ${y}L${x} ${y+r}L${x-r} ${y}Z" fill="${lost?'var(--g)':c}" fill-opacity="${lost?1:.18+.82*q}" stroke="${c}" stroke-width="1.4"${lost?' stroke-dasharray="2 2"':''}/>`}
+  if(o.type==='person')return `<circle cx="${x}" cy="${y}" r="4.6" fill="var(--g)" stroke="var(--mut)" stroke-width="1.6"/>`;
+  if(o.type==='staff')return `<circle cx="${x}" cy="${y}" r="${o.id==='s0'?9:7.5}" fill="var(--ink)"/>`;
+  if(o.type==='case'){const open=get(o.id,'state')!=='Closed';return `<path d="M${x} ${y-6}L${x+6} ${y+4.5}L${x-6} ${y+4.5}Z" fill="${open?c:'none'}" stroke="${open?c:'var(--mut)'}" stroke-width="1.4"/>`}
+  const late=/late/.test(get(o.id,'state'));return `<rect x="${x-4}" y="${y-5.5}" width="8" height="11" fill="${late?c:'var(--g)'}" stroke="${late?c:'var(--mut)'}" stroke-width="1.4"/>`}
+function drawMap(){const el=$('#net'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;if(box[0]!==W||box[1]!==H){box=[W,H];place(W,H)}const N=W<620;
+  const vis=o=>o.type==='staff'||S.show[o.type],path=S.path?.filter(id=>P[id]&&vis(O[id])),chain=path&&path[0]==='s0';
+  let on=null;if(path?.length)on=new Set([...path,...(chain?[]:path.map(id=>O[id].acc).filter(Boolean))]);else if(S.sel&&P[S.sel])on=new Set([S.sel,...near(S.sel).map(l=>l.to)]);
+  const lit=l=>chain?path.some((x,i)=>i&&((path[i-1]===l.a&&x===l.b)||(path[i-1]===l.b&&x===l.a))):on&&!path&&(l.a===S.sel||l.b===S.sel);
+  const lines=L.filter(l=>vis(O[l.a])&&vis(O[l.b])).map(l=>{const p=P[l.a],q=P[l.b],c=lit(l)?' on':on?' off':'';if(l.kind!=='know')return `<line class="${c}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"${l.kind==='owner'?' stroke-opacity=".55"':''}/>`;const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;return `<path class="k${c}" stroke-dasharray="3 4" d="M${p.x} ${p.y}Q${mx+(W/2-mx)*.55} ${my+(H/2-my)*.55} ${q.x} ${q.y}"/>`});
+  if(!on)for(const s of ['s1','s2','s3','s4'])lines.push(`<line x1="${P.s0.x}" y1="${P.s0.y}" x2="${P[s].x}" y2="${P[s].y}"/>`);
+  if(chain)lines.push(`<line class="on" x1="${P.s0.x}" y1="${P.s0.y}" x2="${P[path[1]].x}" y2="${P[path[1]].y}"/>`);
+  const nodes=Object.values(O).filter(o=>P[o.id]&&vis(o)).map(o=>{const p=P[o.id],dim=on&&!on.has(o.id),sel=S.sel===o.id;let lab='';
+    if(o.type==='account'){const side=Math.abs(p.ox)>.42,t=N?first(o.id):o.name,out=p.ox>0?1:-1;lab=`<text class="lab" x="${p.x+(side?N?12:15:-9)*out}" y="${p.y+(side?4.5:p.oy<0?-15:25)}" text-anchor="${out>0?'start':'end'}">${esc(t)}</text>`}
+    else if(o.type==='staff')lab=`<text class="lab" x="${p.x}" y="${p.y+(o.id==='s0'?25:22)}" text-anchor="middle">${esc(first(o.id))}</text>`;
+    else if(sel||(path?.includes(o.id)&&o.type==='person')||hover===o.id)lab=`<text class="lab" x="${p.x}" y="${p.y-11}" text-anchor="middle">${esc(o.type==='deal'?`${money(get(o.id,'amount'))}, ${get(o.id,'stage')}`:o.name)}</text>`;
+    return `<g data-id="${o.id}" class="${dim?'off':''}"><title>${esc(o.name)}</title><circle cx="${p.x}" cy="${p.y}" r="${N?13:14}" fill="transparent"${sel?' stroke="var(--ink)" stroke-width="1.6"':''}/>${shape(o)}${lab}</g>`});
+  el.innerHTML=`<g transform="translate(${V.x} ${V.y}) scale(${V.k})">${lines.join('')}${nodes.join('')}</g>`;el.style.touchAction=V.k>1.01?'none':'pan-y';
+  $('#key').innerHTML=[['account','Accounts','<rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="var(--ink)" stroke-width="2"/>'],['deal','Deals','<path d="M8 1l7 7-7 7-7-7z" fill="var(--ink)"/>'],['person','People','<circle cx="8" cy="8" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>'],['case','Cases','<path d="M8 2l7 12H1z" fill="var(--ink)"/>'],['invoice','Invoices','<rect x="4" y="1.500" width="8" height="13" fill="none" stroke="var(--ink)" stroke-width="2"/>']].map(([t,n,g])=>`<button data-show="${t}" aria-pressed="${!!S.show[t]}"><svg width="16" height="16" aria-hidden="true">${g}</svg>${n}</button>`).join('')+`<span class="sum">${Object.keys(O).length} objects from 5 systems</span>`}
+
+function drawPanel(){const el=$('#panel'),o=O[S.sel];el.hidden=!o||S.tab!=='map';$('#main').classList.toggle('sel',!el.hidden);if(el.hidden)return;
+  const rows=Object.keys(o.p).map(f=>[NAME[f],show(f,get(o.id,f)),source(o.id,f)]);
+  if(o.type==='deal'){rows.splice(3,0,['Expected',money(worth(o.id)),'Worked out here: amount × chance']);rows.push(['Owner',O[o.owner].name,SF])}
+  if(o.quota!==undefined||o.p.quota)rows.push(['Expected',money(sums().rep[o.id]),'Worked out here, this quarter']);
+  const links=near(o.id),kind={account:'Account',deal:'Deal',person:'Contact',staff:'Your team',case:'Support case',invoice:'Invoice'}[o.type],a=O[o.acc];
+  const acts=o.type==='deal'&&isOpen(o.id)?[`What if ${first(o.acc)} slips by a month?`,`What if we lose ${first(o.acc)}?`]:o.type==='person'&&!links.some(l=>l.kind==='talk')?[`Who can introduce us to ${o.name}?`]:o.id==='a3'?['Why is Kestrane at risk?','What if we lose Kestrane?']:o.type==='account'&&dealOf(o.id)&&isOpen(dealOf(o.id))?[`What if ${first(o.id)} slips by a month?`]:[];
+  el.innerHTML=`<div class="cap"><div><p class="m s">${kind}${a?`, ${go(a.id)}`:''}</p><h2>${esc(o.name)}</h2></div><button data-close aria-label="Close">×</button></div>
+  ${o.know?`<ul class="kn">${o.know.map(([t,s])=>`<li>${esc(t)}<small>${esc(s)}</small></li>`).join('')}</ul>`:''}
+  <dl>${rows.map(([n,v,s])=>`<div><dt>${n}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`).join('')}</dl>
+  <div><h3>Linked to</h3><ul class="ln">${links.map(l=>`<li>${go(l.to)}<span>${esc(l.how)}</span></li>`).join('')}</ul></div>${chips(acts)}`}
+
+function drawWhatIf(){const el=$('#v-what-if'),live=sums(),keep=[...el.querySelectorAll('select')].map(x=>x.value);
+  const col=(name,c)=>{const s=sums(c),gap=s.all-TARGET,d=s.all-live.all,top=Math.max(...QUARTER.map(q=>live.m[q]),...S.copies.flatMap(x=>Object.values(sums(x).m)),1),old=c&&outdated(c);
+    return `<div class="col${c?'':' live'}"><div><h3>${name}</h3><p class="big">${money(s.all)}</p><p class="m">${money(Math.abs(gap))} ${gap<0?'below':'above'} the target${c&&d?`, ${money(Math.abs(d))} ${d<0?'less':'more'} than live`:''}</p></div>
+    <div class="mon">${QUARTER.map((q,i)=>`<span>${['Jan','Feb','Mar'][i]}</span><div><i style="width:${s.m[q]/top*100}%"></i></div><span>${money(s.m[q]/1000)}k</span>`).join('')}</div>
+    ${c?`<ol>${c.steps.map((x,i)=>`<li><span>${esc(x.t)}</span><button data-drop="${c.name}|${i}" aria-label="Remove: ${esc(x.t)}">×</button></li>`).join('')||'<li class="m">No change yet</li>'}</ol>${effects(c).length?`<div><p class="m s">What follows from it</p><ul>${effects(c).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    <div class="end chips">${old?`<p>Live data changed since ${c.at}.</p><button class="b" data-renew="${c.name}">Work it out again</button>`:`<button class="b x" data-ask="${c.name}"${c.steps.length?'':' disabled'}>Ask to make it real</button>`}<button class="b" data-del="${c.name}">Delete</button></div>`:`<ul>${['s1','s2','s3'].map(r=>`<li><span>${O[r].name}</span><span>${money(s.rep[r])} of ${money(O[r].p.quota[0])}</span></li>`).join('')}</ul><p class="m end s">Every copy starts from these numbers.</p>`}</div>`};
+  el.innerHTML=`<div><h2>Try it in a copy before it is real</h2><p class="m">A copy uses the same rules and links as the live data, and changes nothing there.</p></div>
+  <form id="wi"><label for="wi-c">Copy<select id="wi-c">${S.copies.map(c=>`<option>${c.name}</option>`).join('')}<option>New copy</option></select></label><label for="wi-d">Deal<select id="wi-d">${deals.filter(d=>isOpen(d.id)).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></label><label for="wi-k">Change<select id="wi-k">${Object.entries(TRY).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join('')}</select></label><button class="b x">Try it</button></form>
+  <div class="cols">${col('Live')}${S.copies.map(c=>col(c.name,c)).join('')}</div>`;
+  [...el.querySelectorAll('select')].forEach((x,i)=>{if(keep[i]&&[...x.options].some(o=>o.value===keep[i]))x.value=keep[i]})}
+
+const LEARN=['Wrong fact','Wrong time','Wrong words','Not needed'];
+const phone=i=>{const a=['0151','0221','0861','045'][i%4],c=['+44 151','+49 221','+32 861','+45 45'][i%4],n=`555 01${String(10+i).padStart(2,'0')}`;return[`${['A.','M.','T.','L.','S.','J.'][i%6]} ${['Berg','Costa','Dahlin','Evers','Falk','Greco','Hahn','Iversen'][i%8]}`,`${a} ${n}`,`${c} ${n}`]};
+function drawApprovals(){const el=$('#v-approvals'),w=waiting(),just=S.now&&reqBy(S.now)&&S.req[S.now].state!=='waiting'?reqBy(S.now):null,rest=all().filter(r=>S.req[r.id].state!=='waiting'&&r!==just);
+  const card=r=>{const s=S.req[r.id],open=S.open===r.id,ch=s.state==='done'?s.changes:changesOf(r);
+    const label={waiting:r.who==='admin'?'Needs an admin, and you are one':r.risk,done:`Done at ${s.at}`,refused:s.caught?'Refused. It was a test':'Refused',missed:'This was a test'}[s.state];
+    let body='';if(open){
+      const parts=[];if(r.draft&&s.state==='waiting')parts.push(`<label for="draft"><h3>The email. Change what you like</h3></label><textarea id="draft">${esc(s.draft??r.draft)}</textarea>`);
+      if(r.options&&s.state==='waiting')parts.push(`<div role="radiogroup" aria-label="Options">${r.options.map((o,i)=>`<label class="opt"><input type="radio" name="opt" value="${i}"${i===(s.pick??r.pick)?' checked':''}><b>${o[0]}</b><span>${o[1]}</span><small>${o[2]}</small></label>`).join('')}</div>`);
+      if(r.batch)parts.push(`<h3>All ${r.batch} changes. From 300 on, you see a random sample</h3><div class="smp" tabindex="0"><table>${Array.from({length:r.batch},(_,i)=>`<tr>${phone(i).map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`);
+      if(ch.length)parts.push(`<div><h3>${s.state==='done'?'What changed':'What will change'}</h3><dl class="ba">${ch.map(c=>`<dt>${esc(O[c.id].type==='deal'?O[O[c.id].acc].name:O[c.id].name)}, ${NAME[c.f].toLowerCase()}</dt><dd><s>${esc(show(c.f,c.from))}</s> → ${esc(show(c.f,c.to))}</dd>`).join('')}</dl></div>`);
+      const left=parts.join('<div style="height:16px"></div>');
+      const foot=s.state==='waiting'?`${s.problem?`<p class="hot">${s.problem}</p>`:''}<div class="act"><button class="b x" data-yes="${r.id}">${r.draft||r.test?'Send it':r.options?'Decide':'Approve'}</button><button class="b" data-no="${r.id}">Refuse</button></div>`
+        :s.state==='done'?`<ul class="done"><li>Tried first</li><li>${r.draft?'Sent and saved':'Saved'}</li><li>Read back</li><li>Same as asked</li></ul>${s.delta?`<p>The forecast is now ${money(sums().all)}${r.want?r.want===Math.round(sums().all)?', exactly as in the copy':'':`, ${money(Math.abs(s.delta))} ${s.delta<0?'less':'more'}`}.</p>`:''}${s.edited?'<p>Your edit becomes a proposed rule. It counts only after you agree.</p>':''}${r.draft?'<p class="m">An email can’t be taken back. The changes to the deal can.</p>':`<div class="act"><button class="b" data-back="${r.id}">Undo</button></div>`}`
+        :s.state==='missed'?'<p class="hot">You approved a planted test. The new address says “sabele” instead of “sabelle”. Nothing was sent.</p>'
+        :s.caught?'<p>Well spotted. The new address says “sabele” instead of “sabelle”. The agent plants a wrong request now and then, to see whether people still look.</p>'
+        :s.reason?`<p>Noted: ${s.reason.toLowerCase()}. The agent proposes a new test and a new rule from this, and you decide on them.</p>`:`<p>What was wrong? Your answer becomes a proposed rule.</p><div class="act">${LEARN.map(x=>`<button class="b" data-learn="${r.id}|${x}">${x}</button>`).join('')}</div>`;
+      body=`<div class="in"><div>${left||`<p>${esc(r.why)}</p>`}${left?foot:''}</div><div>${left?`<h3>Why</h3><p>${esc(r.why)}</p><div style="height:14px"></div>`:''}<h3>Evidence</h3><ul class="ev">${r.ev.map(([t,s])=>`<li>${esc(t)}<small>${esc(s)}</small></li>`).join('')}</ul>${r.about.length?`<p class="s m" style="margin-top:10px">On the map: ${r.about.map(id=>go(id)).join(', ')}</p>`:''}${left?'':foot}</div></div>`}
+    return `<article class="req"><button data-open="${r.id}" aria-expanded="${open}"><b>${esc(r.title)}</b><span class="s ${s.state==='waiting'&&r.risk==='Sends something out'?'':'m'}">${label}</span></button>${body}</article>`};
+  el.innerHTML=`<div><h2>${w.length?`${plural(w.length,'request')} ${w.length===1?'waits':'wait'} for you`:'Nothing waits for you'}</h2><p class="m">The agent has prepared everything. You see what will change, why, and what it is based on.</p></div>${just?`<div>${card(just)}</div>`:''}<div>${w.map(card).join('')}</div>${rest.length?`<div><h3 style="margin-bottom:8px">Finished today</h3>${rest.map(card).join('')}</div>`:''}`}
+
+function drawDecisions(){const list=S.log.map((e,i)=>({...e,i})).filter(e=>S.lf==='all'||e.kind===S.lf).reverse();
+  $('#v-decisions').innerHTML=`<div><h2>Every decision, with its reason and its result</h2><p class="m">Each entry carries a seal that depends on the one before it. A secret change breaks the row of seals.</p></div>
+  <div class="rowx">${[['all','All'],['person','By people'],['agent','By the agent'],['blocked','Blocked']].map(([k,t])=>`<button class="b${S.lf===k?' x':''}" data-lf="${k}" aria-pressed="${S.lf===k}">${t}</button>`).join('')}</div>
+  <ul id="log">${list.map(e=>`<li class="${S.bad===e.i?'bad':''}"><button class="row" data-log="${e.i}" aria-expanded="${S.lopen===e.i}"><span class="m">${day(e.d)}</span><b>${esc(e.q)}</b><span>${esc(e.ans)}<span class="m">, ${esc(e.by)}</span></span><span class="m">${esc(e.res)}</span></button>${S.lopen===e.i?`<div class="more"><p>${esc(e.more)}</p><p class="s">Seal ${e.h}</p></div>`:''}</li>`).join('')}</ul>
+  <div class="rowx"><button class="b x" data-check>Check the seals</button><button class="b" data-tamper>${S.secret?'Put the old entry back':'Change an old entry in secret'}</button><span role="status">${S.check??''}</span></div>`}
+
+function drawRules(){$('#v-rules').innerHTML=`<div><h2>The agent earns its freedom, one kind of work at a time</h2><p class="m">Level 1 only suggests. Level 5 works alone. One serious mistake puts a kind of work back to level 1.</p></div>
+  <div>${RULES.map(([n,l,max,why],i)=>{const lv=S.low[i]??l;return `<div class="rule"><b>${n}</b><div class="lad" role="img" aria-label="Level ${lv} of ${max}">${[1,2,3,4,5].map(x=>`<i class="${x<=lv?'on':x>max?'no':''}"></i>`).join('')}</div><p class="m">${S.low[i]?`Lowered by you to level ${lv}. It has to earn level ${l} again.`:why}</p>${lv>1?`<button class="b" data-low="${i}">Lower</button>`:'<span></span>'}</div>`}).join('')}</div>
+  <div class="duo"><div><h3>Off switch</h3><p class="m">${S.off?'The agent is off. Nothing new starts, and waiting requests stay as they are.':'Stops the agent at once, everywhere.'}</p><button class="b${S.off?' x':''}" data-off>${S.off?'Switch it on again':'Switch the agent off'}</button></div>
+  <div><h3>Limits that code enforces</h3><p class="m">At most 50 records in one run without asking. Outside text never gives orders. Every address that data goes to is checked.</p></div>
+  <div><h3>Planted tests</h3><p class="m">${S.tests[1]?`You caught ${S.tests[0]} of ${S.tests[1]}.`:'Now and then a wrong request is planted, to see whether people still look. The results appear here.'}</p></div></div>`}
+
+function drawMsgs(){const el=$('#msgs'),n=S.msgs.length;el.innerHTML=S.msgs.map((m,i)=>m.r==='you'?`<p class="you">${esc(m.t)}</p>`:`<div class="ai">${bubble(i===n-1?m:{...m,chips:null})}</div>`).join('')}
+function draw(say){if(say){const p=$('#pop'),m=S.msgs.at(-1);p.hidden=m?.r!=='ai';p.innerHTML=p.hidden?'':`<div style="display:flex;gap:12px;justify-content:space-between"><p>${rich(m.t)}</p><button data-pop aria-label="Close" style="min-width:36px;font-size:22px;line-height:1">×</button></div>${m.list?.length?bubble({t:'',list:m.list}).replace('<p></p>',''):''}${chips(m.chips?.slice(0,2))}`}
+  drawTabs();drawHead();if(S.tab==='map'){drawMap();drawPanel()}else drawPanel();if(S.tab==='what-if')drawWhatIf();if(S.tab==='approvals')drawApprovals();if(S.tab==='decisions')drawDecisions();if(S.tab==='goal')drawGoal();if(S.tab==='find')drawFind();if(S.tab==='learn')drawLearn();if(S.tab==='product')drawProduct();drawMsgs();
+  if(say){const el=$('#msgs');el.scrollTop=el.scrollHeight;if(innerWidth<1040)S.tab==='map'?$('#v-map').scrollIntoView():scrollTo(0,0)}
+  const h='#'+S.tab;if(location.hash!==h)history.replaceState(null,'',h)}
+
+// ---------- hands ----------
+const talk=t=>{agent(t);draw(true)};
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-id]');if(!b||b.closest('#net'))return;const d=b.dataset;
+  if(b.matches('#tabs a')){e.preventDefault();S.now=null;S.tab=b.hash.slice(1);$('#pop').hidden=true;$('#stage').scrollTop=0;draw();if(innerWidth<1040)scrollTo(0,0);return}
+  if(d.say)return talk(d.say);if(d.go){S.sel=d.go;S.path=null;S.tab='map';$('#pop').hidden=true;draw();if(innerWidth<1040)scrollTo(0,0);return}
+  if('close' in d){S.sel=null;draw();return}if('pop' in d){$('#pop').hidden=true;return}
+  if(d.z){const z=+d.z;if(!z)V={k:1,x:0,y:0};else zoom(z,box[0]/2,box[1]/2);if(!z){S.path=null;S.sel=null;drawPanel()}drawMap();return}
+  if(d.show){S.show[d.show]=S.show[d.show]?0:1;drawMap();return}
+  if(d.open){S.open=S.open===d.open?null:d.open;draw();return}
+  if(d.yes||d.no){const id=d.yes??d.no;d.yes?approve(id):refuse(id);S.now=S.open=id;draw();$('#stage').scrollTop=0;if(innerWidth<1040)$('#v-approvals').scrollIntoView();return}if(d.back){takeBack(d.back);draw(true);return}
+  if(d.learn){const [id,x]=d.learn.split('|');S.req[id].reason=x;draw();return}
+  if(d.drop){const [n,i]=d.drop.split('|'),c=S.copies.find(x=>x.name===n),keep=c.steps.filter((_,j)=>j!==+i);c.steps=[];for(const s of keep)c.steps.push(step(c,s.kind,s.d,s.n));draw();return}
+  if(d.renew){const c=S.copies.find(x=>x.name===d.renew),old=c.steps;c.steps=[];c.at=clock();for(const s of old)if(isOpen(s.d))c.steps.push(step(c,s.kind,s.d,s.n));draw();return}
+  if(d.del){S.copies=S.copies.filter(x=>x.name!==d.del);draw();return}if(d.ask){askFor(S.copies.find(x=>x.name===d.ask));draw();$('#stage').scrollTop=0;return}
+  if(d.lf){S.lf=d.lf;draw();return}if(d.log){S.lopen=S.lopen===+d.log?null:+d.log;draw();return}
+  if('check' in d){let h='start';S.bad=S.log.findIndex(x=>{const ok=x.h===seal(x,h);h=x.h;return!ok});S.check=S.bad<0?`All ${S.log.length} seals are right.`:`The seal of ${day(S.log[S.bad].d)} doesn’t fit. This entry was changed.`;if(S.bad<0)S.bad=null;draw();return}
+  if('tamper' in d){const x=S.log[0];if(S.secret){x.ans=S.secret;S.secret=null}else{S.secret=x.ans;x.ans='10% off'}S.bad=null;S.check=S.secret?'The entry of 12 Nov now says “10% off”. Check the seals.':'The old entry is back.';draw();return}
+  if(d.low){const i=+d.low;S.low[i]=(S.low[i]??RULES[i][1])-1;write(`Lower “${RULES[i][0]}” to level ${S.low[i]}`,'Mara Lindqvist','Yes','Works from now on','An admin can lower a level at any time. Raising it needs the numbers again.');draw();return}
+  if('off' in d){S.off=!S.off;write(S.off?'Switch the agent off':'Switch the agent on','Mara Lindqvist','Yes',S.off?'Everything stopped':'Running again','The off switch works for one agent, one customer or everything.');draw();return}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ask'){const q=$('#q'),t=q.value.trim();if(t){q.value='';talk(t);q.focus()}}
+  if(e.target.id==='wi'){const n=$('#wi-c').value,c=S.copies.find(x=>x.name===n)??newCopy();c.steps.push(step(c,$('#wi-k').value,$('#wi-d').value));draw();$('#wi-c').value=c.name}});
+document.addEventListener('input',e=>{if(e.target.id==='draft')S.req[S.open].draft=e.target.value;if(e.target.name==='opt'){S.req.r2.pick=+e.target.value;drawApprovals();document.querySelector(`[name=opt][value="${S.req.r2.pick}"]`).focus()}
+  if(e.target.id==='find'){const o=Object.values(O).find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase());if(o){S.sel=o.id;S.path=null;S.show[o.type]=1;e.target.value='';draw()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel){S.sel=null;draw()}});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)&&t!==S.tab){S.tab=t;draw()}});
+
+const zoom=(z,x,y)=>{const k=Math.min(5,Math.max(1,V.k*z));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;if(k===1)V={k:1,x:0,y:0}};
+{const el=$('#net');let from=null,moved=false;
+  el.addEventListener('pointerdown',e=>{from=[e.clientX,e.clientY,V.x,V.y];moved=false});
+  addEventListener('pointermove',e=>{if(from){const dx=e.clientX-from[0],dy=e.clientY-from[1];if(Math.hypot(dx,dy)>5)moved=true;if(moved&&(V.k>1||e.pointerType==='mouse')){V.x=from[2]+dx;V.y=from[3]+dy;drawMap()}return}
+    const id=e.target.closest?.('#net [data-id]')?.dataset.id??null;if(id!==hover&&e.pointerType==='mouse'){hover=id;drawMap()}});
+  addEventListener('pointerup',e=>{if(from&&!moved){const n=e.target.closest?.('#net [data-id]');if(n){S.sel=n.dataset.id;S.path=null;draw()}else if(e.target.closest?.('#net')&&(S.sel||S.path)){S.sel=S.path=null;draw()}}from=null});
+  addEventListener('pointercancel',()=>from=null);
+  el.addEventListener('wheel',e=>{if(innerWidth<1040)return;e.preventDefault();const r=el.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);drawMap()},{passive:false})}
+
+const start=old=>{if(old?.log)S=old;else{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t))S.tab=t;
+    const a=newCopy();a.steps.push(step(a,'slip','d1'));a.steps.push(step(a,'off','d2',8));const b=newCopy();b.steps.push(step(b,'lose','d3'));
+    const s=sums(),p=planNow();say(`Good morning, Mara. The quarter will end ${money(TARGET-s.all)} below its goal. I found ${plural(p.moves.length,'move')} that fit the time of your team and bring ${money(p.after-p.before)}. ${plural(waiting().length,'request')} wait for you.`,{chips:START.slice(0,5)})}
+  $('#names').innerHTML=Object.values(O).map(o=>`<option value="${esc(o.name)}">`).join('');draw();$('#msgs').scrollTop=0};
+const sizer=new ResizeObserver(()=>{if(S.tab==='map')drawMap()});sizer.observe($('#net'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

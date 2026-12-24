@@ -1,0 +1,28 @@
+{
+  "name": "crm",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "plan": "node scripts/plan.mjs",
+    "check": "node scripts/plan.mjs check && node scripts/features.mjs check && node scripts/check-data.mjs && node scripts/architecture.mjs check && node --test --test-reporter=dot scripts/test/mandate.test.mjs scripts/test/architecture.test.mjs && tsc --noEmit && vitest run",
+    "check:loop": "node --test scripts/test/loop.test.mjs scripts/test/company.test.mjs scripts/test/mandate.test.mjs scripts/test/ready.test.mjs",
+    "design": "node scripts/architecture.mjs",
+    "ready": "node scripts/ready.mjs",
+    "loop": "node scripts/loop.mjs",
+    "sim": "node sim/year.ts",
+    "demo": "node demo/build.mjs"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.17",
+    "@types/node": "26.6.12",
+    "rolldown": "1.5.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

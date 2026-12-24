@@ -1,0 +1,4132 @@
+{
+"note": "Every action of the whole product. input: a name with ? may be left out. Types are explained in scripts/lib/shapes.mjs. An action with people_only never runs for an agent, whatever its level. One with connection_only is run by our own connections alone, when something comes in from outside. long: it starts a long job. direct: a tool of its own for other AI agents. gives: what a reading action gives back. Every other action gives the saved record back. scripts/check-data.mjs and scripts/architecture.mjs check this file, and scripts/openapi.mjs writes docs/api/openapi.json from it.",
+"actions": [
+{
+"name": "record.find",
+"title": "Find records in words or with filters",
+"module": "objects",
+"risk": "read",
+"work": "search-lists-views",
+"task": "2.6",
+"direct": true,
+"input": {
+"type": "text",
+"words?": "text",
+"filter?": "filter",
+"sort?": "sort",
+"columns?": "list",
+"limit?": "int",
+"after?": "text"
+},
+"gives": {
+"rows": "maps",
+"next?": "text",
+"count": "int",
+"countIsExact": "bool"
+}
+},
+{
+"name": "record.get",
+"title": "Open one record with its timeline",
+"module": "objects",
+"risk": "read",
+"work": "search-lists-views",
+"task": "2.3",
+"direct": true,
+"input": {
+"type": "text",
+"id": "id"
+},
+"gives": {
+"record": "map",
+"version": "int",
+"timeline": "[at: time, kind: text, words: text, by: ref, source?: ref]",
+"links": "refs",
+"mayChange": "list"
+}
+},
+{
+"name": "record.explain_access",
+"title": "Say why a person can see a record",
+"module": "access",
+"risk": "read",
+"work": "roles-access",
+"task": "1.11",
+"input": {
+"type": "text",
+"id": "id",
+"userId?": "id"
+},
+"gives": {
+"maySee": "bool",
+"mayChange": "bool",
+"because": "[rule: text, through?: ref]"
+}
+},
+{
+"name": "view.save",
+"title": "Save a list view",
+"module": "objects",
+"risk": "internal",
+"work": "search-lists-views",
+"task": "2.6",
+"undo": "yes",
+"event": "view.changed",
+"input": {
+"viewId?": "id",
+"type": "text",
+"name": "text",
+"filter": "filter",
+"columns": "list",
+"sort?": "sort",
+"sharedWith?": "ids"
+}
+},
+{
+"name": "account.create",
+"title": "Add a company",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "account.created",
+"direct": true,
+"input": {
+"name": "text",
+"domain?": "text",
+"country?": "country",
+"parentId?": "id",
+"ownerId?": "id",
+"custom?": "map"
+}
+},
+{
+"name": "account.update",
+"title": "Change fields of a company",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "account.changed",
+"direct": true,
+"input": {
+"accountId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
+"name": "contact.create",
+"title": "Add a person",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "contact.created",
+"direct": true,
+"input": {
+"name": "text",
+"email?": "email",
+"phone?": "phone",
+"accountIds?": "ids",
+"ownerId?": "id",
+"custom?": "map"
+}
+},
+{
+"name": "contact.update",
+"title": "Change fields of a person",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "contact.changed",
+"direct": true,
+"input": {
+"contactId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
+"name": "lead.create",
+"title": "Add a lead",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "lead.created",
+"direct": true,
+"input": {
+"name": "text",
+"email?": "email",
+"company?": "text",
+"source?": "text",
+"ownerId?": "id",
+"custom?": "map"
+}
+},
+{
+"name": "lead.convert",
+"title": "Turn a lead into a contact, a company and a deal",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.4",
+"undo": "yes",
+"event": "lead.converted",
+"input": {
+"leadId": "id",
+"accountId?": "id",
+"makeDeal": "bool",
+"dealName?": "text"
+}
+},
+{
+"name": "activity.log",
+"title": "Log an email, call, meeting or note",
+"module": "records",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "2.3",
+"undo": "yes",
+"event": "activity.logged",
+"direct": true,
+"input": {
+"kind": "email|call|meeting|message|note",
+"subject?": "text",
+"body?": "text",
+"happenedAt": "time",
+"records": "refs",
+"isPrivate?": "bool"
+}
+},
+{
+"name": "task.create",
+"title": "Add a task with a due date",
+"module": "records",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.3",
+"undo": "yes",
+"event": "task.created",
+"direct": true,
+"input": {
+"subject": "text",
+"dueAt?": "time",
+"ownerId?": "id",
+"records?": "refs"
+}
+},
+{
+"name": "task.complete",
+"title": "Close a task",
+"module": "records",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.3",
+"undo": "yes",
+"event": "task.completed",
+"direct": true,
+"input": {
+"taskId": "id"
+}
+},
+{
+"name": "file.attach",
+"title": "Attach a file to a record",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "file.attached",
+"input": {
+"uploadId": "text",
+"name": "text",
+"record": "ref"
+}
+},
+{
+"name": "deal.create",
+"title": "Add a deal",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.4",
+"undo": "yes",
+"event": "deal.created",
+"direct": true,
+"input": {
+"name": "text",
+"accountId": "id",
+"stageId": "id",
+"amount?": "money",
+"closeDate?": "date",
+"ownerId?": "id",
+"custom?": "map"
+}
+},
+{
+"name": "deal.update",
+"title": "Change fields of a deal",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.4",
+"undo": "yes",
+"event": "deal.changed",
+"direct": true,
+"input": {
+"dealId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
+"name": "deal.change_stage",
+"title": "Move a deal to another stage",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.4",
+"undo": "yes",
+"event": "deal.stage_changed",
+"direct": true,
+"input": {
+"dealId": "id",
+"stageId": "id",
+"version?": "int"
+}
+},
+{
+"name": "deal.set_next_step",
+"title": "Set the next step of a deal",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "2.4",
+"undo": "yes",
+"event": "deal.changed",
+"direct": true,
+"input": {
+"dealId": "id",
+"nextStep": "text",
+"version?": "int"
+}
+},
+{
+"name": "deal.list_stalled",
+"title": "List deals without activity, with the reason",
+"module": "sales",
+"risk": "read",
+"work": "stalled-deals",
+"task": "7.3",
+"input": {
+"days?": "int",
+"ownerId?": "id"
+},
+"gives": {
+"deals": "[deal: ref, daysQuiet: int, reason: text, nextStep?: text, amount?: money]"
+}
+},
+{
+"name": "record.change_owner",
+"title": "Give a record to another person",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "record.owner_changed",
+"input": {
+"records": "refs",
+"ownerId": "id"
+}
+},
+{
+"name": "record.delete",
+"title": "Move a record to the recycle bin",
+"module": "objects",
+"risk": "restricted",
+"work": "accounts-contacts-leads",
+"task": "2.10",
+"undo": "yes",
+"event": "record.deleted",
+"input": {
+"record": "ref",
+"version": "int"
+}
+},
+{
+"name": "record.restore",
+"title": "Take a record out of the recycle bin",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.10",
+"undo": "yes",
+"event": "record.restored",
+"input": {
+"record": "ref"
+}
+},
+{
+"name": "duplicate.find",
+"title": "Find records that look the same",
+"module": "records",
+"risk": "read",
+"work": "duplicates-merges",
+"task": "2.9",
+"input": {
+"type": "text",
+"id?": "id",
+"limit?": "int"
+},
+"gives": {
+"pairs": "[first: ref, second: ref, sureness: number, because: list]"
+}
+},
+{
+"name": "record.merge",
+"title": "Merge two records into one",
+"module": "objects",
+"risk": "restricted",
+"work": "duplicates-merges",
+"task": "2.9",
+"undo": "yes",
+"event": "record.merged",
+"input": {
+"type": "text",
+"keepId": "id",
+"otherId": "id",
+"values?": "map"
+}
+},
+{
+"name": "import.preview",
+"title": "Map the columns and try an import",
+"module": "records",
+"risk": "read",
+"work": "import-undo",
+"task": "2.8",
+"input": {
+"uploadId": "text",
+"type": "text",
+"mapping?": "map"
+},
+"gives": {
+"rowsRead": "int",
+"wouldAdd": "int",
+"wouldChange": "int",
+"columns": "[column: text, field?: text, sureness: number]",
+"problems": "[row: int, column: text, why: text]"
+}
+},
+{
+"name": "import.start",
+"title": "Run an import",
+"module": "records",
+"risk": "restricted",
+"work": "import-undo",
+"task": "2.8",
+"undo": "yes",
+"event": "import.started",
+"long": true,
+"input": {
+"jobId": "id"
+}
+},
+{
+"name": "export.start",
+"title": "Export records to a file",
+"module": "records",
+"risk": "restricted",
+"work": "search-lists-views",
+"task": "2.6",
+"undo": "no: a file that left can't be called back",
+"event": "export.started",
+"long": true,
+"input": {
+"type": "text",
+"filter": "filter",
+"columns": "list",
+"format": "csv|xlsx"
+}
+},
+{
+"name": "object.create",
+"title": "Add a kind of record",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"name": "text",
+"label": "text",
+"labelMany": "text",
+"fields?": "maps"
+}
+},
+{
+"name": "field.create",
+"title": "Add a field",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "field.changed",
+"input": {
+"type": "text",
+"name": "text",
+"label": "text",
+"kind": "text",
+"settings?": "map",
+"isNeeded?": "bool",
+"canFilter?": "bool",
+"holdsPersonalData": "bool"
+}
+},
+{
+"name": "field.delete",
+"title": "Remove a field that nothing uses",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.10",
+"undo": "yes",
+"event": "field.changed",
+"input": {
+"fieldId": "id"
+}
+},
+{
+"name": "layout.update",
+"title": "Change a form",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "layout.changed",
+"input": {
+"layoutId": "id",
+"sections": "maps",
+"forRoles?": "ids"
+}
+},
+{
+"name": "pipeline.update",
+"title": "Change stages and their rules",
+"module": "sales",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.4",
+"undo": "yes",
+"event": "pipeline.changed",
+"input": {
+"pipelineId": "id",
+"stages": "maps"
+}
+},
+{
+"name": "metric.get",
+"title": "Give a saved number with its link",
+"module": "reports",
+"risk": "read",
+"work": "answers-numbers",
+"task": "7.5",
+"direct": true,
+"input": {
+"name": "text",
+"period?": "period",
+"filter?": "filter"
+},
+"gives": {
+"value": "number",
+"unit": "text",
+"asOf": "time",
+"link": "address",
+"before?": "number"
+}
+},
+{
+"name": "forecast.explain",
+"title": "Show what changed since last week",
+"module": "sales",
+"risk": "read",
+"work": "forecast",
+"task": "7.6",
+"input": {
+"period": "period",
+"userId?": "id"
+},
+"gives": {
+"before": "money",
+"now": "money",
+"changes": "[deal: ref, kind: added|won|lost|moved|amount, from?: money, to?: money]"
+}
+},
+{
+"name": "forecast.submit",
+"title": "Save a person's forecast",
+"module": "sales",
+"risk": "internal",
+"work": "forecast",
+"task": "7.6",
+"undo": "yes",
+"event": "forecast.submitted",
+"input": {
+"period": "period",
+"kind": "commit|best case|pipeline",
+"said": "money",
+"note?": "text"
+}
+},
+{
+"name": "mail.draft",
+"title": "Write a draft",
+"module": "messages",
+"risk": "internal",
+"work": "follow-up-drafts",
+"task": "6.5",
+"undo": "yes",
+"event": "mail.drafted",
+"direct": true,
+"input": {
+"to": "list",
+"subject": "text",
+"body": "text",
+"replyToId?": "id",
+"records?": "refs"
+}
+},
+{
+"name": "mail.send",
+"title": "Send an email",
+"module": "messages",
+"risk": "external",
+"work": "follow-up-drafts",
+"task": "6.5",
+"undo": "no: a sent email can't be called back",
+"event": "mail.sent",
+"input": {
+"draftId": "id"
+}
+},
+{
+"name": "mail.file",
+"title": "Put a message on the right record",
+"module": "messages",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "6.3",
+"undo": "yes",
+"event": "activity.changed",
+"input": {
+"activityId": "id",
+"records": "refs"
+}
+},
+{
+"name": "meeting.find_times",
+"title": "Find free times on both sides",
+"module": "messages",
+"risk": "read",
+"work": "meeting-booking",
+"task": "6.6",
+"direct": true,
+"input": {
+"guests": "list",
+"minutes": "int",
+"from": "date",
+"to": "date"
+},
+"gives": {
+"times": "[startsAt: time, minutes: int, fitsAll: bool]"
+}
+},
+{
+"name": "meeting.book",
+"title": "Send an invitation",
+"module": "messages",
+"risk": "external",
+"work": "meeting-booking",
+"task": "6.6",
+"undo": "no: the other side was told, so it sends a cancellation",
+"event": "meeting.booked",
+"input": {
+"guests": "list",
+"startsAt": "time",
+"minutes": "int",
+"subject": "text",
+"place?": "text",
+"records?": "refs"
+}
+},
+{
+"name": "consent.check",
+"title": "Say whether a person may be contacted, and why",
+"module": "messages",
+"risk": "read",
+"work": "follow-up-drafts",
+"task": "6.4",
+"input": {
+"personId": "id",
+"channel": "text",
+"purpose": "text"
+},
+"gives": {
+"may": "bool",
+"why": "text",
+"basis?": "text",
+"until?": "date"
+}
+},
+{
+"name": "consent.record",
+"title": "Save a yes or a no, with its proof",
+"module": "messages",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "6.4",
+"undo": "yes",
+"event": "consent.changed",
+"input": {
+"personId": "id",
+"channel": "text",
+"purpose": "text",
+"given": "bool",
+"wording": "text",
+"place": "text"
+}
+},
+{
+"name": "approval.list",
+"title": "Show what waits for a person",
+"module": "approvals",
+"risk": "read",
+"work": "approval-requests",
+"task": "4.1",
+"input": {
+"userId?": "id",
+"status?": "text"
+},
+"gives": {
+"waiting": "[approvalId: id, title: text, changes: maps, askedBy: ref, why: text, dueAt?: time]",
+"next?": "text"
+}
+},
+{
+"name": "approval.decide",
+"title": "Say yes or no. Only a person can do this",
+"module": "approvals",
+"risk": "restricted",
+"work": "approval-requests",
+"task": "4.1",
+"undo": "no: the change behind it has its own undo",
+"event": "approval.decided",
+"people_only": true,
+"input": {
+"approvalId": "id",
+"answer": "yes|no",
+"note?": "text"
+}
+},
+{
+"name": "approval.delegate",
+"title": "Name a stand-in while away",
+"module": "approvals",
+"risk": "internal",
+"work": "approval-requests",
+"task": "4.1",
+"undo": "yes",
+"event": "stand_in.changed",
+"people_only": true,
+"input": {
+"standInId": "id",
+"fromDay": "date",
+"toDay": "date"
+}
+},
+{
+"name": "batch.prepare",
+"title": "Fix a batch and draw its sample",
+"module": "approvals",
+"risk": "internal",
+"work": "duplicates-merges",
+"task": "4.3",
+"undo": "yes",
+"event": "batch.prepared",
+"input": {
+"action": "text",
+"inputs": "maps"
+}
+},
+{
+"name": "batch.run",
+"title": "Run an approved batch",
+"module": "approvals",
+"risk": "restricted",
+"work": "duplicates-merges",
+"task": "4.3",
+"undo": "yes",
+"event": "batch.finished",
+"long": true,
+"input": {
+"batchId": "id",
+"approvalId": "id"
+}
+},
+{
+"name": "run.undo",
+"title": "Put back everything that one run changed",
+"module": "core",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "1.4",
+"undo": "no: run the change again",
+"event": "run.undone",
+"input": {
+"runId": "id"
+}
+},
+{
+"name": "agent.start",
+"title": "Start a job",
+"module": "agents",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "5.4",
+"undo": "yes",
+"event": "agent.started",
+"long": true,
+"input": {
+"goal": "text",
+"agentId?": "id",
+"record?": "ref"
+}
+},
+{
+"name": "agent.stop",
+"title": "Stop one job, one agent or all of them",
+"module": "agents",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "5.2",
+"undo": "yes",
+"event": "agent.stopped",
+"input": {
+"runId?": "id",
+"agentId?": "id",
+"everything?": "bool"
+}
+},
+{
+"name": "agent.set_level",
+"title": "Move a kind of work up or down",
+"module": "agents",
+"risk": "restricted",
+"work": "roles-access",
+"task": "5.10",
+"undo": "yes",
+"event": "agent.level_changed",
+"people_only": true,
+"input": {
+"agentId": "id",
+"work": "text",
+"level": "int",
+"reason": "text"
+}
+},
+{
+"name": "agent.request_review",
+"title": "Ask a person to review an automatic decision",
+"module": "agents",
+"risk": "internal",
+"work": "approval-requests",
+"task": "5.14",
+"undo": "yes",
+"event": "review.asked",
+"input": {
+"actionRunId": "id",
+"why?": "text"
+}
+},
+{
+"name": "memory.save",
+"title": "Remember a fact about a record",
+"module": "agents",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "5.7",
+"undo": "yes",
+"event": "memory.saved",
+"input": {
+"record": "ref",
+"text": "text",
+"source": "text",
+"endsAt?": "time"
+}
+},
+{
+"name": "memory.delete",
+"title": "Forget a fact",
+"module": "agents",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "5.7",
+"undo": "no: forgetting is meant to last",
+"event": "memory.deleted",
+"input": {
+"memoryId": "id"
+}
+},
+{
+"name": "rule.propose",
+"title": "Propose a new test and rule from a correction",
+"module": "agents",
+"risk": "internal",
+"work": "approval-requests",
+"task": "5.13",
+"undo": "yes",
+"event": "instruction.proposed",
+"input": {
+"correctionId": "id"
+}
+},
+{
+"name": "user.invite",
+"title": "Invite a person",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.10",
+"undo": "yes",
+"event": "user.changed",
+"input": {
+"email": "email",
+"name": "text",
+"roleIds": "ids",
+"managerId?": "id",
+"teamId?": "id"
+}
+},
+{
+"name": "user.deactivate",
+"title": "Switch a person off and hand over their records",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.10",
+"undo": "yes",
+"event": "user.deactivated",
+"long": true,
+"input": {
+"userId": "id",
+"newOwnerId": "id"
+}
+},
+{
+"name": "role.update",
+"title": "Change what a role may do",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"roleId": "id",
+"actions?": "list",
+"hiddenFields?": "list",
+"reach?": "own|team|managed|all"
+}
+},
+{
+"name": "record.share",
+"title": "Share one record with one person",
+"module": "access",
+"risk": "internal",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"record": "ref",
+"userId": "id",
+"access": "read|write"
+}
+},
+{
+"name": "support.allow",
+"title": "Let our support team in for a limited time",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.12",
+"undo": "yes",
+"event": "support.allowed",
+"people_only": true,
+"input": {
+"grantId": "id",
+"hours": "int"
+}
+},
+{
+"name": "audit.search",
+"title": "Search the audit log",
+"module": "core",
+"risk": "read",
+"work": "roles-access",
+"task": "1.8",
+"input": {
+"from": "time",
+"to": "time",
+"actorId?": "id",
+"record?": "ref",
+"action?": "text"
+},
+"gives": {
+"entries": "[at: time, by: ref, forUser?: ref, action: text, record?: ref, outcome: text]",
+"next?": "text"
+}
+},
+{
+"name": "privacy.find",
+"title": "Find every trace of a person",
+"module": "govern",
+"risk": "read",
+"work": "privacy-requests",
+"task": "1.14",
+"input": {
+"personId?": "id",
+"email?": "email"
+},
+"gives": {
+"places": "[where: text, count: int, canDelete: bool, why?: text]"
+}
+},
+{
+"name": "privacy.export",
+"title": "Export a person's data",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "no: a file that left can't be called back",
+"event": "privacy.exported",
+"long": true,
+"input": {
+"requestId": "id"
+}
+},
+{
+"name": "privacy.delete",
+"title": "Delete a person everywhere",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "no: a deletion is meant to last",
+"event": "person.forgotten",
+"long": true,
+"input": {
+"requestId": "id"
+}
+},
+{
+"name": "hold.place",
+"title": "Put a person under legal hold",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "yes",
+"event": "hold.changed",
+"input": {
+"personId": "id",
+"reason": "text"
+}
+},
+{
+"name": "hold.release",
+"title": "End a legal hold",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "yes",
+"event": "hold.changed",
+"input": {
+"personId": "id"
+}
+},
+{
+"name": "retention.set",
+"title": "Set how long data is kept",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "yes",
+"event": "retention.changed",
+"input": {
+"type": "text",
+"days": "int",
+"then": "delete|remove personal data"
+}
+},
+{
+"name": "tenant.restore",
+"title": "Take one customer back to a chosen time",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.15",
+"undo": "yes",
+"event": "tenant.restored",
+"long": true,
+"input": {
+"jobId": "id"
+}
+},
+{
+"name": "tenant.set_models",
+"title": "Choose the countries and models",
+"module": "agents",
+"risk": "restricted",
+"work": "data-location-keys",
+"task": "5.1",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"countries": "list",
+"models?": "map"
+}
+},
+{
+"name": "sync.status",
+"title": "Show the last sync and what waits",
+"module": "connect",
+"risk": "read",
+"work": "accounts-contacts-leads",
+"task": "3.7",
+"input": {
+"connectionId?": "id"
+},
+"gives": {
+"state": "text",
+"lastAt?": "time",
+"waiting": "int",
+"conflicts": "int",
+"failed": "int"
+}
+},
+{
+"name": "sync.pause",
+"title": "Pause or start the sync",
+"module": "connect",
+"risk": "restricted",
+"work": "accounts-contacts-leads",
+"task": "3.7",
+"undo": "yes",
+"event": "connection.changed",
+"input": {
+"connectionId": "id",
+"isPaused": "bool"
+}
+},
+{
+"name": "sync.resolve",
+"title": "Choose the value that wins in a conflict",
+"module": "connect",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "3.7",
+"undo": "yes",
+"event": "sync.resolved",
+"input": {
+"changeId": "id",
+"winner": "ours|theirs"
+}
+},
+{
+"name": "link_type.create",
+"title": "Add a kind of link between two kinds of record",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "G.1",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"name": "text",
+"fromType": "text",
+"toType": "text",
+"words": "text",
+"wordsBack": "text"
+}
+},
+{
+"name": "link.create",
+"title": "Link two records",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "G.1",
+"undo": "yes",
+"event": "link.changed",
+"input": {
+"linkType": "text",
+"fromId": "id",
+"toId": "id"
+}
+},
+{
+"name": "value.explain",
+"title": "Show where a value comes from",
+"module": "objects",
+"risk": "read",
+"work": "answers-numbers",
+"task": "G.2",
+"input": {
+"record": "ref",
+"field": "text"
+},
+"gives": {
+"value": "text",
+"by": "ref",
+"at": "time",
+"sources": "[kind: text, words?: text, link?: address]",
+"older": "[value: text, by: ref, at: time]"
+}
+},
+{
+"name": "label.set",
+"title": "Put a label on a value or a record, or take it off",
+"module": "objects",
+"risk": "restricted",
+"work": "roles-access",
+"task": "G.2",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"record": "ref",
+"field?": "text",
+"label": "text",
+"isOn": "bool"
+}
+},
+{
+"name": "what_if.try",
+"title": "Try up to 50 actions in a copy",
+"module": "growth",
+"risk": "read",
+"work": "what-if",
+"task": "G.3",
+"input": {
+"name": "text",
+"steps": "maps"
+},
+"gives": {
+"whatIfId": "id",
+"endsAt": "time",
+"changes": "[record: ref, field: text, from?: text, to?: text]",
+"problems": "list"
+}
+},
+{
+"name": "what_if.make_real",
+"title": "Make a copy real, exactly as it was shown",
+"module": "growth",
+"risk": "restricted",
+"work": "what-if",
+"task": "G.3",
+"undo": "yes",
+"event": "what_if.made_real",
+"input": {
+"whatIfId": "id"
+}
+},
+{
+"name": "decision.save",
+"title": "Save a decision with its options and evidence",
+"module": "growth",
+"risk": "internal",
+"work": "approval-requests",
+"task": "G.4",
+"undo": "no: a decision stays on record, and a newer one can replace it",
+"event": "decision.saved",
+"input": {
+"question": "text",
+"options": "maps",
+"chosen": "text",
+"reason?": "text",
+"evidence?": "maps",
+"record?": "ref",
+"lookAgainOn?": "date"
+}
+},
+{
+"name": "decision.find",
+"title": "Find past decisions and their results",
+"module": "growth",
+"risk": "read",
+"work": "answers-numbers",
+"task": "G.4",
+"input": {
+"words?": "text",
+"record?": "ref"
+},
+"gives": {
+"decisions": "[id: id, question: text, chosen: text, at: time, result?: text]"
+}
+},
+{
+"name": "goal.set",
+"title": "Set a goal and the limits of the team",
+"module": "growth",
+"risk": "internal",
+"work": "goal-plan",
+"task": "G.5",
+"undo": "yes",
+"event": "goal.changed",
+"input": {
+"name": "text",
+"amount": "money",
+"fromDay": "date",
+"toDay": "date",
+"limits": "map"
+}
+},
+{
+"name": "goal.plan",
+"title": "Find the best plan for a goal",
+"module": "growth",
+"risk": "read",
+"work": "goal-plan",
+"task": "G.5",
+"input": {
+"goalId": "id"
+},
+"gives": {
+"goal": "number",
+"reaches": "number",
+"low": "number",
+"high": "number",
+"missing?": "number",
+"moves": "[way: text, count: int, adds: number, costs: number, work: text]"
+}
+},
+{
+"name": "plan.start",
+"title": "Start the moves of a plan, each at the level of its own kind of work",
+"module": "growth",
+"risk": "internal",
+"work": "goal-plan",
+"task": "G.8",
+"undo": "yes",
+"event": "plan.started",
+"input": {
+"planId": "id",
+"moves?": "ints"
+}
+},
+{
+"name": "growth.find",
+"title": "Find what similar customers use and this one doesn't",
+"module": "growth",
+"risk": "read",
+"work": "growth-finder",
+"task": "G.6",
+"input": {
+"accountId?": "id",
+"limit?": "int"
+},
+"gives": {
+"accounts": "[account: ref, product: ref, sureness: number, worth?: money, because: list]"
+}
+},
+{
+"name": "bottleneck.find",
+"title": "Find where deals wait, and what that costs",
+"module": "growth",
+"risk": "read",
+"work": "growth-finder",
+"task": "G.6",
+"input": {
+"period": "period"
+},
+"gives": {
+"stages": "[stage: text, waiting: int, days: number, usualDays: number, costs: money, because: text]"
+}
+},
+{
+"name": "contact.find_way",
+"title": "Find the strongest way to a person",
+"module": "growth",
+"risk": "read",
+"work": "growth-finder",
+"task": "G.7",
+"input": {
+"contactId": "id"
+},
+"gives": {
+"ways": "[through: refs, strength: number, lastAt?: time, because: text]"
+}
+},
+{
+"name": "setup.propose",
+"title": "Propose the fields, roles and first jobs of a new customer",
+"module": "care",
+"risk": "read",
+"work": "product-setup",
+"task": "G.9",
+"input": {
+"connectionId?": "id"
+},
+"gives": {
+"fields": "maps",
+"roles": "maps",
+"pipelines": "maps",
+"jobs": "maps",
+"questions": "list"
+}
+},
+{
+"name": "setup.apply",
+"title": "Set up a new customer as shown in the copy",
+"module": "care",
+"risk": "restricted",
+"work": "product-setup",
+"task": "G.9",
+"undo": "yes",
+"event": "tenant.set_up",
+"input": {
+"whatIfId": "id"
+}
+},
+{
+"name": "care.check",
+"title": "Check the parts of the product",
+"module": "care",
+"risk": "read",
+"work": "product-care",
+"task": "G.10",
+"input": {
+"jobs?": "list"
+},
+"gives": {
+"parts": "[part: text, state: fine|repaired|needs a person, since?: time, words: text]"
+}
+},
+{
+"name": "care.repair",
+"title": "Repair a fault that has a way back",
+"module": "care",
+"risk": "internal",
+"work": "product-care",
+"task": "G.10",
+"undo": "yes",
+"event": "care.repaired",
+"input": {
+"job": "text"
+}
+},
+{
+"name": "way.compare",
+"title": "Show what each way of selling adds, with its range",
+"module": "growth",
+"risk": "read",
+"work": "ways-of-selling",
+"task": "G.13",
+"input": {
+"kindOfDeal?": "text"
+},
+"gives": {
+"ways": "[way: text, deals: int, winRate: number, low: number, high: number, adds: number]"
+}
+},
+{
+"name": "play_test.start",
+"title": "Start a fair test of two ways",
+"module": "growth",
+"risk": "internal",
+"work": "ways-of-selling",
+"task": "G.13",
+"undo": "yes",
+"event": "play_test.changed",
+"input": {
+"name": "text",
+"oldWay": "text",
+"newWay": "text",
+"endsWhen": "text"
+}
+},
+{
+"name": "play_test.stop",
+"title": "Stop a fair test",
+"module": "growth",
+"risk": "internal",
+"work": "ways-of-selling",
+"task": "G.13",
+"undo": "yes",
+"event": "play_test.changed",
+"input": {
+"testId": "id"
+}
+},
+{
+"name": "growth.prove",
+"title": "Show what the agent added, as a range",
+"module": "growth",
+"risk": "read",
+"work": "growth-proof",
+"task": "G.14",
+"input": {
+"period": "period"
+},
+"gives": {
+"value": "money",
+"low": "money",
+"high": "money",
+"with": "int",
+"without": "int",
+"isSure": "bool",
+"words": "text"
+}
+},
+{
+"name": "learned_rule.list",
+"title": "Show the rules that were found in past decisions",
+"module": "growth",
+"risk": "read",
+"work": "learned-rules",
+"task": "G.15",
+"input": {
+"status?": "text"
+},
+"gives": {
+"rules": "[id: id, words: text, cases: int, holds: number, status: text]"
+}
+},
+{
+"name": "learned_rule.accept",
+"title": "Turn a found rule into a real one",
+"module": "growth",
+"risk": "restricted",
+"work": "learned-rules",
+"task": "G.15",
+"undo": "yes",
+"event": "learned_rule.decided",
+"people_only": true,
+"input": {
+"ruleId": "id",
+"answer": "yes|no"
+}
+},
+{
+"name": "learning.share",
+"title": "Allow or stop shared learning",
+"module": "growth",
+"risk": "restricted",
+"work": "ways-of-selling",
+"task": "G.16",
+"undo": "no: numbers that were passed on are already part of an average",
+"event": "sharing.changed",
+"people_only": true,
+"input": {
+"agree": "bool"
+}
+},
+{
+"name": "tenant.create",
+"title": "Add a customer",
+"module": "tenants",
+"risk": "restricted",
+"work": "product-setup",
+"task": "1.10",
+"undo": "yes",
+"event": "tenant.created",
+"input": {
+"name": "text",
+"homeRegion": "text",
+"plan": "text",
+"seats": "int",
+"adminEmail": "email"
+}
+},
+{
+"name": "tenant.set_plan",
+"title": "Change the plan, the seats or a limit",
+"module": "tenants",
+"risk": "restricted",
+"work": "product-setup",
+"task": "1.10",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"plan?": "text",
+"seats?": "int",
+"limits?": "map"
+}
+},
+{
+"name": "tenant.suspend",
+"title": "Block a customer, or open it again",
+"module": "tenants",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.10",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"isSuspended": "bool",
+"why": "text"
+}
+},
+{
+"name": "tenant.close",
+"title": "End a customer. The data is deleted 30 days later",
+"module": "tenants",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "1.10",
+"undo": "yes",
+"event": "tenant.closing",
+"long": true,
+"input": {
+"why": "text",
+"lastDay": "date"
+}
+},
+{
+"name": "tenant.set_flag",
+"title": "Switch a feature on or off for a customer",
+"module": "tenants",
+"risk": "restricted",
+"work": "product-care",
+"task": "15.5",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"flag": "text",
+"isOn": "bool"
+}
+},
+{
+"name": "usage.get",
+"title": "Show what a customer used",
+"module": "tenants",
+"risk": "read",
+"work": "answers-numbers",
+"task": "15.5",
+"input": {},
+"gives": {
+"meters": "[meter: text, used: number, limit?: number, unit: text]"
+}
+},
+{
+"name": "bill.prepare",
+"title": "Work out a bill from the use",
+"module": "tenants",
+"risk": "internal",
+"work": "product-care",
+"task": "15.5",
+"undo": "yes",
+"event": "bill.prepared",
+"input": {
+"period": "period"
+}
+},
+{
+"name": "bill.send",
+"title": "Send a bill",
+"module": "tenants",
+"risk": "external",
+"work": "product-care",
+"task": "15.5",
+"undo": "no: a bill that went out needs a correction",
+"event": "bill.sent",
+"input": {
+"billId": "id"
+}
+},
+{
+"name": "sign_in.set_provider",
+"title": "Connect the customer's own sign-in system",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.9",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"kind": "saml|oidc",
+"name": "text",
+"domains": "list",
+"settings": "map"
+}
+},
+{
+"name": "sign_in.set_rules",
+"title": "Set session length, allowed networks and passkeys",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.9",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"sessionMinutes?": "int",
+"idleMinutes?": "int",
+"networks?": "list",
+"needsPasskey?": "bool"
+}
+},
+{
+"name": "directory.map_group",
+"title": "Give a group of the directory a role and a team",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.9",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"groupId": "id",
+"roleId?": "id",
+"teamId?": "id"
+}
+},
+{
+"name": "session.end",
+"title": "End a session on one device",
+"module": "access",
+"risk": "internal",
+"work": "roles-access",
+"task": "1.9",
+"undo": "no: the person signs in again",
+"event": "session.ended",
+"input": {
+"sessionId": "id"
+}
+},
+{
+"name": "team.save",
+"title": "Add or change a team",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.10",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"teamId?": "id",
+"name": "text",
+"memberIds?": "ids"
+}
+},
+{
+"name": "user.update",
+"title": "Change manager, team or roles of a person",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.10",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"userId": "id",
+"managerId?": "id",
+"teamId?": "id",
+"roleIds?": "ids"
+}
+},
+{
+"name": "sharing_rule.save",
+"title": "Share records that fit a rule",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"ruleId?": "id",
+"type": "text",
+"name": "text",
+"when": "filter",
+"shareWith": "ref",
+"access": "read|write"
+}
+},
+{
+"name": "sharing_rule.delete",
+"title": "Remove a sharing rule",
+"module": "access",
+"risk": "restricted",
+"work": "roles-access",
+"task": "1.11",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"ruleId": "id"
+}
+},
+{
+"name": "support.end",
+"title": "End the access of our support team",
+"module": "access",
+"risk": "internal",
+"work": "roles-access",
+"task": "1.12",
+"undo": "no: the customer can allow it again",
+"event": "support.ended",
+"input": {
+"grantId": "id"
+}
+},
+{
+"name": "object.update",
+"title": "Change the name or the number format of a kind of record",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"type": "text",
+"label?": "text",
+"labelMany?": "text",
+"numberFormat?": "text"
+}
+},
+{
+"name": "object.delete",
+"title": "Remove a kind of record that nothing uses",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.10",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"type": "text"
+}
+},
+{
+"name": "field.update",
+"title": "Change the rules of a field",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "field.changed",
+"input": {
+"fieldId": "id",
+"label?": "text",
+"isNeeded?": "bool",
+"canFilter?": "bool",
+"keepsHistory?": "bool",
+"settings?": "map"
+}
+},
+{
+"name": "validation_rule.save",
+"title": "Add or change a rule that must hold before saving",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"ruleId?": "id",
+"type": "text",
+"name": "text",
+"mustBeTrue": "filter",
+"message": "text"
+}
+},
+{
+"name": "validation_rule.delete",
+"title": "Remove such a rule",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"ruleId": "id"
+}
+},
+{
+"name": "custom_record.create",
+"title": "Add a record of a custom kind",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.2",
+"undo": "yes",
+"event": "record.created",
+"input": {
+"type": "text",
+"name": "text",
+"ownerId?": "id",
+"custom?": "map"
+}
+},
+{
+"name": "custom_record.update",
+"title": "Change a record of a custom kind",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.2",
+"undo": "yes",
+"event": "record.changed",
+"input": {
+"recordId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
+"name": "record.history",
+"title": "Show what changed on a record, and who did it",
+"module": "objects",
+"risk": "read",
+"work": "search-lists-views",
+"task": "2.10",
+"direct": true,
+"input": {},
+"gives": {
+"changes": "[at: time, field: text, from?: text, to?: text, by: ref, runId: id]",
+"next?": "text"
+}
+},
+{
+"name": "view.delete",
+"title": "Delete a list view",
+"module": "objects",
+"risk": "internal",
+"work": "search-lists-views",
+"task": "2.6",
+"undo": "yes",
+"event": "view.changed",
+"input": {
+"viewId": "id"
+}
+},
+{
+"name": "file.get_link",
+"title": "Give a link to a file that works for five minutes",
+"module": "objects",
+"risk": "read",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"input": {},
+"gives": {
+"link": "address",
+"endsAt": "time",
+"name": "text",
+"bytes": "int"
+}
+},
+{
+"name": "file.delete",
+"title": "Delete a file",
+"module": "objects",
+"risk": "restricted",
+"work": "accounts-contacts-leads",
+"task": "2.10",
+"undo": "yes",
+"event": "file.deleted",
+"input": {
+"fileId": "id"
+}
+},
+{
+"name": "link.end",
+"title": "End a link between two records",
+"module": "objects",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "G.1",
+"undo": "yes",
+"event": "link.changed",
+"input": {
+"linkId": "id"
+}
+},
+{
+"name": "activity.update",
+"title": "Change a logged activity or its records",
+"module": "records",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "2.3",
+"undo": "yes",
+"event": "activity.changed",
+"input": {
+"activityId": "id",
+"subject?": "text",
+"body?": "text",
+"records?": "refs"
+}
+},
+{
+"name": "duplicate.dismiss",
+"title": "Say that two records are different",
+"module": "records",
+"risk": "internal",
+"work": "duplicates-merges",
+"task": "2.9",
+"undo": "yes",
+"event": "duplicate.dismissed",
+"input": {
+"pairId": "id"
+}
+},
+{
+"name": "duplicate_rule.save",
+"title": "Set when two records count as the same",
+"module": "records",
+"risk": "restricted",
+"work": "duplicates-merges",
+"task": "2.9",
+"undo": "yes",
+"event": "object.changed",
+"input": {
+"ruleId?": "id",
+"type": "text",
+"compare": "maps",
+"sureFrom": "number",
+"maybeFrom": "number",
+"whichWins": "map"
+}
+},
+{
+"name": "job.get",
+"title": "Show how far a long job is",
+"module": "core",
+"risk": "read",
+"work": "search-lists-views",
+"task": "1.6",
+"input": {},
+"gives": {
+"state": "waiting|running|paused|done|failed",
+"done": "int",
+"all?": "int",
+"problems": "int",
+"fileId?": "id"
+}
+},
+{
+"name": "job.pause",
+"title": "Pause a long job, or let it go on",
+"module": "core",
+"risk": "internal",
+"work": "import-undo",
+"task": "1.6",
+"undo": "yes",
+"event": "job.changed",
+"input": {
+"jobId": "id",
+"isPaused": "bool"
+}
+},
+{
+"name": "approval_policy.save",
+"title": "Set who has to agree to what",
+"module": "approvals",
+"risk": "restricted",
+"work": "approval-requests",
+"task": "4.1",
+"undo": "yes",
+"event": "approval_policy.changed",
+"input": {
+"policyId?": "id",
+"type": "text",
+"name": "text",
+"when": "filter",
+"steps": "maps"
+}
+},
+{
+"name": "approval.request",
+"title": "Send a record through its approval policy",
+"module": "approvals",
+"risk": "internal",
+"work": "approval-requests",
+"task": "4.1",
+"undo": "yes",
+"event": "approval.asked",
+"input": {
+"record": "ref",
+"note?": "text"
+}
+},
+{
+"name": "approval.withdraw",
+"title": "Take a request back",
+"module": "approvals",
+"risk": "internal",
+"work": "approval-requests",
+"task": "4.1",
+"undo": "no: it can be asked again",
+"event": "approval.withdrawn",
+"input": {
+"requestId": "id"
+}
+},
+{
+"name": "product.save",
+"title": "Add or change a product",
+"module": "catalog",
+"risk": "restricted",
+"work": "price-book-quotes",
+"task": "10.2",
+"undo": "yes",
+"event": "catalog.changed",
+"input": {
+"productId?": "id",
+"code": "text",
+"name": "text",
+"kind": "once|recurring|usage",
+"unit?": "text",
+"isActive?": "bool"
+}
+},
+{
+"name": "bundle.save",
+"title": "Set what a bundle contains",
+"module": "catalog",
+"risk": "restricted",
+"work": "price-book-quotes",
+"task": "10.2",
+"undo": "yes",
+"event": "catalog.changed",
+"input": {
+"bundleId": "id",
+"items": "maps"
+}
+},
+{
+"name": "price_book.save",
+"title": "Add or change a price book",
+"module": "catalog",
+"risk": "restricted",
+"work": "price-book-quotes",
+"task": "10.2",
+"undo": "yes",
+"event": "catalog.changed",
+"input": {
+"priceBookId?": "id",
+"name": "text",
+"currency": "currency",
+"fromDay": "date",
+"toDay?": "date"
+}
+},
+{
+"name": "price.set",
+"title": "Set the price, the cost and the tiers of a product",
+"module": "catalog",
+"risk": "restricted",
+"work": "price-book-quotes",
+"task": "10.2",
+"undo": "yes",
+"event": "catalog.changed",
+"input": {
+"priceBookId": "id",
+"productId": "id",
+"per": "once|month|year|unit",
+"amount": "number",
+"cost?": "number",
+"tiers?": "maps"
+}
+},
+{
+"name": "price.work_out",
+"title": "Work out a price with tiers, discount and dates",
+"module": "catalog",
+"risk": "read",
+"work": "price-book-quotes",
+"task": "10.1",
+"input": {},
+"gives": {
+"list": "money",
+"discount": "money",
+"net": "money",
+"margin?": "number",
+"steps": "[words: text, amount: money]"
+}
+},
+{
+"name": "mailbox.connect",
+"title": "Connect a mailbox and a calendar",
+"module": "messages",
+"risk": "restricted",
+"work": "email-calendar-sync",
+"task": "6.1",
+"undo": "yes",
+"event": "mailbox.changed",
+"input": {
+"kind": "gmail|microsoft|forwarding",
+"address": "email",
+"teamId?": "id"
+}
+},
+{
+"name": "mailbox.disconnect",
+"title": "Disconnect a mailbox",
+"module": "messages",
+"risk": "restricted",
+"work": "email-calendar-sync",
+"task": "6.1",
+"undo": "yes",
+"event": "mailbox.changed",
+"input": {
+"mailboxId": "id"
+}
+},
+{
+"name": "template.save",
+"title": "Add or change a template",
+"module": "messages",
+"risk": "internal",
+"work": "follow-up-drafts",
+"task": "6.5",
+"undo": "yes",
+"event": "template.changed",
+"input": {
+"templateId?": "id",
+"channel": "text",
+"name": "text",
+"language": "text",
+"subject?": "text",
+"body": "text"
+}
+},
+{
+"name": "thread.assign",
+"title": "Give a thread of the shared inbox to a person",
+"module": "messages",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "6.3",
+"undo": "yes",
+"event": "thread.assigned",
+"input": {
+"threadId": "id",
+"userId": "id"
+}
+},
+{
+"name": "chat.reply",
+"title": "Answer in a chat",
+"module": "messages",
+"risk": "external",
+"work": "cases-every-channel",
+"task": "14.6",
+"undo": "no: the other side has read it",
+"event": "chat.replied",
+"input": {
+"chatId": "id",
+"body?": "text",
+"templateId?": "id"
+}
+},
+{
+"name": "chat.hand_over",
+"title": "Hand a chat to a person, with a summary",
+"module": "messages",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "6.10",
+"undo": "yes",
+"event": "chat.handed_over",
+"input": {
+"chatId": "id",
+"userId?": "id",
+"summary": "text"
+}
+},
+{
+"name": "sms.send",
+"title": "Send a text message",
+"module": "messages",
+"risk": "external",
+"work": "follow-up-drafts",
+"task": "14.6",
+"undo": "no: a sent message can't be called back",
+"event": "sms.sent",
+"input": {
+"personId": "id",
+"body": "text",
+"purpose": "text"
+}
+},
+{
+"name": "call.place",
+"title": "Call somebody with an AI voice",
+"module": "messages",
+"risk": "external",
+"work": "ai-phone-calls",
+"task": "14.9",
+"undo": "no: the call took place",
+"event": "call.placed",
+"input": {
+"personId": "id",
+"goal": "text",
+"consentId": "id"
+}
+},
+{
+"name": "call.save_notes",
+"title": "Save the notes and next steps of a call",
+"module": "messages",
+"risk": "internal",
+"work": "call-notes",
+"task": "9.7",
+"undo": "yes",
+"event": "activity.changed",
+"input": {
+"activityId": "id",
+"summary": "text",
+"nextSteps": "list",
+"records": "refs"
+}
+},
+{
+"name": "meeting.move",
+"title": "Move a meeting",
+"module": "messages",
+"risk": "external",
+"work": "meeting-booking",
+"task": "6.6",
+"undo": "no: the guests were told, so move it again",
+"event": "meeting.moved",
+"input": {
+"activityId": "id",
+"startsAt": "time"
+}
+},
+{
+"name": "meeting.cancel",
+"title": "Cancel a meeting",
+"module": "messages",
+"risk": "external",
+"work": "meeting-booking",
+"task": "6.6",
+"undo": "no: the guests were told, so book a new one",
+"event": "meeting.cancelled",
+"input": {
+"activityId": "id",
+"note?": "text"
+}
+},
+{
+"name": "meeting_page.save",
+"title": "Set up a page where others book a time",
+"module": "messages",
+"risk": "internal",
+"work": "meeting-booking",
+"task": "6.6",
+"undo": "yes",
+"event": "meeting_page.changed",
+"input": {
+"slug": "text",
+"minutes": "int",
+"openHours": "map",
+"daysAhead?": "int"
+}
+},
+{
+"name": "country_rule.get",
+"title": "Show what a country allows",
+"module": "messages",
+"risk": "read",
+"work": "follow-up-drafts",
+"task": "6.4",
+"input": {},
+"gives": {
+"country": "country",
+"topic": "text",
+"rule": "text",
+"since": "date",
+"source": "address",
+"checkedAt": "date"
+}
+},
+{
+"name": "web.read",
+"title": "Read one page of an allowed site",
+"module": "agents",
+"risk": "read",
+"work": "facts-from-web",
+"task": "14.8",
+"input": {},
+"gives": {
+"title": "text",
+"words": "text",
+"readAt": "time",
+"pageId": "id"
+}
+},
+{
+"name": "fact.propose",
+"title": "Propose a value from the web, with its source",
+"module": "agents",
+"risk": "internal",
+"work": "facts-from-web",
+"task": "14.8",
+"undo": "yes",
+"event": "fact.proposed",
+"input": {
+"record": "ref",
+"field": "text",
+"value": "text",
+"pageId": "id"
+}
+},
+{
+"name": "lead.score",
+"title": "Score a lead and show the reasons",
+"module": "sales",
+"risk": "internal",
+"work": "lead-scoring-routing",
+"task": "9.2",
+"undo": "yes",
+"event": "lead.scored",
+"input": {
+"leadId": "id"
+}
+},
+{
+"name": "lead.route",
+"title": "Give a lead to the right person",
+"module": "sales",
+"risk": "internal",
+"work": "lead-scoring-routing",
+"task": "9.2",
+"undo": "yes",
+"event": "lead.routed",
+"input": {
+"leadId": "id"
+}
+},
+{
+"name": "assignment.accept",
+"title": "Take over a new lead",
+"module": "sales",
+"risk": "internal",
+"work": "lead-scoring-routing",
+"task": "9.2",
+"undo": "yes",
+"event": "assignment.accepted",
+"input": {
+"assignmentId": "id"
+}
+},
+{
+"name": "score_model.publish",
+"title": "Put a new way of scoring live",
+"module": "sales",
+"risk": "restricted",
+"work": "lead-scoring-routing",
+"task": "9.2",
+"undo": "yes",
+"event": "score_model.changed",
+"input": {
+"type": "text",
+"factors": "maps"
+}
+},
+{
+"name": "routing_rule.save",
+"title": "Set who gets which new lead",
+"module": "sales",
+"risk": "restricted",
+"work": "lead-scoring-routing",
+"task": "9.2",
+"undo": "yes",
+"event": "routing_rule.changed",
+"input": {
+"ruleId?": "id",
+"type": "text",
+"place": "int",
+"when": "filter",
+"giveTo": "ref",
+"answerMinutes?": "int"
+}
+},
+{
+"name": "territory.draft",
+"title": "Draft a new set of territories",
+"module": "sales",
+"risk": "internal",
+"work": "territories",
+"task": "9.3",
+"undo": "yes",
+"event": "territory.drafted",
+"input": {
+"name": "text",
+"startsOn": "date",
+"territories": "maps"
+}
+},
+{
+"name": "territory.preview",
+"title": "Show every account that would move",
+"module": "sales",
+"risk": "read",
+"work": "territories",
+"task": "9.3",
+"input": {},
+"gives": {
+"moves": "[account: ref, from?: ref, to?: ref, openDeals: int]",
+"people": "[person: ref, accounts: int, worth: money]"
+}
+},
+{
+"name": "territory.apply",
+"title": "Put new territories live on their date",
+"module": "sales",
+"risk": "restricted",
+"work": "territories",
+"task": "9.3",
+"undo": "yes",
+"event": "territory.applied",
+"long": true,
+"input": {
+"planId": "id"
+}
+},
+{
+"name": "sequence.save",
+"title": "Add or change a sequence",
+"module": "sales",
+"risk": "internal",
+"work": "sequences",
+"task": "9.4",
+"undo": "yes",
+"event": "sequence.changed",
+"input": {
+"sequenceId?": "id",
+"name": "text",
+"steps": "maps",
+"sendHours": "map",
+"mostADay?": "int"
+}
+},
+{
+"name": "sequence.start_people",
+"title": "Start a sequence for people",
+"module": "sales",
+"risk": "external",
+"work": "sequences",
+"task": "9.4",
+"undo": "no: what went out stays out, and the rest can be stopped",
+"event": "sequence.started",
+"long": true,
+"input": {
+"sequenceId": "id",
+"people": "refs"
+}
+},
+{
+"name": "sequence.stop_person",
+"title": "Stop a sequence for one person",
+"module": "sales",
+"risk": "internal",
+"work": "sequences",
+"task": "9.4",
+"undo": "yes",
+"event": "sequence.stopped",
+"input": {
+"personRunId": "id",
+"why": "text"
+}
+},
+{
+"name": "playbook.save",
+"title": "Write the steps for a type of deal",
+"module": "sales",
+"risk": "restricted",
+"work": "sequences",
+"task": "9.4",
+"undo": "yes",
+"event": "playbook.changed",
+"input": {
+"playbookId?": "id",
+"name": "text",
+"when": "filter",
+"steps": "maps"
+}
+},
+{
+"name": "playbook.set_step",
+"title": "Set the step that a deal is on",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "9.4",
+"undo": "yes",
+"event": "deal.changed",
+"input": {
+"dealId": "id",
+"step": "int"
+}
+},
+{
+"name": "deal.set_team",
+"title": "Set who works on a deal",
+"module": "sales",
+"risk": "internal",
+"work": "deal-teams-splits",
+"task": "9.5",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"dealId": "id",
+"members": "maps"
+}
+},
+{
+"name": "deal.set_splits",
+"title": "Set who gets which share",
+"module": "sales",
+"risk": "internal",
+"work": "deal-teams-splits",
+"task": "9.5",
+"undo": "yes",
+"event": "deal.changed",
+"input": {
+"dealId": "id",
+"splits": "maps"
+}
+},
+{
+"name": "deal.set_products",
+"title": "Set the products of a deal",
+"module": "sales",
+"risk": "internal",
+"work": "pipelines-stages-deals",
+"task": "9.5",
+"undo": "yes",
+"event": "deal.changed",
+"input": {
+"dealId": "id",
+"products": "maps"
+}
+},
+{
+"name": "quota.set",
+"title": "Set the target of a person",
+"module": "sales",
+"risk": "restricted",
+"work": "deal-teams-splits",
+"task": "9.5",
+"undo": "yes",
+"event": "quota.changed",
+"input": {
+"userId": "id",
+"metric": "text",
+"period": "period",
+"amount": "number",
+"currency?": "currency"
+}
+},
+{
+"name": "forecast.adjust",
+"title": "Change the forecast of somebody below, with a reason",
+"module": "sales",
+"risk": "internal",
+"work": "forecast",
+"task": "9.6",
+"undo": "yes",
+"event": "forecast.submitted",
+"input": {
+"forecastId": "id",
+"said": "money",
+"reason": "text"
+}
+},
+{
+"name": "fx_rate.load",
+"title": "Load the exchange rates of a day",
+"module": "sales",
+"risk": "internal",
+"work": "answers-numbers",
+"task": "2.5",
+"undo": "yes",
+"event": "fx_rate.loaded",
+"connection_only": true,
+"input": {
+"day": "date",
+"rates": "maps"
+}
+},
+{
+"name": "discount_rule.save",
+"title": "Set the highest discount and the lowest margin",
+"module": "quotes",
+"risk": "restricted",
+"work": "discounts-outside-policy",
+"task": "10.4",
+"undo": "yes",
+"event": "discount_rule.changed",
+"input": {
+"ruleId?": "id",
+"name": "text",
+"when": "filter",
+"highestDiscount": "number",
+"lowestMargin?": "number",
+"policyId?": "id"
+}
+},
+{
+"name": "quote.create",
+"title": "Start a quote for a deal",
+"module": "quotes",
+"risk": "internal",
+"work": "price-book-quotes",
+"task": "10.3",
+"undo": "yes",
+"event": "quote.created",
+"input": {
+"dealId": "id",
+"priceBookId": "id",
+"lines?": "maps",
+"months?": "int",
+"startsOn?": "date"
+}
+},
+{
+"name": "quote.update",
+"title": "Change the lines or the terms of a quote",
+"module": "quotes",
+"risk": "internal",
+"work": "price-book-quotes",
+"task": "10.3",
+"undo": "yes",
+"event": "quote.changed",
+"input": {
+"quoteId": "id",
+"version": "int",
+"lines?": "maps",
+"change?": "map"
+}
+},
+{
+"name": "quote.check",
+"title": "Check prices, margin and rules of a quote",
+"module": "quotes",
+"risk": "read",
+"work": "price-book-quotes",
+"task": "10.3",
+"input": {},
+"gives": {
+"isFine": "bool",
+"net": "money",
+"margin?": "number",
+"problems": "[line?: int, rule: text, words: text]",
+"needs": "[policy: text, from: refs]"
+}
+},
+{
+"name": "quote.submit_for_approval",
+"title": "Ask for the approvals that a quote needs",
+"module": "quotes",
+"risk": "internal",
+"work": "discounts-outside-policy",
+"task": "10.4",
+"undo": "yes",
+"event": "approval.asked",
+"input": {
+"quoteId": "id",
+"note?": "text"
+}
+},
+{
+"name": "quote.send",
+"title": "Send a quote for signature",
+"module": "quotes",
+"risk": "external",
+"work": "price-book-quotes",
+"task": "10.3",
+"undo": "no: the other side has it, so withdraw it",
+"event": "quote.sent",
+"input": {
+"quoteId": "id",
+"signerName": "text",
+"signerEmail": "email"
+}
+},
+{
+"name": "quote.withdraw",
+"title": "Withdraw a quote, so that nobody can sign it",
+"module": "quotes",
+"risk": "internal",
+"work": "contract-terms-signature",
+"task": "10.3",
+"undo": "no: make a new version instead",
+"event": "quote.withdrawn",
+"input": {
+"quoteId": "id",
+"why": "text"
+}
+},
+{
+"name": "quote.take_signature",
+"title": "Save what the signature service reports",
+"module": "quotes",
+"risk": "internal",
+"work": "contract-terms-signature",
+"task": "10.3",
+"undo": "no: a signature stays",
+"event": "quote.signed",
+"connection_only": true,
+"input": {
+"signatureId": "id",
+"status": "seen|signed|refused",
+"fileId?": "id"
+}
+},
+{
+"name": "contract.create",
+"title": "Make a contract from a signed quote",
+"module": "quotes",
+"risk": "restricted",
+"work": "contract-terms-signature",
+"task": "10.5",
+"undo": "yes",
+"event": "contract.created",
+"input": {
+"quoteId": "id",
+"fromDay": "date",
+"toDay": "date",
+"renews": "by itself|by order|no"
+}
+},
+{
+"name": "contract.amend",
+"title": "Add to a running contract, or reduce it",
+"module": "quotes",
+"risk": "restricted",
+"work": "contract-terms-signature",
+"task": "10.5",
+"undo": "yes",
+"event": "contract.changed",
+"input": {
+"contractId": "id",
+"quoteId": "id",
+"fromDay": "date"
+}
+},
+{
+"name": "contract.end",
+"title": "End a contract",
+"module": "quotes",
+"risk": "restricted",
+"work": "contract-terms-signature",
+"task": "10.5",
+"undo": "yes",
+"event": "contract.ended",
+"input": {
+"contractId": "id",
+"lastDay": "date",
+"why": "text"
+}
+},
+{
+"name": "renewal.prepare",
+"title": "Weigh the risk and write the renewal plan",
+"module": "quotes",
+"risk": "internal",
+"work": "renewals-churn",
+"task": "10.6",
+"undo": "yes",
+"event": "renewal.prepared",
+"input": {
+"contractId": "id"
+}
+},
+{
+"name": "renewal.open_deal",
+"title": "Open the renewal deal",
+"module": "quotes",
+"risk": "internal",
+"work": "renewals-churn",
+"task": "10.6",
+"undo": "yes",
+"event": "deal.created",
+"input": {
+"contractId": "id"
+}
+},
+{
+"name": "revenue.explain",
+"title": "Show recurring revenue and churn, with each change",
+"module": "quotes",
+"risk": "read",
+"work": "renewals-churn",
+"task": "10.6",
+"input": {},
+"gives": {
+"start": "money",
+"end": "money",
+"changes": "[contract: ref, kind: new|more|less|lost|price, amount: money, at: date]"
+}
+},
+{
+"name": "automation.propose",
+"title": "Build an automation from words",
+"module": "automation",
+"risk": "internal",
+"work": "automations",
+"task": "14.5",
+"undo": "yes",
+"event": "automation.changed",
+"input": {
+"words": "text",
+"automationId?": "id"
+}
+},
+{
+"name": "automation.test",
+"title": "Try an automation on real records, without any effect",
+"module": "automation",
+"risk": "read",
+"work": "automations",
+"task": "14.5",
+"input": {},
+"gives": {
+"wouldRun": "int",
+"steps": "[step: text, record?: ref, wouldDo: text, problem?: text]"
+}
+},
+{
+"name": "automation.publish",
+"title": "Put a tested version live",
+"module": "automation",
+"risk": "restricted",
+"work": "automations",
+"task": "14.5",
+"undo": "yes",
+"event": "automation.changed",
+"input": {
+"automationId": "id",
+"version": "int"
+}
+},
+{
+"name": "automation.pause",
+"title": "Pause an automation, or let it go on",
+"module": "automation",
+"risk": "internal",
+"work": "automations",
+"task": "14.5",
+"undo": "yes",
+"event": "automation.changed",
+"input": {
+"automationId": "id",
+"isPaused": "bool"
+}
+},
+{
+"name": "automation.retry",
+"title": "Try a failed run again from the step that failed",
+"module": "automation",
+"risk": "internal",
+"work": "automations",
+"task": "14.5",
+"undo": "no: each step has its own undo",
+"event": "automation.retried",
+"input": {
+"runId": "id"
+}
+},
+{
+"name": "automation.list_runs",
+"title": "Show the runs of an automation",
+"module": "automation",
+"risk": "read",
+"work": "automations",
+"task": "14.5",
+"input": {},
+"gives": {
+"runs": "[runId: id, startedAt: time, state: text, record?: ref, failedAt?: text]",
+"next?": "text"
+}
+},
+{
+"name": "case.create",
+"title": "Open a case",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.1",
+"undo": "yes",
+"event": "case.created",
+"direct": true,
+"input": {
+"subject": "text",
+"channel": "text",
+"contactId?": "id",
+"accountId?": "id",
+"priority?": "low|normal|high|urgent",
+"body?": "text"
+}
+},
+{
+"name": "case.update",
+"title": "Change a case",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.1",
+"undo": "yes",
+"event": "case.changed",
+"input": {
+"caseId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
+"name": "case.assign",
+"title": "Give a case to a person or a queue",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "case.assigned",
+"input": {
+"caseId": "id",
+"giveTo?": "ref"
+}
+},
+{
+"name": "case.reply",
+"title": "Answer a customer",
+"module": "service",
+"risk": "external",
+"work": "help-article-answers",
+"task": "12.4",
+"undo": "no: a sent answer can't be called back",
+"event": "case.answered",
+"input": {
+"caseId": "id",
+"body": "text",
+"articleIds?": "ids"
+}
+},
+{
+"name": "case.solve",
+"title": "Mark a case as solved",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "case.solved",
+"input": {
+"caseId": "id",
+"how": "text"
+}
+},
+{
+"name": "case.reopen",
+"title": "Open a case again",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "case.changed",
+"input": {
+"caseId": "id",
+"why?": "text"
+}
+},
+{
+"name": "case.merge",
+"title": "Merge two cases",
+"module": "service",
+"risk": "restricted",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "case.merged",
+"input": {
+"keepId": "id",
+"otherId": "id"
+}
+},
+{
+"name": "case.escalate",
+"title": "Move a case up, with the reason",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.2",
+"undo": "yes",
+"event": "case.escalated",
+"input": {
+"caseId": "id",
+"toUserId?": "id",
+"why": "text"
+}
+},
+{
+"name": "case.propose_goodwill",
+"title": "Propose a refund or a credit",
+"module": "service",
+"risk": "internal",
+"work": "refunds-complaints",
+"task": "12.6",
+"undo": "yes",
+"event": "approval.asked",
+"input": {
+"caseId": "id",
+"amount": "money",
+"why": "text"
+}
+},
+{
+"name": "queue.save",
+"title": "Set up a queue and its people",
+"module": "service",
+"risk": "restricted",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "service.changed",
+"input": {
+"queueId?": "id",
+"name": "text",
+"when?": "filter",
+"memberIds": "ids",
+"needsSkills?": "ids"
+}
+},
+{
+"name": "service_target.save",
+"title": "Set how fast an answer has to come",
+"module": "service",
+"risk": "restricted",
+"work": "cases-every-channel",
+"task": "12.2",
+"undo": "yes",
+"event": "service.changed",
+"input": {
+"name": "text",
+"priority": "text",
+"kind": "first answer|solved",
+"minutes": "int",
+"workHoursId": "id"
+}
+},
+{
+"name": "work_hours.save",
+"title": "Set working hours and holidays",
+"module": "service",
+"risk": "restricted",
+"work": "cases-every-channel",
+"task": "12.2",
+"undo": "yes",
+"event": "service.changed",
+"input": {
+"workHoursId?": "id",
+"name": "text",
+"timeZone": "text",
+"week": "map",
+"holidays?": "maps"
+}
+},
+{
+"name": "macro.save",
+"title": "Save several steps as one click",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "service.changed",
+"input": {
+"macroId?": "id",
+"name": "text",
+"steps": "maps"
+}
+},
+{
+"name": "macro.run",
+"title": "Run saved steps on a case",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "yes",
+"event": "case.changed",
+"input": {
+"macroId": "id",
+"caseId": "id"
+}
+},
+{
+"name": "survey.send",
+"title": "Ask a customer how it went",
+"module": "service",
+"risk": "external",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "no: a sent question can't be called back",
+"event": "survey.sent",
+"input": {
+"caseId": "id"
+}
+},
+{
+"name": "article.find",
+"title": "Find help articles",
+"module": "service",
+"risk": "read",
+"work": "help-article-answers",
+"task": "12.4",
+"direct": true,
+"input": {},
+"gives": {
+"articles": "[id: id, title: text, words: text, link: address, sureness: number]"
+}
+},
+{
+"name": "article.draft",
+"title": "Write or change a help article",
+"module": "service",
+"risk": "internal",
+"work": "help-centre-portal",
+"task": "12.5",
+"undo": "yes",
+"event": "article.changed",
+"input": {
+"articleId?": "id",
+"siteId": "id",
+"slug": "text",
+"language": "text",
+"title": "text",
+"body": "text"
+}
+},
+{
+"name": "article.publish",
+"title": "Put an article live",
+"module": "service",
+"risk": "restricted",
+"work": "help-centre-portal",
+"task": "12.5",
+"undo": "yes",
+"event": "article.published",
+"input": {
+"articleId": "id",
+"version": "int",
+"forWhom": "everyone|customers|our people"
+}
+},
+{
+"name": "portal_user.invite",
+"title": "Invite a customer to the portal",
+"module": "service",
+"risk": "external",
+"work": "help-centre-portal",
+"task": "12.5",
+"undo": "no: the invitation is out, so switch the sign-in off",
+"event": "portal_user.invited",
+"input": {
+"contactId": "id"
+}
+},
+{
+"name": "segment.save",
+"title": "Add or change a segment",
+"module": "marketing",
+"risk": "internal",
+"work": "segments",
+"task": "13.1",
+"undo": "yes",
+"event": "segment.changed",
+"input": {
+"segmentId?": "id",
+"name": "text",
+"kind": "live|fixed",
+"filter?": "filter",
+"people?": "refs"
+}
+},
+{
+"name": "segment.count",
+"title": "Count the people in a segment, and how many may be contacted",
+"module": "marketing",
+"risk": "read",
+"work": "segments",
+"task": "13.1",
+"input": {},
+"gives": {
+"people": "int",
+"mayContact": "int",
+"reasons": "[rule: text, count: int]"
+}
+},
+{
+"name": "campaign.save",
+"title": "Add or change a campaign",
+"module": "marketing",
+"risk": "internal",
+"work": "campaign-emails",
+"task": "13.2",
+"undo": "yes",
+"event": "campaign.changed",
+"input": {
+"campaignId?": "id",
+"name": "text",
+"kind": "text",
+"budget?": "money",
+"fromDay?": "date",
+"toDay?": "date"
+}
+},
+{
+"name": "mailing.prepare",
+"title": "Prepare a mailing and show who gets it",
+"module": "marketing",
+"risk": "internal",
+"work": "campaign-emails",
+"task": "13.2",
+"undo": "yes",
+"event": "mailing.prepared",
+"input": {
+"campaignId": "id",
+"segmentId": "id",
+"versions": "maps",
+"startsAt?": "time"
+}
+},
+{
+"name": "mailing.send",
+"title": "Send a mailing",
+"module": "marketing",
+"risk": "external",
+"work": "campaign-emails",
+"task": "13.2",
+"undo": "no: what went out stays out, and the rest can be stopped",
+"event": "mailing.started",
+"long": true,
+"input": {
+"mailingId": "id"
+}
+},
+{
+"name": "mailing.stop",
+"title": "Stop a mailing that is running",
+"module": "marketing",
+"risk": "internal",
+"work": "campaign-emails",
+"task": "13.2",
+"undo": "yes",
+"event": "mailing.stopped",
+"input": {
+"mailingId": "id",
+"why": "text"
+}
+},
+{
+"name": "domain.check",
+"title": "Check whether a domain may send",
+"module": "marketing",
+"risk": "read",
+"work": "campaign-emails",
+"task": "13.3",
+"input": {},
+"gives": {
+"isFine": "bool",
+"parts": "[name: spf|dkim|dmarc|one-click, isFine: bool, now?: text, shouldBe: text]"
+}
+},
+{
+"name": "form.save",
+"title": "Add or change a form",
+"module": "marketing",
+"risk": "internal",
+"work": "forms-landing-pages",
+"task": "13.4",
+"undo": "yes",
+"event": "form.changed",
+"input": {
+"formId?": "id",
+"name": "text",
+"fields": "maps",
+"consentWords?": "text"
+}
+},
+{
+"name": "form.publish",
+"title": "Put a form live",
+"module": "marketing",
+"risk": "restricted",
+"work": "forms-landing-pages",
+"task": "13.4",
+"undo": "yes",
+"event": "form.changed",
+"input": {
+"formId": "id",
+"version": "int"
+}
+},
+{
+"name": "form.take_entry",
+"title": "Save what a visitor sent",
+"module": "marketing",
+"risk": "internal",
+"work": "forms-landing-pages",
+"task": "13.4",
+"undo": "yes",
+"event": "form.entry_taken",
+"connection_only": true,
+"input": {
+"formId": "id",
+"version": "int",
+"answers": "map",
+"page": "address"
+}
+},
+{
+"name": "page.save",
+"title": "Add or change a landing page",
+"module": "marketing",
+"risk": "internal",
+"work": "forms-landing-pages",
+"task": "13.4",
+"undo": "yes",
+"event": "page.changed",
+"input": {
+"pageId?": "id",
+"slug": "text",
+"title": "text",
+"blocks": "maps",
+"formId?": "id"
+}
+},
+{
+"name": "page.publish",
+"title": "Put a page live",
+"module": "marketing",
+"risk": "restricted",
+"work": "forms-landing-pages",
+"task": "13.4",
+"undo": "yes",
+"event": "page.changed",
+"input": {
+"pageId": "id"
+}
+},
+{
+"name": "source.explain",
+"title": "Show which contacts led to a deal",
+"module": "marketing",
+"risk": "read",
+"work": "attribution",
+"task": "13.5",
+"input": {},
+"gives": {
+"touches": "[at: time, kind: text, campaign?: ref, share: number]"
+}
+},
+{
+"name": "metric.save",
+"title": "Define a number once for everybody",
+"module": "reports",
+"risk": "restricted",
+"work": "answers-numbers",
+"task": "11.1",
+"undo": "yes",
+"event": "metric.changed",
+"input": {
+"metricId?": "id",
+"name": "text",
+"words": "text",
+"how": "map",
+"unit": "text"
+}
+},
+{
+"name": "report.run",
+"title": "Run a report for today or for a past day",
+"module": "reports",
+"risk": "read",
+"work": "dashboards-reports",
+"task": "11.3",
+"input": {},
+"gives": {
+"columns": "list",
+"rows": "maps",
+"asOf": "time",
+"isComplete": "bool",
+"link": "address"
+}
+},
+{
+"name": "report.save",
+"title": "Save a report",
+"module": "reports",
+"risk": "internal",
+"work": "dashboards-reports",
+"task": "11.3",
+"undo": "yes",
+"event": "report.changed",
+"input": {
+"reportId?": "id",
+"name": "text",
+"type": "text",
+"query": "map",
+"chart?": "map",
+"sharedWith?": "ids"
+}
+},
+{
+"name": "dashboard.save",
+"title": "Save a dashboard",
+"module": "reports",
+"risk": "internal",
+"work": "dashboards-reports",
+"task": "11.4",
+"undo": "yes",
+"event": "report.changed",
+"input": {
+"dashboardId?": "id",
+"name": "text",
+"tiles": "maps",
+"sharedWith?": "ids"
+}
+},
+{
+"name": "delivery.save",
+"title": "Send a report at fixed times",
+"module": "reports",
+"risk": "internal",
+"work": "dashboards-reports",
+"task": "11.4",
+"undo": "yes",
+"event": "report.changed",
+"input": {
+"reportId?": "id",
+"dashboardId?": "id",
+"toUsers": "ids",
+"atTimes": "text",
+"timeZone": "text",
+"format": "message|pdf|csv"
+}
+},
+{
+"name": "connection.add",
+"title": "Connect another system",
+"module": "connect",
+"risk": "restricted",
+"work": "product-setup",
+"task": "3.1",
+"undo": "yes",
+"event": "connection.changed",
+"input": {
+"system": "text",
+"name": "text",
+"settings?": "map",
+"callsADay?": "int"
+}
+},
+{
+"name": "connection.remove",
+"title": "Disconnect a system",
+"module": "connect",
+"risk": "restricted",
+"work": "product-setup",
+"task": "3.1",
+"undo": "yes",
+"event": "connection.changed",
+"input": {
+"connectionId": "id"
+}
+},
+{
+"name": "field_map.propose",
+"title": "Propose which field there is which field here",
+"module": "connect",
+"risk": "read",
+"work": "product-setup",
+"task": "3.1",
+"input": {},
+"gives": {
+"fields": "[there: text, here?: text, kind: text, sureness: number]"
+}
+},
+{
+"name": "field_map.save",
+"title": "Save the field mapping",
+"module": "connect",
+"risk": "restricted",
+"work": "product-setup",
+"task": "3.1",
+"undo": "yes",
+"event": "connection.changed",
+"input": {
+"connectionId": "id",
+"type": "text",
+"fields": "maps"
+}
+},
+{
+"name": "sync.replay",
+"title": "Try failed changes again, in order",
+"module": "connect",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "3.7",
+"undo": "no: each change has its own undo",
+"event": "sync.replayed",
+"long": true,
+"input": {
+"connectionId": "id",
+"changeIds?": "ids"
+}
+},
+{
+"name": "api_client.create",
+"title": "Give another program a key",
+"module": "connect",
+"risk": "restricted",
+"work": "roles-access",
+"task": "14.1",
+"undo": "yes",
+"event": "api_client.changed",
+"input": {
+"name": "text",
+"actsAsId": "id",
+"may": "list",
+"endsAt": "time"
+}
+},
+{
+"name": "api_client.end",
+"title": "Take a key back",
+"module": "connect",
+"risk": "restricted",
+"work": "roles-access",
+"task": "14.1",
+"undo": "no: a key that ended stays ended",
+"event": "api_client.changed",
+"input": {
+"clientId": "id"
+}
+},
+{
+"name": "webhook.save",
+"title": "Tell another address about events",
+"module": "connect",
+"risk": "restricted",
+"work": "roles-access",
+"task": "14.1",
+"undo": "yes",
+"event": "webhook.changed",
+"input": {
+"webhookId?": "id",
+"address": "address",
+"topics": "list"
+}
+},
+{
+"name": "webhook.send_again",
+"title": "Send events again",
+"module": "connect",
+"risk": "internal",
+"work": "roles-access",
+"task": "14.1",
+"undo": "no: the other side knows each event by its number",
+"event": "webhook.sent_again",
+"long": true,
+"input": {
+"webhookId": "id",
+"from": "time"
+}
+},
+{
+"name": "migration.prepare",
+"title": "Read the old CRM and propose the mapping",
+"module": "connect",
+"risk": "read",
+"work": "migration",
+"task": "14.4",
+"input": {},
+"gives": {
+"migrationId": "id",
+"objects": "[there: text, count: int, here?: text]",
+"fields": "maps",
+"needsCode": "list"
+}
+},
+{
+"name": "migration.run",
+"title": "Move the data, first as a trial",
+"module": "connect",
+"risk": "restricted",
+"work": "migration",
+"task": "14.4",
+"undo": "yes",
+"event": "migration.changed",
+"long": true,
+"input": {
+"migrationId": "id",
+"isTrial": "bool"
+}
+},
+{
+"name": "migration.compare",
+"title": "Compare counts and sums on both sides",
+"module": "connect",
+"risk": "read",
+"work": "migration",
+"task": "14.4",
+"input": {},
+"gives": {
+"isFine": "bool",
+"checks": "[what: text, there: number, here: number, isFine: bool]",
+"differences": "maps"
+}
+},
+{
+"name": "sandbox.create",
+"title": "Make a masked copy to try things in",
+"module": "govern",
+"risk": "internal",
+"work": "sandbox-releases",
+"task": "15.1",
+"undo": "yes",
+"event": "sandbox.changed",
+"long": true,
+"input": {
+"name": "text",
+"endsAt": "time"
+}
+},
+{
+"name": "release.compare",
+"title": "Show what differs between sandbox and live",
+"module": "govern",
+"risk": "read",
+"work": "sandbox-releases",
+"task": "15.1",
+"input": {},
+"gives": {
+"releaseId": "id",
+"changes": "[kind: text, name: text, change: added|changed|removed]",
+"conflicts": "list"
+}
+},
+{
+"name": "release.go_live",
+"title": "Move tested settings to live",
+"module": "govern",
+"risk": "restricted",
+"work": "sandbox-releases",
+"task": "15.1",
+"undo": "yes",
+"event": "release.live",
+"long": true,
+"input": {
+"releaseId": "id"
+}
+},
+{
+"name": "key.use_own",
+"title": "Use a key that the customer holds",
+"module": "govern",
+"risk": "restricted",
+"work": "data-location-keys",
+"task": "15.4",
+"undo": "yes",
+"event": "key.changed",
+"input": {
+"outsideKey": "text"
+}
+},
+{
+"name": "key.change",
+"title": "Change the key of a tenant",
+"module": "govern",
+"risk": "restricted",
+"work": "data-location-keys",
+"task": "1.13",
+"undo": "no: old data keeps its key until it is locked again",
+"event": "key.changed",
+"long": true,
+"input": {}
+},
+{
+"name": "log_stream.save",
+"title": "Send the log to the customer's own system",
+"module": "govern",
+"risk": "restricted",
+"work": "roles-access",
+"task": "15.6",
+"undo": "yes",
+"event": "log_stream.changed",
+"input": {
+"address": "address",
+"topics?": "list"
+}
+},
+{
+"name": "tenant.export_all",
+"title": "Export everything that a customer has",
+"module": "govern",
+"risk": "restricted",
+"work": "privacy-requests",
+"task": "15.7",
+"undo": "no: a file that left can't be called back",
+"event": "tenant.exported",
+"long": true,
+"input": {}
+},
+{
+"name": "audit.check_chain",
+"title": "Check that no entry is missing from the log",
+"module": "core",
+"risk": "read",
+"work": "roles-access",
+"task": "1.8",
+"input": {},
+"gives": {
+"isFine": "bool",
+"checked": "int",
+"gaps": "[from: time, to: time]"
+}
+},
+{
+"name": "privacy.correct",
+"title": "Correct a person's data everywhere",
+"module": "govern",
+"risk": "internal",
+"work": "privacy-requests",
+"task": "1.14",
+"undo": "yes",
+"event": "contact.changed",
+"input": {
+"requestId": "id",
+"change": "map"
+}
+},
+{
+"name": "conversation.link_channel",
+"title": "Link a Slack or Teams user to a sign-in",
+"module": "conversation",
+"risk": "internal",
+"work": "roles-access",
+"task": "6.7",
+"undo": "yes",
+"event": "channel.linked",
+"input": {
+"channel": "slack|teams|email",
+"code": "text"
+}
+},
+{
+"name": "notice.choose",
+"title": "Choose how to hear about something",
+"module": "conversation",
+"risk": "internal",
+"work": "search-lists-views",
+"task": "4.2",
+"undo": "yes",
+"event": "notice.choice_changed",
+"input": {
+"kind": "text",
+"channels": "list"
+}
+},
+{
+"name": "agent.save",
+"title": "Describe an agent's job and limits",
+"module": "agents",
+"risk": "restricted",
+"work": "admin-by-request",
+"task": "14.7",
+"undo": "yes",
+"event": "agent.changed",
+"input": {
+"agentId?": "id",
+"name": "text",
+"words": "text",
+"may": "list",
+"limits": "map"
+}
+},
+{
+"name": "agent.test",
+"title": "Run an agent's test set",
+"module": "agents",
+"risk": "read",
+"work": "admin-by-request",
+"task": "5.11",
+"input": {},
+"gives": {
+"passed": "int",
+"all": "int",
+"everyTime": "number",
+"failed": "[job: text, why: text]",
+"costs": "money"
+}
+},
+{
+"name": "agent.publish",
+"title": "Put a tested agent live",
+"module": "agents",
+"risk": "restricted",
+"work": "admin-by-request",
+"task": "14.7",
+"undo": "yes",
+"event": "agent.changed",
+"input": {
+"agentId": "id",
+"version": "int"
+}
+},
+{
+"name": "agent.set_limits",
+"title": "Change the limits of an agent",
+"module": "agents",
+"risk": "restricted",
+"work": "roles-access",
+"task": "5.2",
+"undo": "yes",
+"event": "agent.changed",
+"input": {
+"agentId": "id",
+"limits": "map"
+}
+},
+{
+"name": "instruction.approve",
+"title": "Say yes or no to a new rule for the agent",
+"module": "agents",
+"risk": "restricted",
+"work": "approval-requests",
+"task": "5.13",
+"undo": "yes",
+"event": "instruction.decided",
+"people_only": true,
+"input": {
+"instructionId": "id",
+"answer": "yes|no"
+}
+},
+{
+"name": "review.decide",
+"title": "Decide after a second look by a person",
+"module": "agents",
+"risk": "restricted",
+"work": "approval-requests",
+"task": "5.14",
+"undo": "no: the change behind it has its own undo",
+"event": "review.decided",
+"people_only": true,
+"input": {
+"reviewId": "id",
+"outcome": "stays|changed",
+"note?": "text"
+}
+},
+{
+"name": "sample.judge",
+"title": "Say whether a sampled change was right",
+"module": "agents",
+"risk": "restricted",
+"work": "approval-requests",
+"task": "4.3",
+"undo": "yes",
+"event": "sample.judged",
+"people_only": true,
+"input": {
+"actionRunId": "id",
+"isRight": "bool",
+"note?": "text"
+}
+},
+{
+"name": "run.get",
+"title": "Show what a job did, step by step",
+"module": "agents",
+"risk": "read",
+"work": "answers-numbers",
+"task": "5.14",
+"input": {},
+"gives": {
+"runId": "id",
+"work": "text",
+"state": "text",
+"steps": "[n: int, at: time, did: text, action?: text, result?: text]",
+"read": "refs",
+"changed": "refs",
+"costs": "money"
+}
+},
+{
+"name": "care.report",
+"title": "Show what was checked and repaired in a month",
+"module": "care",
+"risk": "read",
+"work": "product-care",
+"task": "G.10",
+"input": {},
+"gives": {
+"month": "date",
+"checks": "int",
+"repaired": "[at: time, what: text, how: text]",
+"open": "[since: time, what: text]"
+}
+},
+{
+"name": "update.move_ring",
+"title": "Move a customer to another update group",
+"module": "care",
+"risk": "restricted",
+"work": "product-care",
+"task": "G.11",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"ring": "int",
+"why": "text"
+}
+},
+{
+"name": "setup.answer",
+"title": "Answer a question of the set-up",
+"module": "care",
+"risk": "restricted",
+"work": "product-setup",
+"task": "G.9",
+"undo": "yes",
+"event": "setup.answered",
+"input": {
+"question": "int",
+"answer": "text"
+}
+},
+{
+"name": "mail.take",
+"title": "Save an email that came in",
+"module": "messages",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "6.1",
+"undo": "no: the email stays in the mailbox",
+"event": "mail.received",
+"connection_only": true,
+"input": {
+"mailboxId": "id",
+"outsideId": "text",
+"from": "address",
+"to": "list",
+"subject": "text",
+"words": "text",
+"sentAt": "time",
+"inReplyTo?": "text"
+}
+},
+{
+"name": "mail.take_report",
+"title": "Save what a mail server reports about an email",
+"module": "messages",
+"risk": "internal",
+"work": "campaign-emails",
+"task": "13.3",
+"undo": "no: the report is a fact",
+"event": "mail.reported",
+"connection_only": true,
+"input": {
+"outsideId": "text",
+"kind": "arrived|bounced|refused|complaint|left",
+"why?": "text",
+"at": "time"
+}
+},
+{
+"name": "meeting.take",
+"title": "Save a change that was made in the calendar",
+"module": "messages",
+"risk": "internal",
+"work": "email-calendar-sync",
+"task": "6.1",
+"undo": "no: the calendar decides",
+"event": "meeting.changed",
+"connection_only": true,
+"input": {
+"mailboxId": "id",
+"outsideId": "text",
+"startsAt?": "time",
+"minutes?": "int",
+"status": "text"
+}
+},
+{
+"name": "chat.take",
+"title": "Save a chat or text message that came in",
+"module": "messages",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "14.6",
+"undo": "no: the message was written",
+"event": "chat.received",
+"connection_only": true,
+"input": {
+"channelId": "id",
+"outsideId": "text",
+"from": "text",
+"text": "text",
+"at": "time"
+}
+},
+{
+"name": "call.take",
+"title": "Save that a call began or ended",
+"module": "messages",
+"risk": "internal",
+"work": "call-notes",
+"task": "14.6",
+"undo": "no: the call took place",
+"event": "call.received",
+"connection_only": true,
+"input": {
+"outsideId": "text",
+"from": "text",
+"to": "text",
+"status": "began|ended|missed",
+"minutes?": "number",
+"at": "time"
+}
+}
+]
+}

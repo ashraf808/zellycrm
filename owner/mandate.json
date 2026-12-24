@@ -1,0 +1,144 @@
+{
+ "note": "Your yes in advance. Inside these limits the agents act without asking you. It counts only when both lines below are filled in. owner/MANDATE.md explains each part.",
+ "signed_by": "",
+ "signed_on": "",
+ "valid_until": "2027-12-31",
+ "people": {
+  "security_contact": "",
+  "privacy_contact": ""
+ },
+ "money": {
+  "month_usd": 41000,
+  "total_usd": 138000,
+  "small_usd": 300,
+  "small_month_usd": 1500,
+  "planned": {
+   "0.2": {
+    "what": "Tools for code, email, monitoring and design",
+    "most_usd": 660,
+    "every": "month"
+   },
+   "0.9": {
+    "what": "Test environment",
+    "most_usd": 770,
+    "every": "month"
+   },
+   "7.8": {
+    "what": "Live region in the EU",
+    "most_usd": 2310,
+    "every": "month"
+   },
+   "15.10": {
+    "what": "Live region in the US",
+    "most_usd": 2310,
+    "every": "month"
+   },
+   "5.11": {
+    "what": "Model use for the test sets",
+    "most_usd": 660,
+    "every": "month"
+   },
+   "M.15": {
+    "what": "Service for voice and demos in the talk room",
+    "most_usd": 330,
+    "every": "month"
+   },
+   "B.11": {
+    "what": "Engineer on call for emergencies, by contract",
+    "most_usd": 5500,
+    "every": "month"
+   },
+   "B.2": {
+    "what": "Registering the company",
+    "most_usd": 2200,
+    "every": "once"
+   },
+   "B.3": {
+    "what": "Web address and trademark check",
+    "most_usd": 1650,
+    "every": "once"
+   },
+   "B.4": {
+    "what": "Lawyer for the contracts",
+    "most_usd": 8800,
+    "every": "once"
+   },
+   "B.7": {
+    "what": "Tax adviser",
+    "most_usd": 3300,
+    "every": "once"
+   },
+   "B.9": {
+    "what": "Lawyer for privacy and AI rules",
+    "most_usd": 4400,
+    "every": "once"
+   },
+   "B.5": {
+    "what": "Insurance",
+    "most_usd": 11000,
+    "every": "year"
+   },
+   "C.6": {
+    "what": "Outside attack test",
+    "most_usd": 11000,
+    "every": "year"
+   },
+   "C.3": {
+    "what": "SOC 2 Type II",
+    "most_usd": 22000,
+    "every": "year"
+   },
+   "C.5": {
+    "what": "ISO 27001, 27017 and 27018",
+    "most_usd": 16500,
+    "every": "year"
+   },
+   "C.7": {
+    "what": "Google's yearly check",
+    "most_usd": 3300,
+    "every": "year"
+   },
+   "C.10": {
+    "what": "Salesforce review, two tries",
+    "most_usd": 2200,
+    "every": "once"
+   }
+  }
+ },
+ "price_user_month": [
+  40,
+  90
+ ],
+ "messages": {
+  "new_people_a_day": 20,
+  "new_people_in_all": 400,
+  "reminders": 1,
+  "days_before_reminder": 5,
+  "look_at_last": 40,
+  "most_complaints": 0.05
+ },
+ "offers": {
+  "document": "business/standard-order.md",
+  "most_usd_year": 60000,
+  "most_months": 12,
+  "most_discount": 0.1
+ },
+ "terms": {
+  "regions": [
+   "EU",
+   "US"
+  ],
+  "most_months": 12
+ },
+ "delete": {
+  "copy_tested_within_days": 30
+ },
+ "always_ask": [
+  "borrow money, hire somebody or sell a part of the company",
+  "sign anything that isn't the standard order",
+  "pay to new bank details, or to details that came in a message",
+  "go to court, or settle a claim",
+  "use real data before your yes in task 7.15",
+  "change this mandate, SPEC.md, the limits or the levels of freedom"
+ ]
+}

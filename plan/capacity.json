@@ -1,0 +1,9 @@
+{
+ "note": "What the servers have to carry. scripts/capacity.mjs works out the sizes from these numbers. Replace a guess as soon as a load test has measured it (tasks 7.9 and 16.1).",
+ "sizes": {
+  "pilot": { "customers": 10, "people_each": 50, "agent_actions_a_day": 50000, "agent_actions_a_second_at_peak": 2, "requests_a_second_at_peak": 5, "databases": 1, "cores_each": 4 },
+  "full": { "customers": 200, "people_each": 1500, "agent_actions_a_day": 30000000, "agent_actions_a_second_at_peak": 2100, "requests_a_second_at_peak": 2000, "databases": 4, "cores_each": 16 }
+ },
+ "measured": { "core_ms_for_a_change": 3.0, "kb_of_proof_for_a_change": 1.4 },
+ "guessed": { "share_of_agent_actions_that_change_something": 0.25, "share_of_requests_that_change_something": 0.15, "changes_a_day_for_each_person": 20, "core_ms_for_a_read": 10, "core_ms_for_the_listeners_of_a_change": 5, "server_ms_for_a_request": 5, "worker_ms_for_a_change": 10, "busy_at_peak": 0.5, "months_in_the_database": 3, "sealed_files_are_smaller_by": 8 }
+}

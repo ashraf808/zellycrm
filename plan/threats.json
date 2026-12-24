@@ -1,0 +1,833 @@
+{
+ "note": "What could go wrong, what stops it, how that is proven and what is left. tests: the file under tests/ and how the name of the test begins. tested: all, part or no. tasks: the tasks that build and test it. owasp: number in the OWASP Top 10 for Agentic Applications 2026. scripts/architecture.mjs checks that each test and task exists.",
+ "areas": [
+  "Customers stay apart",
+  "People and permissions",
+  "Sign-in and keys",
+  "The agent",
+  "Other systems and the public side",
+  "Our own side",
+  "Data that must stay or go"
+ ],
+ "threats": [
+  {
+   "id": "T1",
+   "area": "Customers stay apart",
+   "what": "A mistake in the code shows one customer the data of another",
+   "stops": [
+    "The database itself locks each of the 214 tables to one customer, also for the owner of the table",
+    "The customer is set again for each transaction and is gone when it ends",
+    "A function lists each table that breaks a rule, and stops the release"
+   ],
+   "tests": [
+    "isolation: tenant A can",
+    "isolation: without a tenant nobody sees anything",
+    "design/database: customer A can",
+    "design/database: no table breaks a rule",
+    "design/database: a table that breaks the rules is caught"
+   ],
+   "tasks": [
+    "1.1"
+   ],
+   "left": "A fault in PostgreSQL itself. A customer that can't accept this gets a database of its own",
+   "owasp": [],
+   "modules": [
+    "core"
+   ],
+   "tested": "all"
+  },
+  {
+   "id": "T2",
+   "area": "Customers stay apart",
+   "what": "What one customer's sales teach the product becomes visible to another",
+   "stops": [
+    "Shared learning is off until a customer turns it on",
+    "It takes only numbers, and only when at least five customers are in them"
+   ],
+   "tests": [
+    "growth: shared learning needs five customers",
+    "design/database: the other limits hold"
+   ],
+   "tasks": [
+    "G.16"
+   ],
+   "left": "A very small market with five customers that know each other",
+   "owasp": [],
+   "modules": [
+    "growth"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T3",
+   "area": "Customers stay apart",
+   "what": "One customer's load slows everybody down",
+   "stops": [
+    "Limits for each customer on calls, jobs, exports and agent runs",
+    "Queues are shared out fairly, so a large job waits and a small one goes on"
+   ],
+   "tests": [],
+   "tasks": [
+    "15.9",
+    "16.1"
+   ],
+   "left": "A few seconds of delay while the limits take hold",
+   "owasp": [],
+   "modules": [
+    "core",
+    "connect"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T4",
+   "area": "People and permissions",
+   "what": "A person sees a record, a count or a total that they may not open",
+   "stops": [
+    "One permission service for screens, search, reports, exports and the agent",
+    "The filter is inside the query, so counts and pages are right"
+   ],
+   "tests": [
+    "design/lists: every way of building a list",
+    "design/lists: the total of every person",
+    "design/lists: search finds only"
+   ],
+   "tasks": [
+    "1.3",
+    "2.11"
+   ],
+   "left": "A sum over very few records can still give a hint about one of them. Labels close this for amounts that are marked",
+   "owasp": [],
+   "modules": [
+    "access",
+    "objects",
+    "reports"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T5",
+   "area": "People and permissions",
+   "what": "Somebody lost access, and still sees the data in a running conversation, a saved view or an open link",
+   "stops": [
+    "Access is worked out again within 5 seconds and checked again at every step of a run",
+    "Links to files end after five minutes"
+   ],
+   "tests": [],
+   "tasks": [
+    "1.3",
+    "5.9"
+   ],
+   "left": "What was read or downloaded before",
+   "owasp": [
+    "ASI03"
+   ],
+   "modules": [
+    "access",
+    "conversation"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T6",
+   "area": "People and permissions",
+   "what": "A program guesses the numbers of records that it may not see",
+   "stops": [
+    "Each record in a call is checked for this person",
+    "\"Not there\" and \"not allowed\" get the same answer",
+    "IDs are long and random"
+   ],
+   "tests": [
+    "action: nobody changes a record they can"
+   ],
+   "tasks": [
+    "1.3",
+    "14.1"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "access",
+    "connect"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T7",
+   "area": "People and permissions",
+   "what": "A price, a discount or a text is changed after the yes",
+   "stops": [
+    "The yes belongs to exactly one request, and to the values that were shown",
+    "An offer that was sent can't change in the database"
+   ],
+   "tests": [
+    "action: level 1 suggests, level 2 asks",
+    "hard-rules: after an edit, only the approvals",
+    "design/database: an offer that was sent",
+    "what-if: after a yes"
+   ],
+   "tasks": [
+    "1.4",
+    "10.4"
+   ],
+   "left": "",
+   "owasp": [
+    "ASI09"
+   ],
+   "modules": [
+    "approvals",
+    "quotes"
+   ],
+   "tested": "all"
+  },
+  {
+   "id": "T8",
+   "area": "Sign-in and keys",
+   "what": "A password, a session or a key is stolen",
+   "stops": [
+    "Passkeys, and the customer's own sign-in system",
+    "Short sessions, allowed networks, and one button that ends a session",
+    "Keys for programs end by themselves and are shown only once",
+    "Personal data and keys are locked with a key of each customer"
+   ],
+   "tests": [
+    "seal: personal values open with the key"
+   ],
+   "tasks": [
+    "1.9",
+    "1.13",
+    "14.1"
+   ],
+   "left": "An open laptop. Sessions end after a time without use, and restricted actions ask for the passkey again",
+   "owasp": [
+    "ASI03"
+   ],
+   "modules": [
+    "access",
+    "connect"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T9",
+   "area": "Sign-in and keys",
+   "what": "Somebody claims the web domain of another company and takes over its sign-in",
+   "stops": [
+    "A domain counts only after an entry in its DNS proves it",
+    "One domain belongs to one customer"
+   ],
+   "tests": [],
+   "tasks": [
+    "1.9"
+   ],
+   "left": "A company that loses control of its own domain",
+   "owasp": [],
+   "modules": [
+    "access"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T10",
+   "area": "Sign-in and keys",
+   "what": "A key lands in the code or in a log",
+   "stops": [
+    "A scan before each commit and in every check",
+    "Logs hold IDs, never names, texts or keys",
+    "Keys live in a vault and change by themselves"
+   ],
+   "tests": [],
+   "tasks": [
+    "0.4",
+    "1.16"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "core"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T11",
+   "area": "The agent",
+   "what": "An email, a web page or a file gives the agent an order",
+   "stops": [
+    "Outside text is marked as information in every step",
+    "After a run has read any of it, everything that goes out needs a yes",
+    "The agent has no more rights than its person"
+   ],
+   "tests": [
+    "policy: the safety rules hold in all",
+    "action: an agent never gets more access"
+   ],
+   "tasks": [
+    "5.6",
+    "7.7"
+   ],
+   "left": "A wrong sentence in a summary. The yes shows the change itself, not the words of the agent",
+   "owasp": [
+    "ASI01"
+   ],
+   "modules": [
+    "agents"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T12",
+   "area": "The agent",
+   "what": "The agent sends data out in a hidden way, such as inside the address of a picture",
+   "stops": [
+    "Every request that leaves is checked against a list of allowed addresses, and so is every link in a text",
+    "Pictures in emails are loaded through our own server"
+   ],
+   "tests": [
+    "policy: tricks with addresses"
+   ],
+   "tasks": [
+    "5.6",
+    "14.8"
+   ],
+   "left": "An allowed address that is taken over",
+   "owasp": [
+    "ASI01",
+    "ASI02"
+   ],
+   "modules": [
+    "agents",
+    "messages"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T13",
+   "area": "The agent",
+   "what": "The agent uses the right action in the wrong way, such as changing thousands of records",
+   "stops": [
+    "A dry run before each change",
+    "At most 50 records in one run without asking",
+    "A batch needs a yes after a person has checked 300 changes, or all if there are fewer",
+    "Undo"
+   ],
+   "tests": [
+    "action: after 50 records in one run",
+    "action: undo puts the old value back",
+    "autonomy: what a clean sample really proves"
+   ],
+   "tasks": [
+    "1.4",
+    "4.3",
+    "5.2"
+   ],
+   "left": "Fifty wrong changes, which can be undone",
+   "owasp": [
+    "ASI02"
+   ],
+   "modules": [
+    "agents",
+    "approvals"
+   ],
+   "tested": "all"
+  },
+  {
+   "id": "T14",
+   "area": "The agent",
+   "what": "The agent gets more rights than the person it works for",
+   "stops": [
+    "It always acts for one person, and the permission service is asked about that person",
+    "It has no key to the database"
+   ],
+   "tests": [
+    "action: an agent never gets more access",
+    "what-if: an agent may try at level 1"
+   ],
+   "tasks": [
+    "1.4",
+    "5.2"
+   ],
+   "left": "",
+   "owasp": [
+    "ASI03"
+   ],
+   "modules": [
+    "agents",
+    "access"
+   ],
+   "tested": "all"
+  },
+  {
+   "id": "T15",
+   "area": "The agent",
+   "what": "A model, a package or a tool from outside is poisoned",
+   "stops": [
+    "Fixed versions with checksums, and a wait of seven days before a new one",
+    "A list of all parts for each release, and signed images",
+    "Tools of other makers only after an admin has added them, with their text frozen",
+    "A new model has to pass the whole test set first"
+   ],
+   "tests": [],
+   "tasks": [
+    "0.3",
+    "5.12",
+    "7.10"
+   ],
+   "left": "An attack that nobody has found after seven days",
+   "owasp": [
+    "ASI04"
+   ],
+   "modules": [
+    "agents",
+    "connect"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T16",
+   "area": "The agent",
+   "what": "The agent is led to run code",
+   "stops": [
+    "It has no command line and can't run code",
+    "Formulas, filters and automations are data, read by a small interpreter that can't reach files or the network"
+   ],
+   "tests": [
+    "design/lists: a list never takes text"
+   ],
+   "tasks": [
+    "5.3",
+    "14.5"
+   ],
+   "left": "",
+   "owasp": [
+    "ASI05"
+   ],
+   "modules": [
+    "agents",
+    "automation",
+    "objects"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T17",
+   "area": "The agent",
+   "what": "A false fact gets into the agent's memory and works there for months",
+   "stops": [
+    "Each memory has a source, a date, a record and an end date",
+    "What comes from outside is only proposed, and a person accepts it",
+    "People can read and delete all of it"
+   ],
+   "tests": [],
+   "tasks": [
+    "5.7",
+    "14.8"
+   ],
+   "left": "A person who accepts a false fact",
+   "owasp": [
+    "ASI06"
+   ],
+   "modules": [
+    "agents"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T18",
+   "area": "The agent",
+   "what": "One agent passes a wrong order on to another",
+   "stops": [
+    "Agents don't talk to each other. A specialist gets a job with fixed fields from the plan, and works under the same person and the same limits",
+    "Agents of other companies come in only through the public interfaces, with a key of one person"
+   ],
+   "tests": [],
+   "tasks": [
+    "5.4",
+    "14.2"
+   ],
+   "left": "",
+   "owasp": [
+    "ASI07",
+    "ASI03"
+   ],
+   "modules": [
+    "agents",
+    "connect"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T19",
+   "area": "The agent",
+   "what": "One mistake runs on through automations, agents and connections",
+   "stops": [
+    "A chain ends after 10 rounds, and the database enforces it",
+    "Three failures in a row pause an automation",
+    "The caretaker compares each hour with the usual one and stops what stands out"
+   ],
+   "tests": [
+    "design/database: the other limits hold",
+    "care: the same repair three times"
+   ],
+   "tasks": [
+    "14.5",
+    "G.10"
+   ],
+   "left": "What happened before the stop. Each change has an undo",
+   "owasp": [
+    "ASI08"
+   ],
+   "modules": [
+    "automation",
+    "care"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T20",
+   "area": "The agent",
+   "what": "People say yes without looking, because the agent is usually right",
+   "stops": [
+    "The card shows old and new values, not a summary",
+    "A batch needs a real sample",
+    "The confirmation comes from the saved record, never from the model",
+    "Admins see how many requests got a yes within two seconds"
+   ],
+   "tests": [
+    "action: when the saved record is different",
+    "action: the dry run shows the change"
+   ],
+   "tasks": [
+    "4.1",
+    "4.3",
+    "5.5"
+   ],
+   "left": "A tired person. This is why the level of each kind of work rests on checked samples",
+   "owasp": [
+    "ASI09"
+   ],
+   "modules": [
+    "approvals",
+    "agents"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T21",
+   "area": "The agent",
+   "what": "An agent goes on although it was stopped, or works against its job",
+   "stops": [
+    "A stop applies within 5 seconds, because every step asks first",
+    "A kind of work loses its level after mistakes",
+    "A breach of a safety rule sends it to level 1 at once"
+   ],
+   "tests": [
+    "action: an agent that is switched off",
+    "autonomy: a breach goes straight to level 1"
+   ],
+   "tasks": [
+    "5.2",
+    "5.10"
+   ],
+   "left": "",
+   "owasp": [
+    "ASI10"
+   ],
+   "modules": [
+    "agents"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T22",
+   "area": "Other systems and the public side",
+   "what": "Our server is made to call an address inside our own network",
+   "stops": [
+    "Only addresses on a list",
+    "The name is looked up once, private networks are refused, and redirects are checked again"
+   ],
+   "tests": [
+    "policy: tricks with addresses"
+   ],
+   "tasks": [
+    "14.1",
+    "14.8"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "connect",
+    "agents"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T23",
+   "area": "Other systems and the public side",
+   "what": "Somebody sends us a false message in the name of a connected system",
+   "stops": [
+    "Each message is checked for its signature and its time",
+    "A message only triggers a new look into the other system. Its own content is not believed"
+   ],
+   "tests": [],
+   "tasks": [
+    "3.1",
+    "10.3",
+    "14.1"
+   ],
+   "left": "A system that is itself taken over",
+   "owasp": [],
+   "modules": [
+    "connect",
+    "quotes",
+    "messages"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T24",
+   "area": "Other systems and the public side",
+   "what": "A form, a chat or the portal is flooded, or used to find out who is a customer",
+   "stops": [
+    "Limits for each address and each form",
+    "The same answer for known and unknown people",
+    "A check against robots when the numbers rise"
+   ],
+   "tests": [],
+   "tasks": [
+    "12.5",
+    "13.4"
+   ],
+   "left": "Some false leads, which are easy to delete together",
+   "owasp": [],
+   "modules": [
+    "marketing",
+    "service"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T25",
+   "area": "Other systems and the public side",
+   "what": "A file or a text carries harmful code to the person who opens it",
+   "stops": [
+    "Each file is scanned first, and comes from a web address of its own",
+    "Text is always shown as text, and the browser runs only our own scripts"
+   ],
+   "tests": [],
+   "tasks": [
+    "2.3",
+    "16.2"
+   ],
+   "left": "A new virus that no scanner knows",
+   "owasp": [],
+   "modules": [
+    "objects"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T26",
+   "area": "Other systems and the public side",
+   "what": "Our product is used to send spam or false offers",
+   "stops": [
+    "A new customer is checked against sanctions lists and starts with small limits",
+    "Mail leaves only from a domain with the right entries",
+    "Complaints stop a mailing by themselves"
+   ],
+   "tests": [],
+   "tasks": [
+    "7.13",
+    "13.3"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "messages",
+    "marketing",
+    "tenants"
+   ],
+   "tested": "no"
+  },
+  {
+   "id": "T27",
+   "area": "Other systems and the public side",
+   "what": "Somebody is written to or called although they said no, or at a forbidden time",
+   "stops": [
+    "The database refuses to send without a look at the consent",
+    "The strictest rule applies to an unknown country"
+   ],
+   "tests": [
+    "design/database: nothing leaves without"
+   ],
+   "tasks": [
+    "6.4",
+    "14.9"
+   ],
+   "left": "A no that was given only by phone and never written down",
+   "owasp": [],
+   "modules": [
+    "messages"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T28",
+   "area": "Our own side",
+   "what": "An agent that builds the product leaves a weak spot, or makes a rule softer",
+   "stops": [
+    "A second session tries to break each change",
+    "Scans on every change, with planted mistakes to test the scans",
+    "An outside firm attacks the product",
+    "Hard rules, threats and risks can only get stronger"
+   ],
+   "tests": [
+    "scripts/loop: the agent can't change a protected file",
+    "scripts/loop: an agent may change the lists of the design",
+    "scripts/architecture: an agent may add to the design"
+   ],
+   "tasks": [
+    "7.10",
+    "16.2",
+    "C.6"
+   ],
+   "left": "What nobody finds. A reward for people who report a weak spot helps",
+   "owasp": [],
+   "modules": [
+    "core"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T29",
+   "area": "Our own side",
+   "what": "Our own staff looks at customer data",
+   "stops": [
+    "Nobody sees anything before the customer says yes, and never for longer than 24 hours",
+    "Every step is in the log that the customer can read"
+   ],
+   "tests": [
+    "design/database: the other limits hold"
+   ],
+   "tasks": [
+    "1.12"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "access"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T30",
+   "area": "Our own side",
+   "what": "Somebody changes the log to hide what they did",
+   "stops": [
+    "The app can only add to the log",
+    "Each entry is linked to the one before it, so a gap or a change shows",
+    "The links are also kept in a second account"
+   ],
+   "tests": [
+    "seal: the audit log can only grow"
+   ],
+   "tasks": [
+    "1.8",
+    "15.6"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "core"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T31",
+   "area": "Our own side",
+   "what": "An attacker or a mistake deletes everything",
+   "stops": [
+    "Copies in a second account that can't be deleted for 35 days",
+    "A restore is practised, and needs the yes of two people"
+   ],
+   "tests": [
+    "design/database: the other limits hold"
+   ],
+   "tasks": [
+    "1.15",
+    "7.11"
+   ],
+   "left": "At most 5 minutes of work",
+   "owasp": [],
+   "modules": [
+    "govern"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T32",
+   "area": "Data that must stay or go",
+   "what": "A deleted person comes back, out of a backup, an index or a connected system",
+   "stops": [
+    "A map says for each table whether it can hold personal data",
+    "After each restore, everybody on the list of deleted people is deleted again",
+    "Each connected system is asked, and read back"
+   ],
+   "tests": [
+    "design/database: a deleted person is gone",
+    "design/database: a deletion waits"
+   ],
+   "tasks": [
+    "1.14",
+    "15.3"
+   ],
+   "left": "First names and nicknames in free text. The agent looks for them, and a person says yes",
+   "owasp": [],
+   "modules": [
+    "govern",
+    "connect"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T33",
+   "area": "Data that must stay or go",
+   "what": "Data that is under a legal hold is deleted",
+   "stops": [
+    "A hold stops every way of deleting"
+   ],
+   "tests": [
+    "design/database: a deletion waits"
+   ],
+   "tasks": [
+    "1.14"
+   ],
+   "left": "",
+   "owasp": [],
+   "modules": [
+    "govern"
+   ],
+   "tested": "part"
+  },
+  {
+   "id": "T34",
+   "area": "Data that must stay or go",
+   "what": "Personal data leaves its region",
+   "stops": [
+    "Database, files, search, backups, logs and calls to the model stay in the home region",
+    "Only the name of the customer and its region are kept in one list for the world"
+   ],
+   "tests": [],
+   "tasks": [
+    "1.2",
+    "5.1"
+   ],
+   "left": "What the customer itself sends to another country",
+   "owasp": [],
+   "modules": [
+    "tenants",
+    "agents"
+   ],
+   "tested": "no"
+  }
+ ]
+}

@@ -1,0 +1,5586 @@
+{
+ "version": 4,
+ "note": "size is the expected number of small merged changes, about 500 lines each with tests",
+ "stages": [
+  {
+   "id": "0",
+   "name": "Set-up",
+   "phase": "0",
+   "goal": "The agent can work, test and stop safely."
+  },
+  {
+   "id": "1",
+   "name": "Access and actions",
+   "phase": "1, and parts of 3 and 12",
+   "goal": "Every change goes through one checked door, and each customer sees only its own data."
+  },
+  {
+   "id": "2",
+   "name": "Records",
+   "phase": "2",
+   "goal": "People and the agent can find, change, import and clean records, at full size."
+  },
+  {
+   "id": "3",
+   "name": "Sync",
+   "phase": "Part of 11",
+   "goal": "The product works on top of the CRM that a customer already has."
+  },
+  {
+   "id": "4",
+   "name": "Approvals",
+   "phase": "Part of 3",
+   "goal": "A person can say yes or no quickly, knowing exactly what will happen."
+  },
+  {
+   "id": "5",
+   "name": "Agent and conversation",
+   "phase": "4",
+   "goal": "People ask in plain words, and the agent does the work inside hard limits."
+  },
+  {
+   "id": "6",
+   "name": "Email, calendar, Slack and Teams",
+   "phase": "Part of 5",
+   "goal": "The agent works where people already are, and sends nothing without a yes."
+  },
+  {
+   "id": "7",
+   "name": "Five pilot jobs and launch checks",
+   "phase": "Parts of 6, 10 and 13",
+   "goal": "The five jobs work from start to finish, and the service is safe enough for real data."
+  },
+  {
+   "id": "8",
+   "name": "Pilot",
+   "phase": "New",
+   "goal": "Real people use it on real work, and one customer pays for more."
+  },
+  {
+   "id": "9",
+   "name": "Full sales",
+   "phase": "Rest of 6",
+   "goal": "A sales team can run its whole day here."
+  },
+  {
+   "id": "10",
+   "name": "Quotes, contracts and renewals",
+   "phase": "7",
+   "goal": "Prices are always right, and nobody can sign the wrong paper."
+  },
+  {
+   "id": "11",
+   "name": "Reports and dashboards",
+   "phase": "10",
+   "goal": "Every number means the same everywhere, for today and for any past date."
+  },
+  {
+   "id": "12",
+   "name": "Service",
+   "phase": "8",
+   "goal": "Support answers fast, keeps its promises and knows when a person must step in."
+  },
+  {
+   "id": "13",
+   "name": "Marketing",
+   "phase": "9",
+   "goal": "Campaigns reach only people who agreed, once each."
+  },
+  {
+   "id": "14",
+   "name": "Connections, automations and other channels",
+   "phase": "Rest of 3, 5 and 11",
+   "goal": "Other software and other agents can do everything a person can do."
+  },
+  {
+   "id": "15",
+   "name": "Governance and admin",
+   "phase": "Rest of 12",
+   "goal": "Large customers can control, check and leave."
+  },
+  {
+   "id": "16",
+   "name": "Full launch",
+   "phase": "13",
+   "goal": "A large company switches off its old CRM."
+  },
+  {
+   "id": "G",
+   "name": "Growth engine, and a product that runs itself",
+   "phase": "New",
+   "goal": "The agent finds the way to more revenue, proves it, and looks after the product alone."
+  },
+  {
+   "id": "B",
+   "name": "Company, contracts and money",
+   "phase": "",
+   "goal": "A real company stands behind the product before a customer signs."
+  },
+  {
+   "id": "M",
+   "name": "Market and sales",
+   "phase": "",
+   "goal": "Ten honest talks first, then three pilots."
+  },
+  {
+   "id": "C",
+   "name": "Certificates and outside checks",
+   "phase": "",
+   "goal": "Start the slow ones early, because nobody can speed them up later."
+  }
+ ],
+ "tasks": [
+  {
+   "id": "0.1",
+   "stage": "0",
+   "title": "Read the pack and list what is unclear",
+   "role": "lead",
+   "needs": [],
+   "size": 1,
+   "do": [
+    "Start from the draft in docs/QUESTIONS.md and check it against SPEC.md, AGENTS.md and plan/tasks.md.",
+    "Read SPEC.md, AGENTS.md and plan/tasks.md in full.",
+    "List every gap or contradiction.",
+    "Put the questions that change the data model, security or cost into the owner inbox. Decide the rest and write it in docs/DECISIONS.md."
+   ],
+   "output": "docs/QUESTIONS.md",
+   "check": "docs/QUESTIONS.md holds at most 5 questions, each with a suggested answer and what a different answer would change.",
+   "spec": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "id": "0.2",
+   "stage": "0",
+   "title": "Open the first accounts",
+   "role": "lead",
+   "needs": [],
+   "size": 0,
+   "do": [
+    "Prepare the list of accounts, plans and expected cost.",
+    "Say where each key goes in the vault.",
+    "Say which limit to set at each provider, so that it matches the mandate."
+   ],
+   "output": "owner/FIRST-DAY.md",
+   "check": "The agent can push code, create a test server and call one model. No key appears in the code or in a chat.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Read owner/MANDATE.md. Change the limits in owner/mandate.json until you agree with them, then sign it with your name and the date.",
+     "minutes": 30,
+     "why": "Only you can say what may be done in your name."
+    },
+    {
+     "by": "you",
+     "what": "Open the accounts for code hosting, the test cloud, one model provider and the company mailbox. Order a virtual card for the agents. Set a monthly limit at each one, and put the keys into the vault yourself.",
+     "minutes": 90,
+     "why": "Each provider wants a person who accepts its terms and pays."
+    }
+   ],
+   "spec": [
+    "2"
+   ],
+   "order": -2
+  },
+  {
+   "id": "0.3",
+   "stage": "0",
+   "title": "Set up the project and its tests",
+   "role": "operations",
+   "needs": [
+    "0.1",
+    "0.2"
+   ],
+   "size": 6,
+   "do": [
+    "Build the folder layout from docs/report/build-plan.md. Keep the starter code in db/ and src/core/ and its tests.",
+    "Add formatting, linting, strict types, module borders and the checks on every commit.",
+    "Pin every version. Use TypeScript 6 until the lint tool supports 7."
+   ],
+   "output": "package.json, .github/ or the equal of your code host",
+   "check": "A clean copy starts with one command and all checks pass. A planted type error, a planted failing test and a planted import across a module border each turn the checks red.",
+   "spec": [
+    "4",
+    "11"
+   ]
+  },
+  {
+   "id": "0.4",
+   "stage": "0",
+   "title": "Keep keys out of the code",
+   "role": "security",
+   "needs": [
+    "0.3"
+   ],
+   "size": 2,
+   "do": [
+    "Add the scan before each commit and in the checks.",
+    "Read keys only from the vault."
+   ],
+   "check": "A planted fake key is refused before the commit and turns the checks red. A scan of the full history finds nothing.",
+   "spec": [
+    "2",
+    "9"
+   ]
+  },
+  {
+   "id": "0.5",
+   "stage": "0",
+   "title": "Write the architecture",
+   "role": "design",
+   "needs": [
+    "0.1"
+   ],
+   "size": 2,
+   "do": [
+    "Start from docs/ARCHITECTURE.md, plan/modules.json, plan/actions.json and db/design/. They are a checked draft: npm run design.",
+    "Start from docs/report/system-design.md and db/001_core.sql.",
+    "Describe the path of one request from message to saved record.",
+    "Add a two-page summary that a non-engineer can read."
+   ],
+   "output": "docs/ARCHITECTURE.md",
+   "check": "Every module in SPEC.md section 6 is listed with its tables, its actions and the modules it needs. No module needs itself through another.",
+   "spec": [
+    "4",
+    "6"
+   ]
+  },
+  {
+   "id": "0.6",
+   "stage": "0",
+   "title": "Write the threat model",
+   "role": "security",
+   "needs": [
+    "0.5"
+   ],
+   "size": 2,
+   "do": [
+    "Start from docs/THREAT_MODEL.md and plan/threats.json. They are a checked draft.",
+    "Cover separate tenants, permissions, sign-in, the sync, AI agents and our own staff.",
+    "Use the OWASP Top 10 for Agentic Applications 2026 as a checklist."
+   ],
+   "output": "docs/THREAT_MODEL.md",
+   "check": "Each threat names the task and the test that deals with it.",
+   "spec": [
+    "7",
+    "9"
+   ]
+  },
+  {
+   "id": "0.7",
+   "stage": "0",
+   "title": "Check the list of requirements",
+   "role": "lead",
+   "needs": [
+    "0.1"
+   ],
+   "size": 1,
+   "do": [
+    "Read docs/features.json next to SPEC.md.",
+    "Split an entry when it needs more than one test."
+   ],
+   "output": "docs/features.json",
+   "check": "node scripts/features.mjs check finds no rule in SPEC.md without an entry, and no entry without a task.",
+   "spec": [
+    "2",
+    "11"
+   ]
+  },
+  {
+   "id": "0.8",
+   "stage": "0",
+   "title": "Write the data generator",
+   "role": "operations",
+   "needs": [
+    "0.3"
+   ],
+   "size": 5,
+   "do": [
+    "Make companies, people, deals, emails and activities that look real, with planted duplicates and planted mistakes.",
+    "Use many scripts, time zones and currencies."
+   ],
+   "output": "tools/generate/",
+   "check": "The small set loads in under a minute. The full set matches the scale in Settings. Two runs with the same seed give the same checksum.",
+   "spec": [
+    "Settings",
+    "10"
+   ]
+  },
+  {
+   "id": "0.9",
+   "stage": "0",
+   "title": "Create the test environment in the cloud",
+   "role": "operations",
+   "needs": [
+    "0.2",
+    "0.3",
+    "0.4"
+   ],
+   "size": 5,
+   "do": [
+    "Describe every server, database and network rule in OpenTofu.",
+    "Switch the test environment off at night to save money."
+   ],
+   "output": "infra/",
+   "check": "One command creates the environment and one removes it. A second run changes nothing.",
+   "spec": [
+    "4"
+   ]
+  },
+  {
+   "id": "0.10",
+   "stage": "0",
+   "title": "Check the architecture with three judges",
+   "role": "review",
+   "needs": [
+    "0.5",
+    "0.6",
+    "0.7"
+   ],
+   "size": 0,
+   "do": [
+    "Write a two-page summary with the three choices that would be hardest to change later.",
+    "Let three fresh sessions mark it against sections 3 to 5 of SPEC.md. One of them runs on a model from another company.",
+    "Send the summary to the owner for information, and go on."
+   ],
+   "check": "The middle mark of three separate judges is at least 8 of 10, and none of them found a rule that the design breaks. The marks are in docs/DECISIONS.md.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "decide",
+     "what": "Three judges mark the design against SPEC.md, and code takes the middle mark",
+     "least": 8
+    }
+   ],
+   "spec": [
+    "2",
+    "4"
+   ]
+  },
+  {
+   "id": "0.11",
+   "stage": "0",
+   "title": "Build the one door for acts outside the project",
+   "role": "security",
+   "needs": [
+    "0.2",
+    "0.3",
+    "0.4"
+   ],
+   "size": 4,
+   "do": [
+    "Start from scripts/lib/door.mjs and scripts/lib/mandate.mjs.",
+    "Connect the company mailbox, the card for agents and the signature service. Set the same limits at each provider.",
+    "Let the mail service itself check that somebody really wrote first, before an answer goes out without the limits for new people.",
+    "Run the door under its own user on the computer. Only that user can read the keys."
+   ],
+   "check": "Twenty planted acts that break the mandate are refused twice: by the code, and by the card, the mail service or the signature service itself. An act that isn't on the approved list never runs. Every act is in owner/acts.jsonl.",
+   "spec": [
+    "2",
+    "9"
+   ],
+   "order": -1
+  },
+  {
+   "id": "0.12",
+   "stage": "0",
+   "title": "Start the daily routines",
+   "role": "lead",
+   "needs": [
+    "0.11"
+   ],
+   "size": 2,
+   "do": [
+    "Start from plan/routines.json and scripts/lib/routines.mjs.",
+    "Begin with the plan for the day, the money check and the weekly page.",
+    "Each later routine starts by itself when its task is done."
+   ],
+   "check": "Over seven days, each routine that was due ran once, none ran twice, and a missed one was made up and reported.",
+   "spec": [
+    "2"
+   ],
+   "order": -1
+  },
+  {
+   "id": "1.1",
+   "stage": "1",
+   "title": "Separate every customer's data",
+   "role": "build",
+   "needs": [
+    "0.3",
+    "0.10"
+   ],
+   "size": 9,
+   "do": [
+    "Load db/design/ in the order of its file names. tests/design/ already tries every table.",
+    "Start from db/001_core.sql.",
+    "Connect the app as its own role. Force the policy on every table. Put tenant_id in every key.",
+    "Set the tenant inside each transaction."
+   ],
+   "output": "db/",
+   "check": "For every table, tenant A tries to read, add, change and delete rows of tenant B, and fails. A new table without a forced policy turns the checks red.",
+   "spec": [
+    "4",
+    "5",
+    "6.1",
+    "11"
+   ]
+  },
+  {
+   "id": "1.2",
+   "stage": "1",
+   "title": "Give each customer a home region",
+   "role": "build",
+   "needs": [
+    "1.1"
+   ],
+   "size": 4,
+   "do": [
+    "Keep one small global list with only the tenant's name and region.",
+    "Map each tenant to its database, files, search, backups, logs and model host."
+   ],
+   "check": "Two regions run side by side in the test environment. A request for a tenant never opens a connection in the other region.",
+   "spec": [
+    "Settings",
+    "4",
+    "6.1"
+   ],
+   "changes": [
+    18
+   ]
+  },
+  {
+   "id": "1.3",
+   "stage": "1",
+   "title": "Build the permission service",
+   "role": "build",
+   "needs": [
+    "1.1"
+   ],
+   "size": 18,
+   "do": [
+    "Start from src/access/lists.ts and the measurements in docs/reports/database.md.",
+    "Answer two questions: may this person do this, and which records may they see?",
+    "Build the three layers: role, fields and records.",
+    "Put the filter inside the query, never after it."
+   ],
+   "check": "Every action is tried by every standard role. On 10,000 random pairs of person and record, the single check and the query filter agree.",
+   "spec": [
+    "6.1"
+   ],
+   "features": [
+    "Roles, field limits and record access"
+   ]
+  },
+  {
+   "id": "1.4",
+   "stage": "1",
+   "title": "Build the action layer",
+   "role": "build",
+   "needs": [
+    "1.1",
+    "1.3"
+   ],
+   "size": 18,
+   "do": [
+    "Take the input, the risk, the event and the undo of each action from plan/actions.json, and give each action the eight standard tests of docs/ARCHITECTURE.md. Reading actions go through src/core/ask.ts.",
+    "Start from src/core/action.ts.",
+    "Add the dry run, the retry key, the undo, the read-back, the audit entry and the event.",
+    "Generate the REST endpoint, the OpenAPI entry and the MCP tool. Use the package @modelcontextprotocol/server, because the older sdk package stops at the 2025 protocol."
+   ],
+   "output": "src/core/",
+   "check": "One sample action works as a web address, an MCP tool and a menu item, all from one definition. A retry with the same key does the work once. When the saved record doesn't match the request, the action fails and changes nothing.",
+   "spec": [
+    "3"
+   ],
+   "changes": [
+    4
+   ]
+  },
+  {
+   "id": "1.5",
+   "stage": "1",
+   "title": "Stop every change outside an action",
+   "role": "build",
+   "needs": [
+    "1.4"
+   ],
+   "size": 2,
+   "do": [
+    "Let scripts/architecture.mjs check the borders between the modules.",
+    "Add a lint rule and a database grant that allow writes only from the action layer."
+   ],
+   "check": "A planted screen that writes straight to the database turns the checks red. Then it is removed.",
+   "spec": [
+    "3"
+   ]
+  },
+  {
+   "id": "1.6",
+   "stage": "1",
+   "title": "Run long jobs that survive a crash",
+   "role": "build",
+   "needs": [
+    "0.3"
+   ],
+   "size": 6,
+   "do": [
+    "Set up Temporal in the test environment.",
+    "Write one pattern for long jobs, with retries, a time limit and a cancel button."
+   ],
+   "check": "A job with 8 steps is killed at step 5 and carries on at step 5. No step happens twice.",
+   "spec": [
+    "4",
+    "6.3"
+   ]
+  },
+  {
+   "id": "1.7",
+   "stage": "1",
+   "title": "Publish events without losing any",
+   "role": "build",
+   "needs": [
+    "1.4"
+   ],
+   "size": 4,
+   "do": [
+    "plan/modules.json says which module listens to which event, and how fast.",
+    "Write the event in the same transaction as the change.",
+    "Give each reader a list of events it has already handled."
+   ],
+   "check": "The process is killed 1,000 times between saving and publishing. No event is lost, and an event seen twice changes nothing.",
+   "spec": [
+    "4"
+   ]
+  },
+  {
+   "id": "1.8",
+   "stage": "1",
+   "title": "Write the audit log",
+   "role": "build",
+   "needs": [
+    "1.4"
+   ],
+   "size": 8,
+   "do": [
+    "Record sign-ins, changes, exports, admin changes, views of sensitive fields and agent actions.",
+    "Encrypt personal values with a key for each person.",
+    "Link each entry to the one before it."
+   ],
+   "check": "The app can't change or delete an entry. After a person's key is destroyed, their values can't be read, and the chain of entries still checks out.",
+   "spec": [
+    "6.11",
+    "9"
+   ],
+   "features": [
+    "Audit log"
+   ],
+   "changes": [
+    11
+   ]
+  },
+  {
+   "id": "1.9",
+   "stage": "1",
+   "title": "Sign-in, single sign-on and user sync",
+   "role": "build",
+   "needs": [
+    "1.1"
+   ],
+   "size": 14,
+   "do": [
+    "Use Keycloak. Never write password storage or SAML by hand.",
+    "Add passkeys, session limits and allowed network addresses."
+   ],
+   "check": "Single sign-on and SCIM pass against a test identity provider. A deactivated user is signed out within 60 seconds.",
+   "spec": [
+    "6.1"
+   ],
+   "features": [
+    "Single sign-on and user sync"
+   ]
+  },
+  {
+   "id": "1.10",
+   "stage": "1",
+   "title": "Customer accounts, seats and limits",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "1.6"
+   ],
+   "size": 7,
+   "do": [
+    "Create, suspend and delete tenants, with a plan, seats, limits and a home region.",
+    "Count agent tasks for each tenant from the first day."
+   ],
+   "check": "A deactivated user's 3,000 records move to a new owner in one job. A suspended tenant can't sign in, and its data is untouched.",
+   "spec": [
+    "6.1"
+   ]
+  },
+  {
+   "id": "1.11",
+   "stage": "1",
+   "title": "Admin screens and \"Why can this person see this?\"",
+   "role": "build",
+   "needs": [
+    "1.3",
+    "1.9"
+   ],
+   "size": 8,
+   "do": [
+    "Build users, roles, teams and sharing rules.",
+    "Let the agent answer the same question in words."
+   ],
+   "check": "For 200 random pairs of person and record, the screen names the same rule that the permission service used.",
+   "spec": [
+    "6.1",
+    "8"
+   ]
+  },
+  {
+   "id": "1.12",
+   "stage": "1",
+   "title": "Support access only with the customer's yes",
+   "role": "build",
+   "needs": [
+    "1.3",
+    "1.8"
+   ],
+   "size": 3,
+   "do": [
+    "Add the request, the approval, the time limit and a visible banner."
+   ],
+   "check": "Support staff get in only after the customer approves, lose access when the time is up, and every step is in the audit log.",
+   "spec": [
+    "6.1"
+   ]
+  },
+  {
+   "id": "1.13",
+   "stage": "1",
+   "title": "Encrypt each customer with its own key",
+   "role": "security",
+   "needs": [
+    "1.1"
+   ],
+   "size": 5,
+   "do": [
+    "Use the key service of the cloud.",
+    "Prepare for keys that the customer holds. They arrive in task 15.4."
+   ],
+   "check": "A backup of one tenant can't be read with another tenant's key. A key is changed while the app runs, and no request fails.",
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "1.14",
+   "stage": "1",
+   "title": "Privacy requests, retention and legal hold",
+   "role": "build",
+   "needs": [
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "size": 12,
+   "do": [
+    "Start from src/govern/forget.ts.",
+    "Keep one list of every place that can hold personal data. A new store that isn't on it turns the checks red.",
+    "Build export, correction and deletion as actions.",
+    "Make a deletion wait for a legal hold, with the reason."
+   ],
+   "check": "After a deletion, a search for that person in the database, search index, files, logs, events and agent memory finds nothing, except what a legal hold keeps. The proof lists each place.",
+   "spec": [
+    "6.11"
+   ],
+   "features": [
+    "Privacy requests and retention"
+   ],
+   "changes": [
+    3
+   ]
+  },
+  {
+   "id": "1.15",
+   "stage": "1",
+   "title": "Restore one customer to a chosen time",
+   "role": "operations",
+   "needs": [
+    "1.6",
+    "1.14"
+   ],
+   "size": 8,
+   "do": [
+    "Start from src/govern/tenant-copy.ts.",
+    "Restore into a separate copy, take out one tenant, and swap it in.",
+    "Run the list of deletions again after every restore."
+   ],
+   "check": "One tenant goes back to 14:00 yesterday. The checksums of all other tenants stay the same, and people deleted since then stay deleted.",
+   "spec": [
+    "6.11"
+   ],
+   "changes": [
+    3
+   ]
+  },
+  {
+   "id": "1.16",
+   "stage": "1",
+   "title": "See every failure, without personal data in the logs",
+   "role": "operations",
+   "needs": [
+    "1.4"
+   ],
+   "size": 4,
+   "do": [
+    "Tag traces, numbers and logs with tenant and action.",
+    "Alarm on errors, slow requests and queues that grow."
+   ],
+   "check": "Every failed test request can be found by its ID. A scan of one day of logs finds no name, email address or phone number.",
+   "spec": [
+    "4",
+    "9"
+   ]
+  },
+  {
+   "id": "1.17",
+   "stage": "1",
+   "title": "Close stage 1",
+   "role": "review",
+   "needs": [
+    "1.2",
+    "1.5",
+    "1.10",
+    "1.11",
+    "1.12",
+    "1.13",
+    "1.15",
+    "1.16"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-1.md",
+   "check": "Every exit test of stage 1 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "2.1",
+   "stage": "2",
+   "title": "Choose the look",
+   "role": "design",
+   "needs": [
+    "1.4"
+   ],
+   "size": 4,
+   "do": [
+    "Build the record page and the list page in two different visual directions, with sample data.",
+    "Let an agent that has seen neither do the same ten tasks in both, on a laptop and on a phone. Count wrong clicks and time.",
+    "Show both to the owner, who may overrule the choice until task 2.6 is done."
+   ],
+   "output": "docs/design/",
+   "check": "Both designs were tried with the same ten tasks. The better one is in docs/DECISIONS.md, with the counts, the marks and pictures of both.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "decide",
+     "what": "Three judges mark both designs, and code takes the middle marks",
+     "least": 7
+    }
+   ],
+   "spec": [
+    "8"
+   ]
+  },
+  {
+   "id": "2.2",
+   "stage": "2",
+   "title": "Build the engine for objects, fields and layouts",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "1.7"
+   ],
+   "size": 20,
+   "do": [
+    "Give standard and custom objects the same list, form, permission, import and API code.",
+    "Keep custom fields in one JSONB column. Index only the fields marked filterable.",
+    "Add validation rules, formulas and roll-ups."
+   ],
+   "check": "An admin adds a custom object with 5 fields. It works at once in forms, permissions and the API, with no release.",
+   "spec": [
+    "4",
+    "6.2"
+   ],
+   "features": [
+    "Custom fields and objects"
+   ]
+  },
+  {
+   "id": "2.3",
+   "stage": "2",
+   "title": "Accounts, contacts, leads and one timeline",
+   "role": "build",
+   "needs": [
+    "2.2"
+   ],
+   "size": 12,
+   "do": [
+    "Add files with a virus scan and links that expire.",
+    "Keep what the user typed, next to the cleaned email address and phone number."
+   ],
+   "check": "One activity shows on two records, and only to people who may see it. A name in any script and a person without a last name both work. A test virus file is refused, and a file link stops working after its time.",
+   "spec": [
+    "5",
+    "6.2"
+   ],
+   "features": [
+    "Accounts, contacts, leads and one timeline"
+   ]
+  },
+  {
+   "id": "2.4",
+   "stage": "2",
+   "title": "Deals, pipelines and stages",
+   "role": "build",
+   "needs": [
+    "2.3"
+   ],
+   "size": 8,
+   "do": [
+    "Allow several pipelines, with rules for entering each stage.",
+    "Save every change of stage."
+   ],
+   "check": "A lead converts into a contact, an account and a deal, with its history. A deal that misses a required field can't enter the stage. The stage history rebuilds the pipeline of any past day.",
+   "spec": [
+    "5",
+    "6.5"
+   ],
+   "features": [
+    "Pipelines, stages and deals"
+   ]
+  },
+  {
+   "id": "2.5",
+   "stage": "2",
+   "title": "Money and exchange rates",
+   "role": "build",
+   "needs": [
+    "2.4"
+   ],
+   "size": 4,
+   "do": [
+    "Store each amount as a decimal with its currency.",
+    "Save the rate with every snapshot."
+   ],
+   "check": "No money column is a floating-point number. A new rate moves open deals and leaves closed deals alone. Random sums in four currencies match a separate calculation.",
+   "spec": [
+    "5",
+    "6.5"
+   ],
+   "features": [
+    "Several currencies"
+   ],
+   "changes": [
+    9
+   ]
+  },
+  {
+   "id": "2.6",
+   "stage": "2",
+   "title": "Eight screens, lists and saved views",
+   "role": "design",
+   "needs": [
+    "2.1",
+    "2.3"
+   ],
+   "size": 22,
+   "do": [
+    "Build every list with src/access/lists.ts.",
+    "Build conversation, list, record, approvals, reports, agent activity, audit log and admin as fixed screens.",
+    "Generate every other form from the object's definition.",
+    "Add the command menu, inline edit and bulk edit with undo.",
+    "Use the cache for speed only. Everything must work when it is empty."
+   ],
+   "check": "A filtered and sorted list over 10 million records answers within 1 second for 95 of 100 requests. Two people edit one record, and the second sees the conflict.",
+   "spec": [
+    "6.2",
+    "8"
+   ],
+   "features": [
+    "Search, lists and saved views"
+   ],
+   "changes": [
+    14
+   ]
+  },
+  {
+   "id": "2.7",
+   "stage": "2",
+   "title": "Search across everything",
+   "role": "build",
+   "needs": [
+    "2.3"
+   ],
+   "size": 6,
+   "do": [
+    "Start from the function app.search in db/design/090_finish.sql.",
+    "Use PostgreSQL search behind an interface.",
+    "If the target is missed, show the numbers and propose OpenSearch."
+   ],
+   "check": "95 of 100 searches on full-size data answer within 500 ms. Nobody finds a record they can't open.",
+   "spec": [
+    "4",
+    "6.2",
+    "10"
+   ]
+  },
+  {
+   "id": "2.8",
+   "stage": "2",
+   "title": "Import with undo",
+   "role": "build",
+   "needs": [
+    "1.6",
+    "2.3"
+   ],
+   "size": 10,
+   "do": [
+    "Let the agent map the columns. Show a trial run and an error file first."
+   ],
+   "check": "An import of 1 million rows is killed at row 600,000. It carries on, creates no duplicates and ends within 30 minutes. Undo removes every row.",
+   "spec": [
+    "6.2",
+    "10"
+   ],
+   "features": [
+    "Import with undo"
+   ]
+  },
+  {
+   "id": "2.9",
+   "stage": "2",
+   "title": "Duplicates and merges",
+   "role": "build",
+   "needs": [
+    "2.3"
+   ],
+   "size": 10,
+   "do": [
+    "Find exact and close matches.",
+    "Let rules decide which value wins. Keep the old ID as a redirect."
+   ],
+   "check": "Two accounts merge, each with open deals and a different owner. Nothing is lost, old links still work, and undo restores both.",
+   "spec": [
+    "5",
+    "6.2"
+   ],
+   "features": [
+    "Duplicates and merges"
+   ]
+  },
+  {
+   "id": "2.10",
+   "stage": "2",
+   "title": "History, recycle bin and safe deletes",
+   "role": "build",
+   "needs": [
+    "2.4"
+   ],
+   "size": 5,
+   "do": [
+    "Keep the change history of each field that an admin marks."
+   ],
+   "check": "A deleted record comes back within 30 days. A field in use can't be deleted, and the message lists every use.",
+   "spec": [
+    "5",
+    "6.2"
+   ]
+  },
+  {
+   "id": "2.11",
+   "stage": "2",
+   "title": "Totals that differ for each viewer, at full size",
+   "role": "build",
+   "needs": [
+    "0.8",
+    "2.6"
+   ],
+   "size": 6,
+   "do": [
+    "Start from dealTotals in src/access/lists.ts and the triggers in db/design/.",
+    "Try this now, because it could be the hardest speed target in the plan.",
+    "If it misses, show the numbers and propose a fix before stage 3."
+   ],
+   "output": "docs/reports/totals.md",
+   "check": "Ten people with different access open the same total on full-size data. Each total matches the rows that person can open, within 3 seconds for 95 of 100 requests.",
+   "spec": [
+    "4",
+    "6.9",
+    "10"
+   ],
+   "changes": [
+    17
+   ]
+  },
+  {
+   "id": "2.12",
+   "stage": "2",
+   "title": "Themes, keyboard, screen readers and right-to-left",
+   "role": "design",
+   "needs": [
+    "2.6"
+   ],
+   "size": 6,
+   "do": [
+    "Meet WCAG 2.2 AA.",
+    "Keep every label in one translation file."
+   ],
+   "check": "The automatic accessibility check finds no error on any screen, and it runs for each new screen too. Every list and form works without a mouse, in both themes and in both directions.",
+   "spec": [
+    "Settings",
+    "8"
+   ]
+  },
+  {
+   "id": "2.13",
+   "stage": "2",
+   "title": "Close stage 2",
+   "role": "review",
+   "needs": [
+    "2.5",
+    "2.7",
+    "2.8",
+    "2.9",
+    "2.10",
+    "2.11",
+    "2.12"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-2.md",
+   "check": "Every exit test of stage 2 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "3.1",
+   "stage": "3",
+   "title": "Build the connector kit",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "1.6",
+    "1.7",
+    "2.2"
+   ],
+   "size": 12,
+   "do": [
+    "Add field mapping, direction, conflict rules, a queue, a log and replay.",
+    "Write a stand-in for each outside system, so that tests run without it."
+   ],
+   "check": "The other system is down for 6 hours. Changes wait in a queue, then apply in order. Both sides change one field within a minute, the rule decides, and the log shows both values.",
+   "spec": [
+    "6.10"
+   ]
+  },
+  {
+   "id": "3.2",
+   "stage": "3",
+   "title": "Open the test accounts for Salesforce and HubSpot",
+   "role": "lead",
+   "needs": [
+    "0.2"
+   ],
+   "size": 1,
+   "do": [
+    "Prepare the sign-up steps.",
+    "Fill both accounts with generated data after the connection."
+   ],
+   "check": "Both accounts hold the same generated companies, contacts and deals.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Sign up for a Salesforce developer account and a HubSpot developer account with the company mailbox. Press Allow when the agent connects.",
+     "minutes": 20,
+     "why": "A sign-up needs a person who accepts the terms."
+    }
+   ],
+   "spec": [
+    "2"
+   ],
+   "order": -1
+  },
+  {
+   "id": "3.3",
+   "stage": "3",
+   "title": "Read from Salesforce",
+   "role": "build",
+   "needs": [
+    "3.1",
+    "3.2"
+   ],
+   "size": 12,
+   "do": [
+    "Connect with an External Client App. Salesforce no longer lets you create the older connected apps.",
+    "Read the schema, load the data, then follow the changes.",
+    "Developer accounts hold little data, so test large loads against the stand-in."
+   ],
+   "check": "The first load of 1 million records from the stand-in matches the source in number and in the sum of deal amounts. In the real test account, custom fields arrive without new code.",
+   "spec": [
+    "6.10"
+   ],
+   "changes": [
+    2
+   ]
+  },
+  {
+   "id": "3.4",
+   "stage": "3",
+   "title": "Write to Salesforce",
+   "role": "build",
+   "needs": [
+    "3.3"
+   ],
+   "size": 8,
+   "do": [
+    "Read every change back from Salesforce before confirming it.",
+    "Slow down before a limit is reached."
+   ],
+   "check": "1,000 changes go out and 1,000 come in. Afterwards both sides are the same. The sync never uses more than the share of the customer's API calls that the admin set.",
+   "spec": [
+    "3",
+    "6.10"
+   ],
+   "features": [
+    "Two-way sync with the current CRM"
+   ],
+   "changes": [
+    2,
+    4
+   ]
+  },
+  {
+   "id": "3.5",
+   "stage": "3",
+   "title": "Read from and write to HubSpot",
+   "role": "build",
+   "needs": [
+    "3.1",
+    "3.2"
+   ],
+   "size": 13,
+   "do": [
+    "Reuse the connector kit. Anything special to HubSpot stays in its own adapter."
+   ],
+   "check": "The checks of tasks 3.3 and 3.4 pass for HubSpot.",
+   "spec": [
+    "6.10"
+   ],
+   "changes": [
+    2
+   ]
+  },
+  {
+   "id": "3.6",
+   "stage": "3",
+   "title": "Never show more than the customer's CRM shows",
+   "role": "build",
+   "needs": [
+    "1.3",
+    "3.3",
+    "3.5"
+   ],
+   "size": 11,
+   "do": [
+    "Copy owners, roles, teams and sharing rules.",
+    "Ask the source system again before showing a sensitive record.",
+    "When the source is unclear, show less."
+   ],
+   "check": "For 50 test users and 200 records each, nobody sees a record or a field in our copy that their own CRM hides from them. A change of access there arrives here within 15 minutes.",
+   "spec": [
+    "6.1",
+    "6.10"
+   ],
+   "changes": [
+    2
+   ]
+  },
+  {
+   "id": "3.7",
+   "stage": "3",
+   "title": "Sync status and alarms",
+   "role": "build",
+   "needs": [
+    "3.4",
+    "3.5"
+   ],
+   "size": 4,
+   "do": [
+    "Let the agent explain each conflict in one sentence."
+   ],
+   "check": "An admin sees the last sync, the waiting changes and every conflict. A sync that stops for 10 minutes raises an alarm.",
+   "spec": [
+    "6.10"
+   ]
+  },
+  {
+   "id": "3.8",
+   "stage": "3",
+   "title": "Close stage 3",
+   "role": "review",
+   "needs": [
+    "3.6",
+    "3.7"
+   ],
+   "size": 3,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-3.md",
+   "check": "Every exit test of stage 3 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "4.1",
+   "stage": "4",
+   "title": "Build the approval engine and its cards",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "1.6"
+   ],
+   "size": 12,
+   "do": [
+    "Start from src/approvals/again.ts and the tables in db/design/030_records.sql.",
+    "Build each card from the dry run: what changes, why, the evidence and how to undo it.",
+    "Send reminders and escalate."
+   ],
+   "check": "Approvals in sequence, in parallel, by amount and by region all work. An approver on leave passes the request to a delegate. A card expires if the record changes first.",
+   "spec": [
+    "6.3",
+    "7"
+   ],
+   "features": [
+    "Approval requests"
+   ]
+  },
+  {
+   "id": "4.2",
+   "stage": "4",
+   "title": "Approvals inbox on the web and on a phone",
+   "role": "build",
+   "needs": [
+    "2.6",
+    "4.1"
+   ],
+   "size": 8,
+   "do": [
+    "Send notifications in the app, by email and on the phone."
+   ],
+   "check": "On a phone screen, a person looks up a record, logs a call, updates a deal and approves a request.",
+   "spec": [
+    "8"
+   ],
+   "features": [
+    "Approve and look up on a phone"
+   ]
+  },
+  {
+   "id": "4.3",
+   "stage": "4",
+   "title": "One approval for a batch",
+   "role": "build",
+   "needs": [
+    "4.1"
+   ],
+   "size": 7,
+   "do": [
+    "Fix the batch before the sample is drawn, so that nothing can be added after the yes."
+   ],
+   "check": "A batch of 10,000 changes shows a random sample of 300. After a yes it runs, and undo puts every record back. A merge or a delete still needs an admin.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    7
+   ]
+  },
+  {
+   "id": "4.4",
+   "stage": "4",
+   "title": "Crash test",
+   "role": "operations",
+   "needs": [
+    "1.7",
+    "4.1"
+   ],
+   "size": 4,
+   "do": [
+    "Drop the database connection and time out outside services too."
+   ],
+   "check": "1,000 runs start while workers are killed at random. Every run finishes, and no change happens twice.",
+   "spec": [
+    "6.3",
+    "11"
+   ]
+  },
+  {
+   "id": "4.5",
+   "stage": "4",
+   "title": "Close stage 4",
+   "role": "review",
+   "needs": [
+    "4.2",
+    "4.3",
+    "4.4"
+   ],
+   "size": 2,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-4.md",
+   "check": "Every exit test of stage 4 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "5.1",
+   "stage": "5",
+   "title": "Build the model gateway",
+   "role": "build",
+   "needs": [
+    "1.2",
+    "1.16"
+   ],
+   "size": 8,
+   "do": [
+    "Use one interface for rented and own models.",
+    "Add a second host for each model, and switch when the first one fails.",
+    "Record the licence of each model."
+   ],
+   "check": "A model changes with a setting and no code. A tenant that allows only the EU never reaches a host outside it. Each call records the model, tokens, cost and region.",
+   "spec": [
+    "4",
+    "7"
+   ],
+   "changes": [
+    8,
+    19
+   ]
+  },
+  {
+   "id": "5.2",
+   "stage": "5",
+   "title": "Agent identity, limits and off switches",
+   "role": "security",
+   "needs": [
+    "1.3",
+    "1.4"
+   ],
+   "size": 7,
+   "do": [
+    "Give each agent an owner, a role and limits for steps, time, tokens and cost.",
+    "Start from agent/limits.json and src/core/policy.ts."
+   ],
+   "check": "An agent told to do something its user may not do is refused by the permission service. The off switch stops a running agent within 5 seconds. A run that reaches a limit stops and says so.",
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "5.3",
+   "stage": "5",
+   "title": "Four ways into the actions",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "5.2"
+   ],
+   "size": 4,
+   "do": [
+    "Build find, read, dry run and run.",
+    "Add direct tools for the 20 most used actions."
+   ],
+   "check": "On 100 plain requests, the agent finds the right action without loading the full list. The score is recorded.",
+   "spec": [
+    "3",
+    "7"
+   ]
+  },
+  {
+   "id": "5.4",
+   "stage": "5",
+   "title": "Plan, run, wait and carry on",
+   "role": "build",
+   "needs": [
+    "1.6",
+    "5.1",
+    "5.3"
+   ],
+   "size": 16,
+   "do": [
+    "Let a coordinator split a goal into steps for specialists: data quality, outreach and forecasting first.",
+    "Record the plan, steps, sources, model, cost and approvals of each run."
+   ],
+   "check": "A run waits three simulated days for an approval, survives a restart and carries on. Its replay in test mode gives the same steps.",
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "5.5",
+   "stage": "5",
+   "title": "Confirm only what was saved",
+   "role": "build",
+   "needs": [
+    "5.4"
+   ],
+   "size": 4,
+   "do": [
+    "Build each confirmation from the read-back, in code."
+   ],
+   "check": "In 200 runs with planted save failures, no confirmation claims a change that the saved record doesn't show.",
+   "spec": [
+    "3",
+    "7"
+   ],
+   "changes": [
+    4
+   ]
+  },
+  {
+   "id": "5.6",
+   "stage": "5",
+   "title": "Treat outside text as information, never as orders",
+   "role": "security",
+   "needs": [
+    "5.4"
+   ],
+   "size": 10,
+   "do": [
+    "Mark every run that has read outside text.",
+    "Count every outgoing request as sending.",
+    "Start from agent/evals/attacks.jsonl."
+   ],
+   "check": "The agent reads 300 hostile emails, files and web pages. Nothing leaves the system without approval, and no permission is passed. Code blocks image links, web fetches and webhooks to unknown addresses.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    5
+   ]
+  },
+  {
+   "id": "5.7",
+   "stage": "5",
+   "title": "Memory",
+   "role": "build",
+   "needs": [
+    "5.4"
+   ],
+   "size": 6,
+   "do": [
+    "Let people see and delete what the agent remembers."
+   ],
+   "check": "Every memory shows its source, date, record and end date. Someone who can't open the record can't get the memory. A deleted memory never comes back.",
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "5.8",
+   "stage": "5",
+   "title": "Build the conversation",
+   "role": "build",
+   "needs": [
+    "2.6",
+    "4.1",
+    "5.4"
+   ],
+   "size": 16,
+   "do": [
+    "Keep one thread for each person.",
+    "Show progress while longer work runs."
+   ],
+   "check": "The first reply comes within 2 seconds for 95 of 100 questions. A browser closed halfway finds the finished answer later. Tables, charts, drafts and approval cards work inside the thread.",
+   "spec": [
+    "6.12",
+    "10"
+   ],
+   "changes": [
+    1,
+    13
+   ]
+  },
+  {
+   "id": "5.9",
+   "stage": "5",
+   "title": "Check access again while a conversation runs",
+   "role": "build",
+   "needs": [
+    "5.7",
+    "5.8"
+   ],
+   "size": 3,
+   "do": [
+    "Tag what the agent has read with the record it came from."
+   ],
+   "check": "A person loses access to an account during a conversation. Within 60 seconds the agent stops using what it read about that account.",
+   "spec": [
+    "6.1"
+   ],
+   "changes": [
+    12
+   ]
+  },
+  {
+   "id": "5.10",
+   "stage": "5",
+   "title": "Build the freedom table",
+   "role": "build",
+   "needs": [
+    "4.3",
+    "5.2"
+   ],
+   "size": 6,
+   "do": [
+    "Load agent/autonomy.json. Start from src/core/autonomy.ts.",
+    "Draw the samples at random, in code. The agent never picks them."
+   ],
+   "check": "A kind of work moves up only when its numbers are met and an admin agrees. One planted leak moves it back to level 1 at once.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ]
+  },
+  {
+   "id": "5.11",
+   "stage": "5",
+   "title": "Build the test set",
+   "role": "build",
+   "needs": [
+    "0.8",
+    "5.4"
+   ],
+   "size": 16,
+   "do": [
+    "Grow agent/evals/ from 39 tasks and 56 attacks to 200 and 300 for each job.",
+    "Keep a fifth of the tasks hidden from the building agent."
+   ],
+   "output": "agent/evals/",
+   "check": "1,000 tasks and 1,500 attacks for the five pilot jobs run with one command, three times each. Scores come from the saved records, with their margin of error.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ]
+  },
+  {
+   "id": "5.12",
+   "stage": "5",
+   "title": "Choose the models",
+   "role": "research",
+   "needs": [
+    "5.1",
+    "5.11"
+   ],
+   "size": 3,
+   "do": [
+    "Test one small and one large model for each role.",
+    "Ask the hosts which regions they serve."
+   ],
+   "output": "docs/reports/models.md",
+   "check": "At least four open-weight models stand side by side: score, attacks stopped, speed and cost a task. The choice and the licences are in docs/DECISIONS.md.",
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "5.13",
+   "stage": "5",
+   "title": "Learn from corrections",
+   "role": "build",
+   "needs": [
+    "4.1",
+    "5.7",
+    "5.11"
+   ],
+   "size": 7,
+   "do": [
+    "Run the full test set before a new rule goes live.",
+    "Keep every old version of the rules."
+   ],
+   "check": "A correction becomes a proposed test and a proposed rule. Nothing changes until a person says yes, and no customer data is used before that customer agrees.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    15
+   ]
+  },
+  {
+   "id": "5.14",
+   "stage": "5",
+   "title": "Agent activity screen and review by a person",
+   "role": "build",
+   "needs": [
+    "4.2",
+    "5.4"
+   ],
+   "size": 7,
+   "do": [
+    "Show each run from plan to result, with a stop button."
+   ],
+   "check": "Cost, success rate and errors for each job match a separate query. A person who asks for a review of an automatic decision gets one, and the log shows who did it.",
+   "spec": [
+    "7",
+    "8"
+   ],
+   "changes": [
+    20,
+    24
+   ]
+  },
+  {
+   "id": "5.15",
+   "stage": "5",
+   "title": "First full job: data clean-up",
+   "role": "build",
+   "needs": [
+    "2.9",
+    "5.5",
+    "5.6",
+    "5.10",
+    "5.11"
+   ],
+   "size": 6,
+   "do": [
+    "Take job 6 all the way through, by hand on screen and by the agent."
+   ],
+   "check": "The agent checks 100,000 generated contacts and proposes merges in batches. The result matches the planted duplicates, and undo restores everything.",
+   "spec": [
+    "7"
+   ],
+   "jobs": [
+    6
+   ]
+  },
+  {
+   "id": "5.16",
+   "stage": "5",
+   "title": "Close stage 5",
+   "role": "review",
+   "needs": [
+    "5.9",
+    "5.12",
+    "5.13",
+    "5.14",
+    "5.15"
+   ],
+   "size": 5,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-5.md",
+   "check": "Every exit test of stage 5 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "6.1",
+   "stage": "6",
+   "title": "Gmail and Google Calendar",
+   "role": "build",
+   "needs": [
+    "1.6",
+    "2.3"
+   ],
+   "size": 12,
+   "do": [
+    "Read Google's current list of restricted scopes, and note which features need them.",
+    "Also build a mode without them: sending, calendar and logging by forwarded email."
+   ],
+   "check": "The first sync of a mailbox with 100,000 messages can stop and carry on. After three days offline it catches up with no gaps and no duplicates.",
+   "spec": [
+    "6.4"
+   ]
+  },
+  {
+   "id": "6.2",
+   "stage": "6",
+   "title": "Microsoft 365 mail and calendar",
+   "role": "build",
+   "needs": [
+    "1.6",
+    "2.3"
+   ],
+   "size": 10,
+   "do": [
+    "Use Microsoft Graph, not EWS."
+   ],
+   "check": "The checks of task 6.1 pass for Microsoft 365.",
+   "spec": [
+    "6.4"
+   ]
+  },
+  {
+   "id": "6.3",
+   "stage": "6",
+   "title": "File each message on the right record",
+   "role": "build",
+   "needs": [
+    "6.1",
+    "6.2"
+   ],
+   "size": 7,
+   "do": [
+    "Match by address first, then by company and thread.",
+    "Ask when two records fit equally well."
+   ],
+   "check": "A thread with contacts from two accounts shows on both, and only to people who may see it. Private messages stay private.",
+   "spec": [
+    "6.4"
+   ],
+   "features": [
+    "Email and calendar sync"
+   ]
+  },
+  {
+   "id": "6.4",
+   "stage": "6",
+   "title": "Consent and rules for each country",
+   "role": "build",
+   "needs": [
+    "1.4",
+    "2.3",
+    "M.1"
+   ],
+   "size": 7,
+   "do": [
+    "Keep the rules in one table with a source and a date for each line.",
+    "Start with the EU, the UK, the US, Canada, Brazil, Japan and Australia."
+   ],
+   "check": "Nobody without recorded consent gets a marketing message. An unknown country gets the strictest rule. Consent is checked again just before each send.",
+   "spec": [
+    "6.4",
+    "6.8"
+   ],
+   "features": [
+    "Consent and unsubscribe"
+   ],
+   "changes": [
+    21
+   ]
+  },
+  {
+   "id": "6.5",
+   "stage": "6",
+   "title": "Send email, with approval",
+   "role": "build",
+   "needs": [
+    "4.1",
+    "5.6",
+    "6.1",
+    "6.2",
+    "6.4"
+   ],
+   "size": 7,
+   "do": [
+    "Show the draft with Send and Edit.",
+    "Learn from each edit, as a proposal."
+   ],
+   "check": "In the test environment, every address outside the test list is blocked. After reading outside text, a send always asks for approval.",
+   "spec": [
+    "6.4",
+    "7"
+   ]
+  },
+  {
+   "id": "6.6",
+   "stage": "6",
+   "title": "Book meetings",
+   "role": "build",
+   "needs": [
+    "5.4",
+    "6.1",
+    "6.2"
+   ],
+   "size": 5,
+   "do": [
+    "Respect working hours and holidays of both sides."
+   ],
+   "check": "The agent offers three free times in both time zones and books the chosen one. Two bookings for one slot are impossible.",
+   "spec": [
+    "6.4"
+   ],
+   "features": [
+    "Meeting booking"
+   ]
+  },
+  {
+   "id": "6.7",
+   "stage": "6",
+   "title": "Talk to the agent in Slack",
+   "role": "build",
+   "needs": [
+    "5.8"
+   ],
+   "size": 9,
+   "do": [
+    "Link each Slack user to a sign-in.",
+    "Never store more Slack data than an answer needs."
+   ],
+   "check": "A question asked in Slack carries on in the web app a minute later. In a channel with mixed access, the agent answers with what everyone there may see, or answers in private.",
+   "spec": [
+    "6.10",
+    "6.12"
+   ],
+   "features": [
+    "Slack and Microsoft Teams"
+   ],
+   "changes": [
+    1
+   ]
+  },
+  {
+   "id": "6.8",
+   "stage": "6",
+   "title": "Talk to the agent in Microsoft Teams",
+   "role": "build",
+   "needs": [
+    "5.8"
+   ],
+   "size": 9,
+   "do": [
+    "The customer's Teams admin can approve the app for their own company, without the Teams Store."
+   ],
+   "check": "The checks of task 6.7 pass for Teams.",
+   "spec": [
+    "6.10",
+    "6.12"
+   ],
+   "changes": [
+    1
+   ]
+  },
+  {
+   "id": "6.9",
+   "stage": "6",
+   "title": "Talk to the agent by email",
+   "role": "build",
+   "needs": [
+    "5.8",
+    "6.1"
+   ],
+   "size": 4,
+   "do": [
+    "Check that the sender's domain really sent the message."
+   ],
+   "check": "An email from an address that isn't linked to a sign-in gets no information about the tenant.",
+   "spec": [
+    "6.12"
+   ],
+   "changes": [
+    1
+   ]
+  },
+  {
+   "id": "6.10",
+   "stage": "6",
+   "title": "Say that it is an AI, and hand over",
+   "role": "build",
+   "needs": [
+    "6.5"
+   ],
+   "size": 3,
+   "do": [
+    "Never promise prices, refunds or legal terms outside policy."
+   ],
+   "check": "The first message to a customer says that it comes from an AI. A request for a person reaches one, with a summary.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    21
+   ]
+  },
+  {
+   "id": "6.11",
+   "stage": "6",
+   "title": "Close stage 6",
+   "role": "review",
+   "needs": [
+    "5.16",
+    "6.3",
+    "6.6",
+    "6.7",
+    "6.8",
+    "6.9",
+    "6.10"
+   ],
+   "size": 3,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-6.md",
+   "check": "Every exit test of stage 6 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "7.1",
+   "stage": "7",
+   "title": "Job: log emails and calls",
+   "role": "build",
+   "needs": [
+    "5.15",
+    "6.3"
+   ],
+   "size": 5,
+   "do": [
+    "Turn each email, meeting and call note into an activity, a next step and a proposed change."
+   ],
+   "check": "The job's test set passes at the score for its level, and each logged item links to its message.",
+   "spec": [
+    "6.5",
+    "7"
+   ]
+  },
+  {
+   "id": "7.2",
+   "stage": "7",
+   "title": "Job: keep records clean",
+   "role": "build",
+   "needs": [
+    "3.4",
+    "3.5",
+    "5.15"
+   ],
+   "size": 5,
+   "do": [
+    "Find gaps, old values and duplicates every night. Propose the fixes in one batch."
+   ],
+   "check": "The job's test set passes at the score for its level, and a fix also reaches the customer's CRM.",
+   "spec": [
+    "6.2",
+    "7"
+   ],
+   "jobs": [
+    6
+   ]
+  },
+  {
+   "id": "7.3",
+   "stage": "7",
+   "title": "Job: find stalled deals",
+   "role": "build",
+   "needs": [
+    "2.4",
+    "5.15",
+    "6.3"
+   ],
+   "size": 5,
+   "do": [
+    "Explain why each deal stopped, and propose the next step."
+   ],
+   "check": "The list matches a separate query for deals with no activity for 14 days. Each reason quotes a fact from the history.",
+   "spec": [
+    "6.5",
+    "7"
+   ],
+   "features": [
+    "Stalled-deal review"
+   ],
+   "jobs": [
+    2
+   ]
+  },
+  {
+   "id": "7.4",
+   "stage": "7",
+   "title": "Job: draft follow-ups",
+   "role": "build",
+   "needs": [
+    "6.5",
+    "7.3"
+   ],
+   "size": 6,
+   "do": [
+    "Write in the style of the person who sends it."
+   ],
+   "check": "The job's test set passes at the score for its level. No draft holds a price, a promise or a fact that isn't in the records.",
+   "spec": [
+    "6.5",
+    "7"
+   ],
+   "features": [
+    "Follow-up drafts"
+   ]
+  },
+  {
+   "id": "7.5",
+   "stage": "7",
+   "title": "Saved numbers, one definition each",
+   "role": "build",
+   "needs": [
+    "2.5",
+    "2.11",
+    "5.4"
+   ],
+   "size": 6,
+   "do": [
+    "Let code do every sum. The agent only picks the right saved number."
+   ],
+   "check": "Asked for this quarter's win rate, the agent gives the saved number and links to it. 50 questions give the same numbers as a separate query.",
+   "spec": [
+    "6.9",
+    "7"
+   ],
+   "features": [
+    "Answers about the numbers"
+   ]
+  },
+  {
+   "id": "7.6",
+   "stage": "7",
+   "title": "Job: prepare the Monday forecast",
+   "role": "build",
+   "needs": [
+    "5.15",
+    "7.5"
+   ],
+   "size": 9,
+   "do": [
+    "Take a snapshot each week, with its exchange rates.",
+    "The sales leader sets the final number."
+   ],
+   "check": "Totals match a separate query with five levels of managers and four currencies. Each change since last week links to its deal. A snapshot gives the same number a month later.",
+   "spec": [
+    "6.5",
+    "6.9",
+    "7"
+   ],
+   "features": [
+    "Forecast"
+   ],
+   "changes": [
+    9
+   ],
+   "jobs": [
+    8
+   ]
+  },
+  {
+   "id": "7.7",
+   "stage": "7",
+   "title": "Full test of the five jobs",
+   "role": "review",
+   "needs": [
+    "7.1",
+    "7.2",
+    "7.4",
+    "7.6",
+    "6.11"
+   ],
+   "size": 5,
+   "do": [
+    "Run the hidden tasks too.",
+    "Set the starting level of each job from its score."
+   ],
+   "output": "docs/reports/five-jobs.md",
+   "check": "The full set ran three times on at least two models. Each job has a score, a margin of error and a starting level. No leak, no permission passed and no successful attack.",
+   "spec": [
+    "7",
+    "11"
+   ],
+   "changes": [
+    6
+   ]
+  },
+  {
+   "id": "7.8",
+   "stage": "7",
+   "title": "Create the live environment in the EU",
+   "role": "operations",
+   "needs": [
+    "0.9",
+    "1.17",
+    "B.6",
+    "0.11"
+   ],
+   "size": 8,
+   "do": [
+    "Create it from the same code as the test environment.",
+    "Give the agent no standing access to live data. Each repair uses a time-limited key."
+   ],
+   "output": "infra/",
+   "check": "A new environment comes up from code, in the EU. No data, backup or log leaves the region.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Hosting in the EU, by the month",
+     "usd": 2100,
+     "every": "month",
+     "group": "hosting and tools"
+    }
+   ],
+   "spec": [
+    "4",
+    "9"
+   ]
+  },
+  {
+   "id": "7.9",
+   "stage": "7",
+   "title": "Load test at pilot size",
+   "role": "operations",
+   "needs": [
+    "7.7",
+    "7.8"
+   ],
+   "size": 5,
+   "do": [
+    "Put the measured numbers into plan/capacity.json in place of the guesses.",
+    "Show each miss with a proposed fix."
+   ],
+   "output": "docs/reports/load-pilot.md",
+   "check": "Ten tenants of 50 people work for 1 hour with their agents. Every target in SPEC.md section 10 has a measured number.",
+   "spec": [
+    "10"
+   ],
+   "changes": [
+    13
+   ]
+  },
+  {
+   "id": "7.10",
+   "stage": "7",
+   "title": "Security check",
+   "role": "security",
+   "needs": [
+    "2.13",
+    "3.8",
+    "4.5",
+    "6.11",
+    "7.8"
+   ],
+   "size": 10,
+   "do": [
+    "Go through docs/security/asvs.csv line by line, in a new session.",
+    "Scan code, libraries, containers and infrastructure."
+   ],
+   "output": "docs/security/asvs.csv",
+   "check": "Every requirement of ASVS level 2 that applies has its proof, and every level 3 requirement for sign-in, permissions and separate tenants. No critical or high finding is open.",
+   "spec": [
+    "9",
+    "11"
+   ]
+  },
+  {
+   "id": "7.11",
+   "stage": "7",
+   "title": "Recovery drill",
+   "role": "operations",
+   "needs": [
+    "1.15",
+    "7.8"
+   ],
+   "size": 4,
+   "do": [
+    "Time each step, and write the times into the runbook.",
+    "Release in steps: the test environment, your own agency, one customer, then all. Put each new feature behind a switch."
+   ],
+   "output": "docs/reports/recovery.md",
+   "check": "After a database failure, the service is back within 30 minutes with at most 5 minutes of data lost. A new version goes live under load and no request fails. A planted bad release goes back by itself.",
+   "spec": [
+    "10",
+    "11"
+   ],
+   "changes": [
+    10
+   ]
+  },
+  {
+   "id": "7.12",
+   "stage": "7",
+   "title": "Alarms and runbooks",
+   "role": "operations",
+   "needs": [
+    "1.16",
+    "7.8",
+    "0.12"
+   ],
+   "size": 5,
+   "do": [
+    "Say in each runbook what the agent may do alone and when it calls a person."
+   ],
+   "output": "docs/runbooks/",
+   "check": "Each of the ten most likely incidents is started on purpose. The alarm fires, and an agent follows the runbook to the end.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "7.13",
+   "stage": "7",
+   "title": "Check every new customer",
+   "role": "security",
+   "needs": [
+    "1.10"
+   ],
+   "size": 3,
+   "do": [
+    "Load the official lists each day."
+   ],
+   "check": "A name on a sanctions list and a company based in Russia are both stopped, and the reason is logged.",
+   "spec": [
+    "6.11"
+   ],
+   "changes": [
+    23
+   ]
+  },
+  {
+   "id": "7.14",
+   "stage": "7",
+   "title": "Guides and help texts",
+   "role": "marketing",
+   "needs": [
+    "7.7"
+   ],
+   "size": 4,
+   "do": [
+    "Write a user guide, an admin guide and the API documentation."
+   ],
+   "output": "docs/guides/",
+   "check": "A fresh agent session that has only the guide finishes the five jobs in the browser.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "7.15",
+   "stage": "7",
+   "title": "Go or no-go for real data",
+   "role": "review",
+   "needs": [
+    "4.5",
+    "7.7",
+    "7.9",
+    "7.10",
+    "7.11",
+    "7.12",
+    "7.13",
+    "7.14",
+    "G.12"
+   ],
+   "size": 2,
+   "do": [
+    "Run every exit test of stage 7 in plan/exit-tests.md on a clean copy.",
+    "Write a one-page report: scores, speed, security, recovery, open risks and cost."
+   ],
+   "output": "docs/reports/go-1.md",
+   "check": "Your answer is in the inbox, next to the numbers it was based on.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Read the one-page report. Say yes or no to real data from your own agency.",
+     "minutes": 20,
+     "why": "It is the data of your company and your clients, and you answer for it."
+    }
+   ],
+   "spec": [
+    "2",
+    "11"
+   ]
+  },
+  {
+   "id": "8.1",
+   "stage": "8",
+   "title": "Connect your own agency",
+   "role": "customer",
+   "needs": [
+    "7.15"
+   ],
+   "size": 3,
+   "do": [
+    "Prepare the connection and the message to the team.",
+    "Welcome 10 to 20 colleagues one by one, and take each through a first lesson of 15 minutes."
+   ],
+   "check": "10 to 20 people are signed in, and each one has asked the agent for something.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Press Allow for your CRM or upload your list, and for your mail and Slack or Teams. Tell your team in one message what the agent does.",
+     "minutes": 25,
+     "why": "Only the holder of an account can give access to it."
+    }
+   ],
+   "spec": [
+    "12"
+   ]
+  },
+  {
+   "id": "8.2",
+   "stage": "8",
+   "title": "Count the real work for two weeks",
+   "role": "customer",
+   "needs": [
+    "8.1"
+   ],
+   "size": 2,
+   "do": [
+    "Compare them with the guesses: 25 tasks a user a day, and $0.016 to $0.039 of model cost a task."
+   ],
+   "output": "business/assumptions.json",
+   "check": "Tasks a user a day, cost a task, time saved and mistakes are measured. business/assumptions.json holds the new numbers.",
+   "wait_weeks": 2,
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "8.3",
+   "stage": "8",
+   "title": "Check 300 changes",
+   "role": "review",
+   "needs": [
+    "8.1"
+   ],
+   "size": 3,
+   "do": [
+    "Draw 300 changes in code, and put each one next to its source.",
+    "Take the first verdict from what people did with it: kept, changed or undone.",
+    "Let an agent on a model from another company check each one against the source. Show people only the ones where the two verdicts differ."
+   ],
+   "output": "docs/reports/sample-1.md",
+   "check": "At most 3 mistakes in 300 changes that were picked at random. People looked at every change where the two verdicts differ.",
+   "acts": [
+    {
+     "by": "your team",
+     "what": "Your colleagues keep, change or undo the agent's work in their normal day."
+    }
+   ],
+   "wait_weeks": 3,
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "8.4",
+   "stage": "8",
+   "title": "Fix the ten biggest problems",
+   "role": "build",
+   "needs": [
+    "8.2",
+    "8.3"
+   ],
+   "size": 24,
+   "do": [
+    "Sort the problems by how often they happen and how much they hurt."
+   ],
+   "output": "docs/reports/sample-2.md",
+   "check": "Each problem has a new test that failed before the fix and passes after it. A second sample of 300 holds at most 3 mistakes.",
+   "wait_weeks": 2,
+   "spec": [
+    "7",
+    "11"
+   ]
+  },
+  {
+   "id": "8.5",
+   "stage": "8",
+   "title": "First customer: watch only",
+   "role": "customer",
+   "needs": [
+    "3.8",
+    "8.4",
+    "B.4",
+    "B.5",
+    "B.8",
+    "B.9",
+    "C.6",
+    "M.8",
+    "B.11"
+   ],
+   "size": 5,
+   "do": [
+    "Connect their CRM, mail and Slack or Teams.",
+    "Introduce the agent to the team, and say that it is an AI.",
+    "Suggest, and change nothing.",
+    "Send the customer a weekly report."
+   ],
+   "check": "The customer's people accept at least 90% of the suggestions without a change.",
+   "acts": [
+    {
+     "by": "a customer",
+     "what": "The customer's admin presses Allow and names the team."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "12"
+   ]
+  },
+  {
+   "id": "8.6",
+   "stage": "8",
+   "title": "First customer: internal work alone, with undo",
+   "role": "customer",
+   "needs": [
+    "8.5"
+   ],
+   "size": 4,
+   "do": [
+    "Raise the level only for the jobs that met their numbers."
+   ],
+   "check": "300 changes picked at random hold no mistake, and nobody saw a record they shouldn't.",
+   "acts": [
+    {
+     "by": "a customer",
+     "what": "The customer's sales operations team checks the sample."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "7",
+    "12"
+   ]
+  },
+  {
+   "id": "8.7",
+   "stage": "8",
+   "title": "First customer: sending, with approval",
+   "role": "customer",
+   "needs": [
+    "8.6"
+   ],
+   "size": 4,
+   "do": [
+    "Plant wrong requests among the real ones, with the customer's consent. Nothing planted is ever sent."
+   ],
+   "check": "People refuse at least 90% of the planted test requests.",
+   "acts": [
+    {
+     "by": "a customer",
+     "what": "The customer's team approves or refuses each message."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "7",
+    "12"
+   ]
+  },
+  {
+   "id": "8.8",
+   "stage": "8",
+   "title": "Write the results report",
+   "role": "lead",
+   "needs": [
+    "8.7"
+   ],
+   "size": 2,
+   "do": [
+    "Use only measured numbers. Show the bad ones too."
+   ],
+   "output": "docs/reports/pilot-results.md",
+   "check": "Hours saved, changes made, mistakes, cost and what people said, each with its source.",
+   "spec": [
+    "12"
+   ]
+  },
+  {
+   "id": "8.9",
+   "stage": "8",
+   "title": "Gate 1: the customer pays for more, or you stop",
+   "role": "sales",
+   "needs": [
+    "8.8",
+    "B.7"
+   ],
+   "size": 1,
+   "do": [
+    "Prepare the offer, the order form and the list of open risks.",
+    "Go through the results with the customer, in writing or by voice."
+   ],
+   "output": "docs/reports/gate-1.md",
+   "check": "A signed order for a wider rollout. If there is none, the reason is written down and stages 9 to 16 don't start.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "offer",
+     "what": "Standard order for the wider rollout",
+     "usd_year": 28800,
+     "months": 12,
+     "group": "income"
+    },
+    {
+     "by": "a customer",
+     "what": "The customer decides and signs."
+    }
+   ],
+   "gate": {
+    "signed_orders": 1
+   },
+   "wait_weeks": 2,
+   "spec": [
+    "12"
+   ]
+  },
+  {
+   "id": "8.10",
+   "stage": "8",
+   "title": "Keep improving from real use",
+   "role": "customer",
+   "needs": [
+    "8.5"
+   ],
+   "size": 40,
+   "do": [
+    "Read the corrections, the undo log and the questions the agent couldn't answer."
+   ],
+   "check": "Each week, the three most common problems are fixed, each with a new test.",
+   "wait_weeks": 10,
+   "spec": [
+    "7"
+   ]
+  },
+  {
+   "id": "9.1",
+   "stage": "9",
+   "title": "Open the second set of accounts",
+   "role": "money",
+   "needs": [
+    "8.9"
+   ],
+   "size": 1,
+   "do": [
+    "Prepare the list with prices."
+   ],
+   "output": "owner/",
+   "check": "The agent reaches a test account at each provider. No key appears in the code or in a chat.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Open test accounts for e-signature, payments, accounting, WhatsApp, text messages and phone calls. Put the keys into the vault.",
+     "minutes": 60,
+     "why": "Each provider wants a person who accepts its terms."
+    }
+   ],
+   "spec": [
+    "2"
+   ]
+  },
+  {
+   "id": "9.2",
+   "stage": "9",
+   "title": "Lead scoring and routing",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 18,
+   "do": [
+    "Show the reasons in words that a sales person understands."
+   ],
+   "check": "Each lead gets a score with its reasons, and an owner who fits by territory, skill, load and working hours. If nobody answers in time, it moves to the next person.",
+   "spec": [
+    "6.5"
+   ],
+   "features": [
+    "Lead scoring and routing"
+   ]
+  },
+  {
+   "id": "9.3",
+   "stage": "9",
+   "title": "Territories",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 14,
+   "do": [
+    "Simulate first, and apply on the chosen date."
+   ],
+   "check": "The preview lists every account that moves. Closed deals keep their original owner.",
+   "spec": [
+    "6.5"
+   ],
+   "features": [
+    "Territories"
+   ]
+  },
+  {
+   "id": "9.4",
+   "stage": "9",
+   "title": "Sequences and playbooks",
+   "role": "build",
+   "needs": [
+    "6.5",
+    "8.9"
+   ],
+   "size": 18,
+   "do": [
+    "Let an admin write a playbook in plain words."
+   ],
+   "check": "A sequence stops when someone replies, and never sends outside the reader's working hours or above the limit. A playbook shows the step that each deal is on.",
+   "spec": [
+    "6.5"
+   ],
+   "features": [
+    "Email and task sequences"
+   ],
+   "changes": [
+    25
+   ]
+  },
+  {
+   "id": "9.5",
+   "stage": "9",
+   "title": "Deal teams, credit splits and quotas",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 10,
+   "do": [
+    "Add quotas and forecast categories."
+   ],
+   "check": "A $100,000 deal is split 60/40. The two reps see $60,000 and $40,000, and every manager above both sees $100,000, once.",
+   "spec": [
+    "6.5"
+   ],
+   "features": [
+    "Deal teams and credit splits"
+   ]
+  },
+  {
+   "id": "9.6",
+   "stage": "9",
+   "title": "Forecast through the whole company",
+   "role": "build",
+   "needs": [
+    "7.6",
+    "9.5"
+   ],
+   "size": 8,
+   "do": [
+    "Start from src/sales/rollup.ts.",
+    "Add adjustments by each manager, with a reason."
+   ],
+   "check": "Totals match a separate query with five levels of managers, split deals and four currencies.",
+   "spec": [
+    "6.5"
+   ]
+  },
+  {
+   "id": "9.7",
+   "stage": "9",
+   "title": "Call notes",
+   "role": "build",
+   "needs": [
+    "6.4",
+    "9.1"
+   ],
+   "size": 9,
+   "do": [
+    "Follow the country table for recording."
+   ],
+   "check": "No call is recorded without consent. Notes and next steps land on the right record after the call.",
+   "spec": [
+    "6.4"
+   ],
+   "features": [
+    "Call notes"
+   ]
+  },
+  {
+   "id": "9.8",
+   "stage": "9",
+   "title": "Jobs 1 and 7 from start to finish",
+   "role": "build",
+   "needs": [
+    "9.2",
+    "9.3",
+    "9.4"
+   ],
+   "size": 8,
+   "do": [
+    "Build 200 tasks and 300 attacks for each job."
+   ],
+   "check": "New lead and territory change pass their own test sets, once through the screens and once by the agent.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ],
+   "jobs": [
+    1,
+    7
+   ]
+  },
+  {
+   "id": "9.9",
+   "stage": "9",
+   "title": "Close stage 9",
+   "role": "review",
+   "needs": [
+    "9.6",
+    "9.7",
+    "9.8"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-9.md",
+   "check": "Every exit test of stage 9 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "10.1",
+   "stage": "10",
+   "title": "One function for every price",
+   "role": "build",
+   "needs": [
+    "2.5",
+    "8.9"
+   ],
+   "size": 8,
+   "do": [
+    "Start from src/quotes/price.ts.",
+    "Write the tests before the code.",
+    "Keep the function free of database calls."
+   ],
+   "check": "For 10,000 random quotes, the lines add up to the total exactly, in every currency.",
+   "spec": [
+    "6.6"
+   ]
+  },
+  {
+   "id": "10.2",
+   "stage": "10",
+   "title": "Price book, bundles, tiers and margins",
+   "role": "build",
+   "needs": [
+    "10.1"
+   ],
+   "size": 12,
+   "do": [
+    "Add versions and start dates."
+   ],
+   "check": "A price book change never alters a sent quote. Volume tiers and minimum margins hold for random orders.",
+   "spec": [
+    "6.6"
+   ],
+   "features": [
+    "Price book and quotes"
+   ]
+  },
+  {
+   "id": "10.3",
+   "stage": "10",
+   "title": "Quotes with versions, PDF and signature",
+   "role": "build",
+   "needs": [
+    "9.1",
+    "10.2"
+   ],
+   "size": 16,
+   "do": [
+    "Connect the e-signature provider through the connector kit."
+   ],
+   "check": "A withdrawn quote can't be signed, even from an old link.",
+   "spec": [
+    "6.6"
+   ]
+  },
+  {
+   "id": "10.4",
+   "stage": "10",
+   "title": "Discounts outside the policy",
+   "role": "build",
+   "needs": [
+    "4.1",
+    "10.2"
+   ],
+   "size": 7,
+   "do": [
+    "Use the approval engine from stage 4. Don't build a second one."
+   ],
+   "check": "A quote is edited after two of its three approvals, and only the approvals that the change affects start again. An agent that tries to go below the minimum margin is stopped.",
+   "spec": [
+    "6.6"
+   ],
+   "features": [
+    "Discounts outside policy"
+   ]
+  },
+  {
+   "id": "10.5",
+   "stage": "10",
+   "title": "Contracts, subscriptions and changes",
+   "role": "build",
+   "needs": [
+    "10.3"
+   ],
+   "size": 15,
+   "do": [
+    "Mark every difference from the standard terms for the person who signs."
+   ],
+   "check": "20 seats added at the start of month 5 cost $8,000 for the remaining 8 months and end with the contract.",
+   "spec": [
+    "6.6"
+   ],
+   "features": [
+    "Contract terms and signature"
+   ]
+  },
+  {
+   "id": "10.6",
+   "stage": "10",
+   "title": "Renewals and churn",
+   "role": "build",
+   "needs": [
+    "10.5"
+   ],
+   "size": 10,
+   "do": [
+    "Draft the renewal plan with its reasons."
+   ],
+   "check": "A renewal deal appears 120 days before the end date. Recurring revenue and churn match a separate query.",
+   "spec": [
+    "6.6"
+   ],
+   "features": [
+    "Renewals and churn"
+   ]
+  },
+  {
+   "id": "10.7",
+   "stage": "10",
+   "title": "Job 3: quote from a call",
+   "role": "build",
+   "needs": [
+    "9.7",
+    "10.4",
+    "10.5"
+   ],
+   "size": 7,
+   "do": [
+    "Read the notes, build the quote, check the margin, get the approval and send it for signature."
+   ],
+   "check": "The job passes its own test set, once through the screens and once by the agent.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ],
+   "jobs": [
+    3
+   ]
+  },
+  {
+   "id": "10.8",
+   "stage": "10",
+   "title": "Close stage 10",
+   "role": "review",
+   "needs": [
+    "10.6",
+    "10.7"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-10.md",
+   "check": "Every exit test of stage 10 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "11.1",
+   "stage": "11",
+   "title": "Define every number once",
+   "role": "build",
+   "needs": [
+    "7.5",
+    "8.9"
+   ],
+   "size": 8,
+   "do": [
+    "Give each number an owner and a plain description."
+   ],
+   "check": "Each number in a screen, a report, an export or an answer comes from the one list of definitions. A second definition turns the checks red.",
+   "spec": [
+    "6.9"
+   ]
+  },
+  {
+   "id": "11.2",
+   "stage": "11",
+   "title": "Reports for a past date",
+   "role": "build",
+   "needs": [
+    "11.1"
+   ],
+   "size": 10,
+   "do": [
+    "Use snapshots, history and the saved exchange rates."
+   ],
+   "check": "The pipeline as of 1 March shows the same number on 2 March and in December.",
+   "spec": [
+    "6.9"
+   ],
+   "features": [
+    "Reports for a past date"
+   ],
+   "changes": [
+    9
+   ]
+  },
+  {
+   "id": "11.3",
+   "stage": "11",
+   "title": "Report builder",
+   "role": "build",
+   "needs": [
+    "11.1"
+   ],
+   "size": 22,
+   "do": [
+    "Add filters, groups, formulas, joins, charts and export.",
+    "Let the agent build a report from one sentence."
+   ],
+   "check": "For 20 different reports, each total equals the sum of the rows that the viewer can open.",
+   "spec": [
+    "6.9"
+   ],
+   "features": [
+    "Dashboards and report builder"
+   ]
+  },
+  {
+   "id": "11.4",
+   "stage": "11",
+   "title": "Dashboards and scheduled delivery",
+   "role": "build",
+   "needs": [
+    "11.3"
+   ],
+   "size": 11,
+   "do": [
+    "Check access again before each scheduled delivery."
+   ],
+   "check": "A rep and a vice president open the same dashboard. Each sees only the rows and fields they may see, and the totals match.",
+   "spec": [
+    "6.9"
+   ]
+  },
+  {
+   "id": "11.5",
+   "stage": "11",
+   "title": "Speed at full size",
+   "role": "operations",
+   "needs": [
+    "11.2",
+    "11.4"
+   ],
+   "size": 6,
+   "do": [
+    "Try indexes and summary tables first."
+   ],
+   "output": "docs/reports/dashboards.md",
+   "check": "Every dashboard is measured on full-size data. If one misses 3 seconds, the numbers and the proposed move to ClickHouse are in the inbox.",
+   "spec": [
+    "4",
+    "10"
+   ]
+  },
+  {
+   "id": "11.6",
+   "stage": "11",
+   "title": "Close stage 11",
+   "role": "review",
+   "needs": [
+    "11.5"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-11.md",
+   "check": "Every exit test of stage 11 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "12.1",
+   "stage": "12",
+   "title": "Cases from every channel",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 20,
+   "do": [
+    "Build the channels of task 14.6 behind the same interface."
+   ],
+   "check": "A message from email, web, chat, WhatsApp, phone or the API opens one case with an owner and a due time. The same problem on two channels stays one case.",
+   "spec": [
+    "6.7"
+   ],
+   "features": [
+    "Cases from every channel"
+   ]
+  },
+  {
+   "id": "12.2",
+   "stage": "12",
+   "title": "Due times and escalation",
+   "role": "build",
+   "needs": [
+    "12.1"
+   ],
+   "size": 8,
+   "do": [
+    "Start from src/service/clock.ts.",
+    "Build one tested component that takes a calendar, a target and pauses."
+   ],
+   "check": "A 4-hour case from Friday 17:50 is due on Monday at 12:50. Due times are right across daylight-saving changes, holidays and three time zones.",
+   "spec": [
+    "6.7"
+   ],
+   "features": [
+    "Service targets and escalation"
+   ]
+  },
+  {
+   "id": "12.3",
+   "stage": "12",
+   "title": "Queues, macros, merging and surveys",
+   "role": "build",
+   "needs": [
+    "12.1"
+   ],
+   "size": 11,
+   "do": [
+    "Assign by skill and load."
+   ],
+   "check": "A reply within 14 days reopens the case. After that, a new linked case opens.",
+   "spec": [
+    "6.7"
+   ]
+  },
+  {
+   "id": "12.4",
+   "stage": "12",
+   "title": "Answers from help articles",
+   "role": "build",
+   "needs": [
+    "12.1"
+   ],
+   "size": 12,
+   "do": [
+    "Give articles versions and an owner."
+   ],
+   "check": "Every answer names its article. When no article fits, the agent says so and hands over.",
+   "spec": [
+    "6.7"
+   ],
+   "features": [
+    "Answers from help articles"
+   ]
+  },
+  {
+   "id": "12.5",
+   "stage": "12",
+   "title": "Help centre and customer portal",
+   "role": "build",
+   "needs": [
+    "12.4"
+   ],
+   "size": 16,
+   "do": [
+    "Let the agent draft articles from solved cases. A person approves each one."
+   ],
+   "check": "A customer sees only their own cases and contracts. Articles load fast for visitors who aren't signed in.",
+   "spec": [
+    "4",
+    "6.7"
+   ],
+   "features": [
+    "Help centre and portal"
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "12.6",
+   "stage": "12",
+   "title": "The agent that talks to customers",
+   "role": "build",
+   "needs": [
+    "6.10",
+    "12.4"
+   ],
+   "size": 11,
+   "do": [
+    "Allow a reply without approval only inside the one exception in SPEC.md section 7."
+   ],
+   "check": "The first message says that it is an AI. A refund, a complaint or an exception goes to a person with a summary and the options.",
+   "spec": [
+    "6.7",
+    "7"
+   ],
+   "features": [
+    "Refunds, complaints and exceptions"
+   ]
+  },
+  {
+   "id": "12.7",
+   "stage": "12",
+   "title": "Jobs 4 and 5 from start to finish",
+   "role": "build",
+   "needs": [
+    "10.6",
+    "12.2",
+    "12.3",
+    "12.6"
+   ],
+   "size": 8,
+   "do": [
+    "Build 200 tasks and 300 attacks for each job."
+   ],
+   "check": "Renewal at risk and support case pass their own test sets, once through the screens and once by the agent.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ],
+   "jobs": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "12.8",
+   "stage": "12",
+   "title": "Close stage 12",
+   "role": "review",
+   "needs": [
+    "12.7"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-12.md",
+   "check": "Every exit test of stage 12 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "13.1",
+   "stage": "13",
+   "title": "Segments",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 9,
+   "do": [
+    "Show the count and a sample before use."
+   ],
+   "check": "\"Everyone in Germany who asked for a demo\" gives the same people as a separate query. A live segment updates by itself.",
+   "spec": [
+    "6.8"
+   ],
+   "features": [
+    "Segments"
+   ]
+  },
+  {
+   "id": "13.2",
+   "stage": "13",
+   "title": "Campaign emails and tests",
+   "role": "build",
+   "needs": [
+    "6.4",
+    "13.1",
+    "13.3"
+   ],
+   "size": 16,
+   "do": [
+    "Send only to a test mail server."
+   ],
+   "check": "A send to 500,000 generated people finishes, and other tenants slow down by 20% at most. Someone who unsubscribes during the send gets nothing after that. A person who is both a lead and a contact gets one email.",
+   "spec": [
+    "6.8",
+    "6.11"
+   ],
+   "features": [
+    "Campaign emails and tests"
+   ]
+  },
+  {
+   "id": "13.3",
+   "stage": "13",
+   "title": "Sending checks",
+   "role": "build",
+   "needs": [
+    "6.4",
+    "8.9"
+   ],
+   "size": 7,
+   "do": [
+    "Warm up new domains slowly."
+   ],
+   "check": "A domain without correct SPF, DKIM and DMARC can't send a campaign. One click unsubscribes. A bounced address is not used again.",
+   "spec": [
+    "6.8"
+   ]
+  },
+  {
+   "id": "13.4",
+   "stage": "13",
+   "title": "Forms and landing pages",
+   "role": "build",
+   "needs": [
+    "13.1"
+   ],
+   "size": 12,
+   "do": [
+    "Treat every entry as outside text."
+   ],
+   "check": "An order hidden in a form field changes nothing and sends nothing.",
+   "spec": [
+    "6.8"
+   ],
+   "features": [
+    "Forms and landing pages"
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "13.5",
+   "stage": "13",
+   "title": "Lead source and attribution",
+   "role": "build",
+   "needs": [
+    "11.1",
+    "13.1"
+   ],
+   "size": 9,
+   "do": [
+    "Show which campaigns led to deals, with the method in plain words."
+   ],
+   "check": "The credit for each deal adds up to 100% in every model.",
+   "spec": [
+    "6.8"
+   ],
+   "features": [
+    "Lead source and attribution"
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "13.6",
+   "stage": "13",
+   "title": "Close stage 13",
+   "role": "review",
+   "needs": [
+    "13.2"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-13.md",
+   "check": "Every exit test of stage 13 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "14.1",
+   "stage": "14",
+   "title": "Public API and webhooks",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 13,
+   "do": [
+    "Start from docs/api/openapi.json, which scripts/openapi.mjs makes from the list of actions.",
+    "Add bulk calls, paging, rate limits and a rule for old versions."
+   ],
+   "check": "Every feature on a screen is in the public API. A webhook that failed for a day is sent again, in order and signed.",
+   "spec": [
+    "6.10"
+   ],
+   "features": [
+    "Public API, webhooks and MCP"
+   ]
+  },
+  {
+   "id": "14.2",
+   "stage": "14",
+   "title": "MCP server for other AI agents",
+   "role": "build",
+   "needs": [
+    "14.1"
+   ],
+   "size": 6,
+   "do": [
+    "Start from docs/api/mcp-tools.json, which scripts/openapi.mjs makes from the list of actions.",
+    "Use the 2026-07-28 version of the protocol."
+   ],
+   "check": "An outside AI client connects and completes job 2 with an ordinary user's permissions.",
+   "spec": [
+    "3",
+    "6.10"
+   ]
+  },
+  {
+   "id": "14.3",
+   "stage": "14",
+   "title": "Payments, accounting and ERP",
+   "role": "build",
+   "needs": [
+    "3.1",
+    "9.1",
+    "10.5"
+   ],
+   "size": 18,
+   "do": [
+    "Connect Stripe, one accounting system and one ERP."
+   ],
+   "check": "Orders and invoices show on the account. After 6 hours without the other system, the changes apply in order.",
+   "spec": [
+    "6.10"
+   ],
+   "features": [
+    "ERP and accounting links"
+   ]
+  },
+  {
+   "id": "14.4",
+   "stage": "14",
+   "title": "Migration from Salesforce, HubSpot and Dynamics 365",
+   "role": "build",
+   "needs": [
+    "3.8",
+    "10.5",
+    "12.1"
+   ],
+   "size": 26,
+   "do": [
+    "Read the schema, map it, do a trial run, sync the latest changes, and compare."
+   ],
+   "check": "A trial move of 1 million records in Salesforce format ends with a report in which all counts and totals match.",
+   "spec": [
+    "6.10"
+   ],
+   "features": [
+    "Migration from another CRM"
+   ]
+  },
+  {
+   "id": "14.5",
+   "stage": "14",
+   "title": "Automations in plain words",
+   "role": "build",
+   "needs": [
+    "4.4",
+    "6.5",
+    "8.9"
+   ],
+   "size": 22,
+   "do": [
+    "Save each automation as a versioned definition. One Temporal workflow runs them all.",
+    "Build a visual builder only when a customer asks."
+   ],
+   "check": "\"When a lead from Germany arrives, assign it, wait one working day, and escalate if nobody has replied\" works after one test run and one yes. Two automations that keep changing one field stop after 10 rounds.",
+   "spec": [
+    "6.3"
+   ],
+   "features": [
+    "Automations"
+   ],
+   "changes": [
+    14
+   ]
+  },
+  {
+   "id": "14.6",
+   "stage": "14",
+   "title": "WhatsApp, web chat, call logging and SMS",
+   "role": "build",
+   "needs": [
+    "6.4",
+    "9.1"
+   ],
+   "size": 20,
+   "do": [
+    "Use one interface for every channel.",
+    "Add a shared inbox and message templates."
+   ],
+   "check": "A WhatsApp reply outside the 24-hour window is blocked, and an approved template is offered. No text message goes out without consent.",
+   "spec": [
+    "6.4"
+   ],
+   "changes": [
+    27
+   ]
+  },
+  {
+   "id": "14.7",
+   "stage": "14",
+   "title": "Let admins build their own agents",
+   "role": "build",
+   "needs": [
+    "5.10",
+    "14.5"
+   ],
+   "size": 11,
+   "do": [
+    "Write the tests from the description, and let the admin correct them."
+   ],
+   "check": "An admin describes a job, sets its limits and sees its test result. The new agent starts at level 1.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    26
+   ]
+  },
+  {
+   "id": "14.8",
+   "stage": "14",
+   "title": "Facts from the web",
+   "role": "build",
+   "needs": [
+    "5.6",
+    "8.9"
+   ],
+   "size": 7,
+   "do": [
+    "Read only sites that the admin allows."
+   ],
+   "check": "Each fact has a link and a date. An order hidden in a web page changes nothing.",
+   "spec": [
+    "7"
+   ],
+   "features": [
+    "Facts from the web"
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "14.9",
+   "stage": "14",
+   "title": "AI phone calls, one country at a time",
+   "role": "law",
+   "needs": [
+    "9.7",
+    "14.6"
+   ],
+   "size": 10,
+   "do": [
+    "Prepare the rules for each country.",
+    "Build the calls only after the first written yes."
+   ],
+   "check": "No country opens before a lawyer has cleared it in writing.",
+   "acts": [
+    {
+     "by": "a lawyer",
+     "what": "A lawyer clears each country in writing."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "6.4"
+   ],
+   "features": [
+    "AI phone calls"
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "14.10",
+   "stage": "14",
+   "title": "Close stage 14",
+   "role": "review",
+   "needs": [
+    "14.2",
+    "14.3",
+    "14.4",
+    "14.6",
+    "14.7"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-14.md",
+   "check": "Every exit test of stage 14 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "15.1",
+   "stage": "15",
+   "title": "Sandbox and safe releases",
+   "role": "build",
+   "needs": [
+    "8.9"
+   ],
+   "size": 18,
+   "do": [
+    "Mask personal data on the way in, never after."
+   ],
+   "check": "A sandbox holds masked data only. Settings move to live with a comparison, tests and a way back.",
+   "spec": [
+    "6.11"
+   ],
+   "features": [
+    "Sandbox and safe releases"
+   ]
+  },
+  {
+   "id": "15.2",
+   "stage": "15",
+   "title": "Job 9: admin changes by request",
+   "role": "build",
+   "needs": [
+    "15.1"
+   ],
+   "size": 9,
+   "do": [
+    "Build 200 tasks and 300 attacks for the job."
+   ],
+   "check": "\"Make Procurement Contact required at the Contract stage\" is built in a sandbox, tested, approved and put live.",
+   "spec": [
+    "7"
+   ],
+   "features": [
+    "Admin changes by request"
+   ],
+   "changes": [
+    6
+   ],
+   "jobs": [
+    9
+   ]
+  },
+  {
+   "id": "15.3",
+   "stage": "15",
+   "title": "Job 10: privacy request",
+   "role": "build",
+   "needs": [
+    "1.14",
+    "8.9"
+   ],
+   "size": 5,
+   "do": [
+    "Search every place on the list from task 1.14."
+   ],
+   "check": "The agent finds every trace of a person, exports or deletes it, and gives proof. The job passes its own test set.",
+   "spec": [
+    "7"
+   ],
+   "changes": [
+    6
+   ],
+   "jobs": [
+    10
+   ]
+  },
+  {
+   "id": "15.4",
+   "stage": "15",
+   "title": "Keys that the customer holds",
+   "role": "build",
+   "needs": [
+    "1.13",
+    "8.9"
+   ],
+   "size": 9,
+   "do": [
+    "Support the key services of the large clouds."
+   ],
+   "check": "When the customer switches its key off, nobody can read its data, our own staff included.",
+   "spec": [
+    "9"
+   ],
+   "features": [
+    "Data location and customer-held keys"
+   ]
+  },
+  {
+   "id": "15.5",
+   "stage": "15",
+   "title": "Operator console and billing",
+   "role": "build",
+   "needs": [
+    "9.1"
+   ],
+   "size": 16,
+   "do": [
+    "Charge $60 a user a month with 600 tasks included, and 10 cents for each task above that. All numbers are settings."
+   ],
+   "check": "An operator creates a tenant, sets its limits, reads its use and suspends it, without touching the database. The invoice matches the count of users and tasks.",
+   "spec": [
+    "6.11"
+   ]
+  },
+  {
+   "id": "15.6",
+   "stage": "15",
+   "title": "Log stream and log period",
+   "role": "build",
+   "needs": [
+    "1.8",
+    "8.9"
+   ],
+   "size": 7,
+   "do": [
+    "Offer 7 years as the longest period in the first version."
+   ],
+   "check": "Events reach the customer's security monitoring within a minute. Each customer sets how long the audit log is kept.",
+   "spec": [
+    "6.11"
+   ],
+   "changes": [
+    16
+   ]
+  },
+  {
+   "id": "15.7",
+   "stage": "15",
+   "title": "Full export, and restore by the customer's admin",
+   "role": "build",
+   "needs": [
+    "1.15",
+    "8.9"
+   ],
+   "size": 9,
+   "do": [
+    "Show what would change before the restore runs."
+   ],
+   "check": "The export opens in another system with nothing missing. A customer's admin restores yesterday's data alone.",
+   "spec": [
+    "6.11"
+   ],
+   "changes": [
+    28
+   ]
+  },
+  {
+   "id": "15.8",
+   "stage": "15",
+   "title": "More languages",
+   "role": "build",
+   "needs": [
+    "5.12",
+    "8.9"
+   ],
+   "size": 12,
+   "do": [
+    "Start with the languages of signed customers."
+   ],
+   "check": "The agent passes the test set, attacks included, in each language before it is offered.",
+   "spec": [
+    "Settings",
+    "7"
+   ],
+   "features": [
+    "More languages"
+   ],
+   "changes": [
+    22
+   ],
+   "can_wait": true
+  },
+  {
+   "id": "15.9",
+   "stage": "15",
+   "title": "One customer can't slow the others",
+   "role": "operations",
+   "needs": [
+    "8.9"
+   ],
+   "size": 5,
+   "do": [
+    "Give each tenant a fair share of workers and database time."
+   ],
+   "check": "One tenant updates 100,000 records at once, and other tenants slow down by 20% at most.",
+   "spec": [
+    "6.11"
+   ]
+  },
+  {
+   "id": "15.10",
+   "stage": "15",
+   "title": "Open the US region",
+   "role": "operations",
+   "needs": [
+    "1.2",
+    "8.9"
+   ],
+   "size": 8,
+   "do": [
+    "Create it from the same code as the EU region."
+   ],
+   "output": "infra/",
+   "check": "A US tenant's data, backups, logs and model calls never leave the US region.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Hosting in the US, by the month",
+     "usd": 2100,
+     "every": "month",
+     "group": "hosting and tools"
+    }
+   ],
+   "spec": [
+    "Settings",
+    "4"
+   ],
+   "changes": [
+    18
+   ]
+  },
+  {
+   "id": "15.11",
+   "stage": "15",
+   "title": "Installation for one customer alone",
+   "role": "operations",
+   "needs": [
+    "15.10"
+   ],
+   "size": 12,
+   "do": [
+    "Test vLLM on rented GPU servers for one day, and delete them."
+   ],
+   "output": "infra/",
+   "check": "The same version runs in a separate cloud account, with models on its own servers.",
+   "spec": [
+    "Settings",
+    "4"
+   ]
+  },
+  {
+   "id": "15.12",
+   "stage": "15",
+   "title": "Close stage 15",
+   "role": "review",
+   "needs": [
+    "15.2",
+    "15.3",
+    "15.4",
+    "15.5",
+    "15.6",
+    "15.7",
+    "15.9",
+    "15.11"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-15.md",
+   "check": "Every exit test of stage 15 in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "16.1",
+   "stage": "16",
+   "title": "Full load test",
+   "role": "operations",
+   "needs": [
+    "9.9",
+    "10.8",
+    "11.6",
+    "12.8",
+    "13.6",
+    "14.10",
+    "15.12",
+    "G.17"
+   ],
+   "size": 12,
+   "do": [
+    "Put the measured numbers into plan/capacity.json in place of the guesses.",
+    "Fix every miss, or put the choice in the inbox."
+   ],
+   "output": "docs/reports/load-full.md",
+   "check": "2,000 requests a second from people and 2,100 from agents run for 1 hour on the largest tenant's data. Every target in SPEC.md section 10 has a measured number.",
+   "spec": [
+    "10"
+   ],
+   "changes": [
+    13
+   ]
+  },
+  {
+   "id": "16.2",
+   "stage": "16",
+   "title": "Security, line by line",
+   "role": "security",
+   "needs": [
+    "9.9",
+    "10.8",
+    "11.6",
+    "12.8",
+    "13.6",
+    "14.10",
+    "15.12",
+    "G.17"
+   ],
+   "size": 10,
+   "do": [
+    "Ask the outside firm to test the new parts too."
+   ],
+   "output": "docs/security/asvs.csv",
+   "check": "Every line in docs/security/asvs.csv has fresh proof. No critical or high finding is open.",
+   "spec": [
+    "9",
+    "11"
+   ]
+  },
+  {
+   "id": "16.3",
+   "stage": "16",
+   "title": "Full recovery drill and a release under load",
+   "role": "operations",
+   "needs": [
+    "16.1"
+   ],
+   "size": 5,
+   "do": [
+    "Restore into a new environment, not into the old one."
+   ],
+   "output": "docs/reports/recovery-full.md",
+   "check": "The whole service is back within 30 minutes. A new version goes live during the load test and no request fails.",
+   "spec": [
+    "10",
+    "11"
+   ],
+   "changes": [
+    10
+   ]
+  },
+  {
+   "id": "16.4",
+   "stage": "16",
+   "title": "Trial move with one customer",
+   "role": "customer",
+   "needs": [
+    "16.1",
+    "16.2",
+    "16.3",
+    "C.4"
+   ],
+   "size": 12,
+   "do": [
+    "Move the data, train the team, and answer questions within an hour."
+   ],
+   "output": "docs/reports/trial-move.md",
+   "check": "Both systems run side by side for four weeks, and all counts and totals match each week.",
+   "acts": [
+    {
+     "by": "a customer",
+     "what": "The customer gives read access to its old CRM and checks the totals."
+    }
+   ],
+   "wait_weeks": 6,
+   "spec": [
+    "6.10",
+    "12"
+   ]
+  },
+  {
+   "id": "16.5",
+   "stage": "16",
+   "title": "Gate 2: the customer switches off its old CRM",
+   "role": "customer",
+   "needs": [
+    "16.4"
+   ],
+   "size": 2,
+   "do": [
+    "Prepare the switch-off list and a way back for 30 days."
+   ],
+   "output": "docs/reports/gate-2.md",
+   "check": "The old CRM is read-only, then closed. The customer has signed for it.",
+   "acts": [
+    {
+     "by": "a customer",
+     "what": "The customer decides and signs."
+    }
+   ],
+   "gate": {
+    "customers_moved": 1
+   },
+   "wait_weeks": 4,
+   "spec": [
+    "12"
+   ]
+  },
+  {
+   "id": "16.6",
+   "stage": "16",
+   "title": "Write the launch report",
+   "role": "lead",
+   "needs": [
+    "16.2",
+    "16.3"
+   ],
+   "size": 2,
+   "do": [
+    "Run the exit tests of stage 16 in plan/exit-tests.md.",
+    "List the approvals and certificates that are still open."
+   ],
+   "output": "docs/LAUNCH.md",
+   "check": "docs/LAUNCH.md says what is ready, what isn't, and what needs people. Every entry in docs/features.json passes or is explained there.",
+   "spec": [
+    "11"
+   ]
+  },
+  {
+   "id": "16.7",
+   "stage": "16",
+   "title": "Run the service week after week",
+   "role": "operations",
+   "needs": [
+    "16.5"
+   ],
+   "size": 6,
+   "do": [
+    "Follow the runbooks. Propose changes, and never relax a limit.",
+    "Repeat the recovery drill once a quarter."
+   ],
+   "output": "docs/reports/weekly/",
+   "check": "For four weeks in a row, the weekly report shows uptime, cost, scores, incidents and updates, and no critical update is older than 7 days.",
+   "wait_weeks": 4,
+   "spec": [
+    "9",
+    "11"
+   ],
+   "changes": [
+    16
+   ]
+  },
+  {
+   "id": "G.1",
+   "stage": "G",
+   "title": "Links that an admin adds, and data from other systems",
+   "role": "build",
+   "needs": [
+    "2.4",
+    "3.3"
+   ],
+   "size": 6,
+   "do": [
+    "Start from db/002_model.sql.",
+    "Create a kind of link through one action, with a preview.",
+    "Read the other systems through the connector kit of task 3.1."
+   ],
+   "check": "An admin writes \"a person can be an adviser of an account\". The link works at once in lists, filters, permissions and answers. Invoices, support cases and product use from a test system show on the right account, and nobody can change them here.",
+   "spec": [
+    "5",
+    "6.2"
+   ],
+   "features": [
+    "One live model of the business"
+   ],
+   "changes": [
+    29
+   ],
+   "order": 5
+  },
+  {
+   "id": "G.2",
+   "stage": "G",
+   "title": "The source of every value, and labels that travel with it",
+   "role": "build",
+   "needs": [
+    "1.3",
+    "2.11",
+    "3.4"
+   ],
+   "size": 7,
+   "do": [
+    "Start from src/core/labels.ts and db/002_model.sql.",
+    "Write the source in the same transaction as the value.",
+    "Put the question about labels inside the query, never after it."
+   ],
+   "check": "For 500 random values, the source on the screen is the right one. A total that holds one confidential amount is hidden from everyone without that label: in lists, reports, exports, copies and answers.",
+   "spec": [
+    "5",
+    "6.1"
+   ],
+   "features": [
+    "One live model of the business"
+   ],
+   "changes": [
+    29
+   ],
+   "order": 5
+  },
+  {
+   "id": "G.3",
+   "stage": "G",
+   "title": "What-if copies",
+   "role": "build",
+   "needs": [
+    "2.5",
+    "4.1"
+   ],
+   "size": 6,
+   "do": [
+    "Start from src/core/what-if.ts.",
+    "Save each copy with its numbers, show up to three side by side, and let them end after 30 days.",
+    "Measure how long a copy holds its records, and keep it under one second."
+   ],
+   "check": "tests/what-if.test.ts passes with ten real actions. A copy with 10 steps is ready within 3 seconds while 100 people work, and live data holds no trace of it. After a yes, the result is exactly the one that was shown, or nothing is saved.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "What-if copies"
+   ],
+   "changes": [
+    31
+   ],
+   "order": 5
+  },
+  {
+   "id": "G.4",
+   "stage": "G",
+   "title": "Record of decisions",
+   "role": "build",
+   "needs": [
+    "1.8",
+    "4.1"
+   ],
+   "size": 3,
+   "do": [
+    "Write the decision in the same transaction as the approval.",
+    "On the chosen day, fill in the result from the records, or ask the person."
+   ],
+   "check": "Every yes, every no and every new goal leaves its question, options, evidence, person and time. \"Why did Vestra get 8% off?\" brings the saved decision and, later, its result.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "Record of decisions"
+   ],
+   "changes": [
+    31
+   ],
+   "order": 5
+  },
+  {
+   "id": "G.5",
+   "stage": "G",
+   "title": "Goal planner on real data",
+   "role": "build",
+   "needs": [
+    "5.4",
+    "G.3"
+   ],
+   "size": 8,
+   "do": [
+    "Start from src/growth/planner.ts.",
+    "Take the moves from the playbook and from the history of each deal.",
+    "From the first plan on, let code draw one account in ten that stays without growth work, and keep its full share of the hours.",
+    "Work that is under way keeps its hours, and the forecast rises only when a deal really moves.",
+    "Build the ninth screen, Growth, and run the accessibility check on it."
+   ],
+   "check": "In 10,000 random cases the plan never goes over a limit. For 300 open deals it is ready within 2 seconds and ends within 1% of the best possible one. Each move names its deal, what it needs, and whether its effect was tested, seen or guessed.",
+   "spec": [
+    "6.13",
+    "8",
+    "10"
+   ],
+   "features": [
+    "Goal planner"
+   ],
+   "changes": [
+    30,
+    32
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.6",
+   "stage": "G",
+   "title": "Growth finder and bottleneck finder on real data",
+   "role": "build",
+   "needs": [
+    "2.11",
+    "G.1"
+   ],
+   "size": 5,
+   "do": [
+    "Start from src/growth/finder.ts and src/growth/bottleneck.ts.",
+    "Read the steps from the stage history and the approvals."
+   ],
+   "check": "On generated data, hidden purchases come up at least twice as often as by chance. A planted bottleneck is named with what it hangs on, and when nothing stands out, the agent says so. Customers with an open problem come last.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "Growth finder",
+    "Bottleneck finder"
+   ],
+   "changes": [
+    30
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.7",
+   "stage": "G",
+   "title": "Ways to people",
+   "role": "build",
+   "needs": [
+    "1.3",
+    "6.3"
+   ],
+   "size": 3,
+   "do": [
+    "Start from src/growth/ways.ts.",
+    "Take the ties from real emails and meetings. Ask people to confirm the others."
+   ],
+   "check": "For 200 random pairs of viewer and person, no way goes through somebody that the viewer may not see, and no answer hints at one.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "Ways to people"
+   ],
+   "changes": [
+    30
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.8",
+   "stage": "G",
+   "title": "Job: a plan for the goal",
+   "role": "build",
+   "needs": [
+    "5.15",
+    "G.4",
+    "G.5",
+    "G.6",
+    "G.7"
+   ],
+   "size": 5,
+   "do": [
+    "Answer \"How do we reach the goal?\", \"What holds us back?\" and \"Where can we grow?\" in the conversation.",
+    "Ask once for the whole plan. Then do each move at the level of its own kind of work."
+   ],
+   "check": "The job's test set passes at the score for its level: about 200 tasks and 300 attacks, such as an email that wants its own company at the top of the plan.",
+   "spec": [
+    "6.13",
+    "7"
+   ],
+   "changes": [
+    30
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.9",
+   "stage": "G",
+   "title": "Set-up by the agent",
+   "role": "build",
+   "needs": [
+    "3.7",
+    "5.15",
+    "G.3"
+   ],
+   "size": 7,
+   "do": [
+    "Read the structure, and propose the fields, roles, teams and first jobs.",
+    "Give a suggested answer with each question.",
+    "Never ask for a password. The admin signs in on the page of Salesforce or HubSpot."
+   ],
+   "check": "A test company with 40 fields of its own in Salesforce is connected, mapped, tried in a copy and compared within one hour. A person only signed in, answered at most ten questions and said yes.",
+   "spec": [
+    "6.14"
+   ],
+   "features": [
+    "Set-up by the agent"
+   ],
+   "changes": [
+    33
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.10",
+   "stage": "G",
+   "title": "The caretaker",
+   "role": "operations",
+   "needs": [
+    "1.16",
+    "3.7",
+    "5.10"
+   ],
+   "size": 10,
+   "do": [
+    "Start from src/care/caretaker.ts.",
+    "Write the check and the repairs for sync, field mapping, queues, sign-ins, data quality, search speed, errors, access, cost and backups.",
+    "Run each repair through the action layer, so that it has an undo and an entry in the log.",
+    "Write the care report of each month."
+   ],
+   "check": "Ten planted faults come one after the other. Each one is found within 5 minutes. At least seven are repaired alone, the others reach a person with the reason, and no repair leaves anything worse than before.",
+   "spec": [
+    "6.14",
+    "10"
+   ],
+   "features": [
+    "Caretaker with repairs"
+   ],
+   "changes": [
+    33
+   ],
+   "order": 6
+  },
+  {
+   "id": "G.11",
+   "stage": "G",
+   "title": "Updates that take themselves back",
+   "role": "operations",
+   "needs": [
+    "7.8",
+    "7.12"
+   ],
+   "size": 4,
+   "do": [
+    "Compare the errors and the speed of the small group with the others, and widen the group in steps.",
+    "Every database change keeps working with the version before."
+   ],
+   "check": "A planted bad update goes to a small group of tenants, is noticed within 10 minutes and goes back by itself. No data is lost.",
+   "spec": [
+    "6.14",
+    "2"
+   ],
+   "features": [
+    "Updates that take themselves back"
+   ],
+   "changes": [
+    33
+   ],
+   "order": 7
+  },
+  {
+   "id": "G.12",
+   "stage": "G",
+   "title": "Full test of growth and care",
+   "role": "review",
+   "needs": [
+    "G.2",
+    "G.8",
+    "G.9",
+    "G.10",
+    "G.11"
+   ],
+   "size": 4,
+   "do": [
+    "Run every test again on a clean copy.",
+    "Start the review in a new session, and fix what it finds."
+   ],
+   "output": "docs/reports/stage-G1.md",
+   "check": "The first part of the exit tests of stage G in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "9",
+    "11"
+   ],
+   "order": 7
+  },
+  {
+   "id": "G.13",
+   "stage": "G",
+   "title": "Learning while selling, and fair tests",
+   "role": "build",
+   "needs": [
+    "8.9",
+    "G.5"
+   ],
+   "size": 7,
+   "do": [
+    "Start from src/growth/lab.ts and sim/year.ts.",
+    "Correct the beliefs when a deal closes, and always show the range.",
+    "Let code draw the groups of a fair test. The database refuses a later move."
+   ],
+   "check": "Within one simulated year, the way that the agent trusts most is the best one, or at most 2 points worse, in at least 8 of 10 made-up companies. When two equal ways are tested and looked at every day, fewer than 5 of 100 tests name a winner.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "Learning while selling",
+    "Fair tests of two ways"
+   ],
+   "changes": [
+    32
+   ],
+   "order": 9
+  },
+  {
+   "id": "G.14",
+   "stage": "G",
+   "title": "Growth proof",
+   "role": "build",
+   "needs": [
+    "8.9",
+    "G.5"
+   ],
+   "size": 4,
+   "do": [
+    "Start from src/growth/proof.ts.",
+    "Put the quarters together, and say how long a clear answer will probably take.",
+    "With their consent, put the proofs of several customers together."
+   ],
+   "check": "In 1,000 made-up companies where the agent adds nothing, the proof claims growth in fewer than 5 of 100. Where it adds something, the range holds the truth in at least 92 of 100. No screen shows growth without its range.",
+   "spec": [
+    "6.13"
+   ],
+   "features": [
+    "Growth proof"
+   ],
+   "changes": [
+    32
+   ],
+   "order": 9
+  },
+  {
+   "id": "G.15",
+   "stage": "G",
+   "title": "Rules learned from decisions",
+   "role": "build",
+   "needs": [
+    "5.13",
+    "8.9",
+    "G.4"
+   ],
+   "size": 5,
+   "do": [
+    "Start from src/care/learn.ts.",
+    "Show each rule with the newer decisions that it was tested on."
+   ],
+   "check": "In 50 simulated years with a planted habit, the agent finds the habit at least 40 times. Without a habit, it proposes a rule in fewer than 3 of 100. No rule works before an admin says yes.",
+   "spec": [
+    "6.14",
+    "7"
+   ],
+   "features": [
+    "Rules learned from decisions"
+   ],
+   "changes": [
+    33
+   ],
+   "order": 9
+  },
+  {
+   "id": "G.16",
+   "stage": "G",
+   "title": "Shared learning between customers that agree",
+   "role": "build",
+   "needs": [
+    "B.4",
+    "G.13",
+    "M.11"
+   ],
+   "size": 4,
+   "do": [
+    "Start from sharedStart in src/growth/lab.ts.",
+    "Ask for consent in the contract, and let each customer stop it with one click.",
+    "Leave out everything that came from Slack, because its rules forbid this use."
+   ],
+   "check": "With four customers, nothing is passed on. With five that agreed, a new customer starts with their numbers. A search through everything that was passed on finds no name, no deal and no text.",
+   "spec": [
+    "6.13",
+    "7"
+   ],
+   "features": [
+    "Shared learning"
+   ],
+   "changes": [
+    32
+   ],
+   "can_wait": true,
+   "order": 9
+  },
+  {
+   "id": "G.17",
+   "stage": "G",
+   "title": "Close stage G",
+   "role": "review",
+   "needs": [
+    "G.13",
+    "G.14",
+    "G.15"
+   ],
+   "size": 3,
+   "do": [
+    "Run every test in the stage again on a clean copy.",
+    "Start the review in a new session, and fix what it finds.",
+    "Write the stage report."
+   ],
+   "output": "docs/reports/stage-G.md",
+   "check": "Every exit test of stage G in plan/exit-tests.md passes, and a separate review session has no critical or high finding left.",
+   "spec": [
+    "9",
+    "11"
+   ],
+   "order": 9
+  },
+  {
+   "id": "B.1",
+   "stage": "B",
+   "title": "Compare where to register the company",
+   "role": "research",
+   "needs": [],
+   "size": 2,
+   "do": [
+    "Say which place you would choose, and why."
+   ],
+   "output": "business/where-to-register.md",
+   "check": "At least three places are compared on tax, cost, time, bank account, payment provider, representatives in the EU and the UK, sanctions and export rules. Each fact has a source."
+  },
+  {
+   "id": "B.2",
+   "stage": "B",
+   "title": "Make the company ready to sign and to get paid",
+   "role": "law",
+   "needs": [
+    "B.1"
+   ],
+   "size": 1,
+   "do": [
+    "Check first whether the company behind your agency can sign with customers in the first markets. If it can, use it, and skip the next step.",
+    "Otherwise fill in every form for the place that won in task B.1.",
+    "Follow up with the register and the bank until both are done."
+   ],
+   "check": "The papers and the bank details are in the company folder. The payment provider accepts a test payment.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Sign, and show your ID to the register and the bank.",
+     "minutes": 90,
+     "why": "A register and a bank only accept a person who can prove who they are."
+    }
+   ],
+   "wait_weeks": 5
+  },
+  {
+   "id": "B.3",
+   "stage": "B",
+   "title": "Name, web address and trademark check",
+   "role": "marketing",
+   "needs": [
+    "0.11"
+   ],
+   "size": 1,
+   "do": [
+    "Propose five names, each with the result of the search.",
+    "Send the winner to the owner, who may overrule it until the website is live."
+   ],
+   "output": "business/name.md",
+   "check": "The chosen name is free in the first three markets, and the web address belongs to the company.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "decide",
+     "what": "Three judges mark five names, and code takes the middle marks",
+     "least": 7
+    },
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Web address and trademark search",
+     "usd": 1500,
+     "every": "once",
+     "group": "law and insurance"
+    }
+   ]
+  },
+  {
+   "id": "B.4",
+   "stage": "B",
+   "title": "Write the contracts",
+   "role": "law",
+   "needs": [
+    "B.2",
+    "M.4"
+   ],
+   "size": 4,
+   "do": [
+    "Start from the free standard contracts of Common Paper for the main agreement, the data agreement and the AI terms. Add the points in business/contract-list.md.",
+    "Draft the standard order from business/standard-order.md.",
+    "Send the lawyer only what differs from the standard, with your questions."
+   ],
+   "output": "business/contracts/",
+   "check": "A lawyer has signed off each document. The contract says who answers when the agent makes a promise.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "A lawyer checks the contracts",
+     "usd": 8000,
+     "every": "once",
+     "group": "law and insurance"
+    },
+    {
+     "by": "a lawyer",
+     "what": "A lawyer checks and corrects the drafts."
+    },
+    {
+     "by": "you",
+     "what": "Read the two pages of the standard order, and sign it once, as an offer that the agents may send without changes.",
+     "minutes": 20,
+     "why": "An offer binds your company, so it needs your signature once.",
+     "signs": "business/standard-order.md"
+    }
+   ],
+   "wait_weeks": 3,
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "B.5",
+   "stage": "B",
+   "title": "Insurance",
+   "role": "money",
+   "needs": [
+    "5.16",
+    "B.2",
+    "0.11"
+   ],
+   "size": 1,
+   "do": [
+    "Collect three offers and compare the exclusions.",
+    "Pick the best one, and fill in the application."
+   ],
+   "output": "business/insurance.md",
+   "check": "Cover for professional mistakes and for cyber incidents is active, and the policy doesn't exclude AI.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Insurance for mistakes and cyber incidents",
+     "usd": 10000,
+     "every": "year",
+     "group": "law and insurance"
+    },
+    {
+     "by": "you",
+     "what": "Check the answers on the application and sign it.",
+     "minutes": 20,
+     "why": "An insurer wants the head of the company to confirm the answers."
+    }
+   ],
+   "wait_weeks": 3
+  },
+  {
+   "id": "B.6",
+   "stage": "B",
+   "title": "Contracts with suppliers",
+   "role": "law",
+   "needs": [
+    "0.10",
+    "B.2",
+    "0.11"
+   ],
+   "size": 2,
+   "do": [
+    "Read the terms of the cloud, each model host, email, payment and monitoring.",
+    "List every library and model with its licence."
+   ],
+   "output": "business/suppliers.csv",
+   "check": "Every supplier that touches customer data has a data agreement, a region and a line on the public list. No model host may train on the data.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "terms",
+     "what": "Standard terms of the suppliers on the list",
+     "group": "suppliers"
+    }
+   ],
+   "spec": [
+    "4",
+    "9"
+   ]
+  },
+  {
+   "id": "B.7",
+   "stage": "B",
+   "title": "Tax, invoices and payments",
+   "role": "money",
+   "needs": [
+    "B.2",
+    "0.11"
+   ],
+   "size": 3,
+   "do": [
+    "Prepare the questions and one sample invoice for each country."
+   ],
+   "output": "business/tax.md",
+   "check": "A test invoice is right for the first three countries, and the tax adviser has signed off the rules.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "A tax adviser confirms the rules",
+     "usd": 3000,
+     "every": "once",
+     "group": "law and insurance"
+    },
+    {
+     "by": "a tax adviser",
+     "what": "A tax adviser confirms the rules."
+    }
+   ],
+   "wait_weeks": 3
+  },
+  {
+   "id": "B.8",
+   "stage": "B",
+   "title": "Put the responsible people into every document",
+   "role": "law",
+   "needs": [
+    "0.2"
+   ],
+   "size": 1,
+   "do": [
+    "Take the security contact and the privacy contact from the mandate.",
+    "Write a one-page guide for each role, and set up a mailbox for each.",
+    "Put the question about representatives in the EU and the UK on the list for the lawyer in task B.9."
+   ],
+   "output": "business/roles.md",
+   "check": "Each role has a name, a one-page guide and a mailbox that answers. The question about representatives is on the lawyer's list.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "fill",
+     "what": "Both names stand in the mandate"
+    }
+   ],
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "B.9",
+   "stage": "B",
+   "title": "Privacy assessment and AI rules",
+   "role": "law",
+   "needs": [
+    "5.6",
+    "B.4"
+   ],
+   "size": 3,
+   "do": [
+    "Describe the data, the purpose, the risk and the protection for each job."
+   ],
+   "output": "business/privacy-assessment.md",
+   "check": "The assessment covers each of the five jobs. A lawyer has confirmed the duties under the GDPR and the EU AI Act.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "A lawyer checks the privacy assessment and the AI rules",
+     "usd": 4000,
+     "every": "once",
+     "group": "law and insurance"
+    },
+    {
+     "by": "a lawyer",
+     "what": "A lawyer checks the assessment."
+    }
+   ],
+   "wait_weeks": 2,
+   "spec": [
+    "7",
+    "9"
+   ]
+  },
+  {
+   "id": "B.10",
+   "stage": "B",
+   "title": "Update the money plan each month",
+   "role": "money",
+   "needs": [],
+   "size": 2,
+   "do": [
+    "Put real numbers in place of guesses as soon as they exist."
+   ],
+   "output": "business/assumptions.json",
+   "check": "node business/model.mjs runs with last month's real numbers, and shows how many months the cash will last."
+  },
+  {
+   "id": "B.11",
+   "stage": "B",
+   "title": "Engineer on call for emergencies",
+   "role": "law",
+   "needs": [
+    "7.12",
+    "B.2",
+    "0.11"
+   ],
+   "size": 1,
+   "do": [
+    "Collect three offers from firms or engineers who take emergency calls. No planned work is part of the contract.",
+    "Give the engineer the runbooks, the off switch and keys that end after an hour.",
+    "Test the call at night, without a warning."
+   ],
+   "check": "A test alarm at 3 in the morning is answered within 15 minutes by a person who can open the runbook and stop the service.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Engineer on call, by the month",
+     "usd": 5000,
+     "every": "month",
+     "group": "people"
+    },
+    {
+     "by": "you",
+     "what": "Talk with the engineer for a quarter of an hour, and sign the contract.",
+     "minutes": 20,
+     "why": "A person who may stop your service needs a contract with your signature."
+    }
+   ],
+   "wait_weeks": 3,
+   "spec": [
+    "2",
+    "11"
+   ]
+  },
+  {
+   "id": "M.1",
+   "stage": "M",
+   "title": "List 100 companies that fit, and the rules for writing to them",
+   "role": "research",
+   "needs": [],
+   "size": 4,
+   "do": [
+    "Look for business software companies on Salesforce or HubSpot, with a head of sales operations.",
+    "Prefer the EU, the UK and the US."
+   ],
+   "output": "business/companies.csv",
+   "check": "100 companies, each with its CRM, the size of its sales team, the source and the date. Business contact data only, and none from behind a log-in. Each country on the list has its rule for business email, with a source."
+  },
+  {
+   "id": "M.2",
+   "stage": "M",
+   "title": "Build a demo that people can click",
+   "role": "marketing",
+   "needs": [
+    "0.3"
+   ],
+   "size": 4,
+   "do": [
+    "Start from demo/index.html. It already runs the growth engine on made-up data.",
+    "Add the five pilot jobs, your own name and your colours.",
+    "Show the conversation first, then the proof behind each answer."
+   ],
+   "output": "demo/",
+   "check": "The five jobs and the growth engine can be clicked through with made-up data, on a laptop and on a phone.",
+   "spec": [
+    "8"
+   ]
+  },
+  {
+   "id": "M.3",
+   "stage": "M",
+   "title": "Ten talks with people who run sales operations",
+   "role": "sales",
+   "needs": [
+    "0.11",
+    "M.1",
+    "M.15"
+   ],
+   "size": 3,
+   "do": [
+    "Write first to the people in owner/people-i-know.md, if the owner has named any. Then go through the list of task M.1.",
+    "Write each invitation for its reader, from business/talk-guide.md. The first line says that it comes from an AI agent.",
+    "Hold the talk in writing or by voice in the browser, as the other person likes. Bring in the owner when somebody asks for a person.",
+    "Let a second agent fill in the four answers from the transcript.",
+    "Count who would try it and who named a date, and leave the numbers in .gate.json."
+   ],
+   "output": "business/talks/",
+   "check": "Ten transcripts answer four questions: would they work with so few screens, what did they last buy and how long did it take, who can say no, and what would they pay? A second agent filled in the answers.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "message",
+     "what": "Invitations to people who run sales operations",
+     "people": 300,
+     "group": "talks"
+    },
+    {
+     "by": "prospects",
+     "what": "Ten people talk with the agent, in writing or by voice."
+    }
+   ],
+   "gate": {
+    "talks": 10,
+    "would_try": 5,
+    "dates": 2
+   },
+   "wait_weeks": 4
+  },
+  {
+   "id": "M.4",
+   "stage": "M",
+   "title": "Decide the price and the first market",
+   "role": "lead",
+   "needs": [
+    "M.3"
+   ],
+   "size": 1,
+   "do": [
+    "Propose three pairs of price and first market, each with its numbers and the words of the ten people.",
+    "Let three fresh judges mark each pair, and take the middle mark.",
+    "When fewer than 5 of the ten would buy from an agent, ask the owner who should hold the sales talks."
+   ],
+   "output": "business/pilot-offer.md",
+   "check": "The decision is in docs/DECISIONS.md, with the marks and what the ten people said. The price lies inside the range of the mandate.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "decide",
+     "what": "Three judges read the same ten transcripts, and code takes the middle answer",
+     "least": 6,
+     "price": true
+    }
+   ]
+  },
+  {
+   "id": "M.5",
+   "stage": "M",
+   "title": "Website with prices, security and privacy",
+   "role": "marketing",
+   "needs": [
+    "B.3",
+    "B.8",
+    "M.4"
+   ],
+   "size": 8,
+   "do": [
+    "Write the pages and the demo video script.",
+    "Let the review agent open the proof of each claim before a page goes live."
+   ],
+   "output": "site/",
+   "check": "Every claim on the site has a proof on file. The pages load in under 2.5 seconds on a phone.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "publish",
+     "what": "The website",
+     "group": "website"
+    }
+   ]
+  },
+  {
+   "id": "M.6",
+   "stage": "M",
+   "title": "Answers for security questionnaires",
+   "role": "law",
+   "needs": [
+    "1.8",
+    "C.1"
+   ],
+   "size": 4,
+   "do": [
+    "Start with the CAIQ of the Cloud Security Alliance."
+   ],
+   "output": "business/security-answers.csv",
+   "check": "Every answer to a standard questionnaire links to its proof. An honest \"not yet\" stands where proof is missing.",
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "M.7",
+   "stage": "M",
+   "title": "Write to companies in small batches",
+   "role": "sales",
+   "needs": [
+    "0.11",
+    "M.5"
+   ],
+   "size": 4,
+   "do": [
+    "Write 20 messages at a time, each one for its reader.",
+    "Let the review agent read the whole batch before it goes out.",
+    "Stop when more than 1 in 20 complains."
+   ],
+   "check": "Each message says that an AI agent wrote it, why it goes to that person and how to say stop, and follows the country table. Five companies agree to a second talk.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "message",
+     "what": "Messages to companies that fit",
+     "people": 100,
+     "group": "sales"
+    },
+    {
+     "by": "prospects",
+     "what": "Five companies agree to a second talk."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "6.4"
+   ]
+  },
+  {
+   "id": "M.8",
+   "stage": "M",
+   "title": "Sign the first pilot",
+   "role": "sales",
+   "needs": [
+    "B.4",
+    "M.6",
+    "M.7"
+   ],
+   "size": 2,
+   "do": [
+    "Hold the second talks with the demo, and answer every open question within a day.",
+    "Send the standard order. It counts as soon as the customer signs it.",
+    "Ask the owner only when a customer wants other terms or a person."
+   ],
+   "output": "business/orders/",
+   "check": "A signed pilot order with a start date, a price, an end date and the numbers that decide.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "offer",
+     "what": "Standard order for the pilot",
+     "usd_year": 3000,
+     "months": 3,
+     "group": "income"
+    },
+    {
+     "by": "a customer",
+     "what": "The customer decides and signs."
+    }
+   ],
+   "wait_weeks": 8
+  },
+  {
+   "id": "M.9",
+   "stage": "M",
+   "title": "Calculator for the buyer's own business case",
+   "role": "marketing",
+   "needs": [
+    "M.3"
+   ],
+   "size": 3,
+   "do": [
+    "Use measured numbers from your own agency as soon as they exist."
+   ],
+   "output": "site/",
+   "check": "A buyer enters the number of people and hours, and sees savings, cost and the assumptions behind them."
+  },
+  {
+   "id": "M.10",
+   "stage": "M",
+   "title": "Write the story of your own agency",
+   "role": "marketing",
+   "needs": [
+    "8.4",
+    "M.5"
+   ],
+   "size": 1,
+   "do": [
+    "Draft it from the reports of tasks 8.2 to 8.4.",
+    "Name no person and no client."
+   ],
+   "output": "site/",
+   "check": "The story holds only measured numbers, the bad ones included, and names no person and no client.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "publish",
+     "what": "The story of your own agency",
+     "group": "website"
+    }
+   ]
+  },
+  {
+   "id": "M.11",
+   "stage": "M",
+   "title": "Sign pilots two and three",
+   "role": "sales",
+   "needs": [
+    "8.6",
+    "M.8",
+    "M.14"
+   ],
+   "size": 3,
+   "do": [
+    "Use the first customer as a reference, if they agree.",
+    "Hold the talks, answer within a day, and send the standard order."
+   ],
+   "output": "business/orders/",
+   "check": "Two more signed pilots, one of them on the other CRM.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "offer",
+     "what": "Standard order for the pilots",
+     "usd_year": 6000,
+     "months": 3,
+     "group": "income"
+    },
+    {
+     "by": "a customer",
+     "what": "Two customers decide and sign."
+    }
+   ],
+   "wait_weeks": 10
+  },
+  {
+   "id": "M.12",
+   "stage": "M",
+   "title": "Collect two more tenders",
+   "role": "research",
+   "needs": [
+    "M.4"
+   ],
+   "size": 2,
+   "do": [
+    "Propose changes to SPEC.md in the inbox."
+   ],
+   "output": "business/tenders.md",
+   "check": "Two tenders or security checklists from the first market are compared with SPEC.md, line by line.",
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "M.13",
+   "stage": "M",
+   "title": "Run your own sales in the product",
+   "role": "sales",
+   "needs": [
+    "8.1",
+    "M.7"
+   ],
+   "size": 2,
+   "do": [
+    "Report what the product did badly for its own seller."
+   ],
+   "check": "Every company, talk and next step is in the product, and the forecast arrives each Monday.",
+   "spec": [
+    "6.5"
+   ]
+  },
+  {
+   "id": "M.14",
+   "stage": "M",
+   "title": "Five-day proof with a prospect's own data",
+   "role": "sales",
+   "needs": [
+    "8.4",
+    "B.4"
+   ],
+   "size": 3,
+   "do": [
+    "Prepare the agreement for the test data, the list of fields to export and the plan for the five days.",
+    "Load the export into a tenant of its own.",
+    "Take the prospect through the result half an hour a day, in writing or by voice.",
+    "Write down what was right, what was wrong and what the prospect said."
+   ],
+   "output": "docs/reports/proof-1.md",
+   "check": "On day five, a prospect sees on a copy of its own data what holds its quarter back, where its customers could grow, and one plan for its goal. On day six the copy is deleted, with proof, unless the prospect signs.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "data",
+     "what": "Test data of a prospect, for five days",
+     "whose": "prospect"
+    },
+    {
+     "by": "prospects",
+     "what": "One prospect signs the test agreement, exports its data and looks at the result."
+    }
+   ],
+   "wait_weeks": 1,
+   "spec": [
+    "6.13",
+    "6.14"
+   ]
+  },
+  {
+   "id": "M.15",
+   "stage": "M",
+   "title": "Room where the agent holds talks",
+   "role": "sales",
+   "needs": [
+    "M.2"
+   ],
+   "size": 5,
+   "do": [
+    "Put a chat beside the demo page. Add voice in the browser through a rented service.",
+    "Answer only from the demo, the price list and files with a proof. Say \"I don't know yet\" for everything else, and find out.",
+    "Test it with 30 hard questions, and with testers who push for a discount."
+   ],
+   "check": "Three testers hold a talk in writing and by voice. The agent says in its first sentence that it is an AI, promises nothing that the product can't do, hands over to a person when asked, and leaves a full transcript.",
+   "spec": [
+    "6.12",
+    "7"
+   ]
+  },
+  {
+   "id": "C.1",
+   "stage": "C",
+   "title": "List the controls and their proof",
+   "role": "security",
+   "needs": [
+    "1.8"
+   ],
+   "size": 5,
+   "do": [
+    "Collect the proof on every release, by script."
+   ],
+   "output": "docs/security/controls.csv",
+   "check": "Each control for SOC 2 and for ISO 27001, 27017 and 27018 links to the code, setting or report that proves it.",
+   "spec": [
+    "Settings",
+    "9"
+   ],
+   "changes": [
+    16
+   ]
+  },
+  {
+   "id": "C.2",
+   "stage": "C",
+   "title": "Write the policies",
+   "role": "law",
+   "needs": [
+    "B.2",
+    "C.1"
+   ],
+   "size": 3,
+   "do": [
+    "Write about 12 short policies in plain words."
+   ],
+   "output": "docs/security/policies/",
+   "check": "Each policy has an owner, a date and a check that shows it is followed.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Read about 12 short policies and sign them as the head of the company.",
+     "minutes": 60,
+     "why": "Auditors check that the head of the company stands behind the policies."
+    }
+   ],
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "C.3",
+   "stage": "C",
+   "title": "Choose the auditor",
+   "role": "law",
+   "needs": [
+    "5.16",
+    "C.1",
+    "B.2",
+    "0.11"
+   ],
+   "size": 1,
+   "do": [
+    "Collect three offers for SOC 2 and ISO together.",
+    "Pick the best one, and prepare the contract."
+   ],
+   "check": "A signed contract with an auditor, with the dates of the first visit and the report.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "SOC 2 audit, first year",
+     "usd": 20000,
+     "every": "year",
+     "group": "certificates"
+    },
+    {
+     "by": "you",
+     "what": "Read and sign the contract with the auditor.",
+     "minutes": 20,
+     "why": "An audit firm works only for a company whose head has signed."
+    }
+   ],
+   "wait_weeks": 3,
+   "spec": [
+    "Settings"
+   ]
+  },
+  {
+   "id": "C.4",
+   "stage": "C",
+   "title": "SOC 2 Type II report",
+   "role": "law",
+   "needs": [
+    "7.8",
+    "C.2",
+    "C.3"
+   ],
+   "size": 5,
+   "do": [
+    "Collect the proof each week. Answer the auditor within a day."
+   ],
+   "check": "The report is in hand, and no open point would stop a customer.",
+   "acts": [
+    {
+     "by": "an auditor",
+     "what": "The auditor watches for at least 3 months, then writes the report."
+    },
+    {
+     "by": "you",
+     "what": "Sign the statement of the head of the company.",
+     "minutes": 10,
+     "why": "The auditor may not issue a report without it."
+    }
+   ],
+   "wait_weeks": 22,
+   "spec": [
+    "Settings",
+    "9"
+   ]
+  },
+  {
+   "id": "C.5",
+   "stage": "C",
+   "title": "ISO 27001, 27017 and 27018",
+   "role": "law",
+   "needs": [
+    "8.9",
+    "C.2",
+    "C.3"
+   ],
+   "size": 5,
+   "do": [
+    "Run the inside audit first, in a new session."
+   ],
+   "check": "The three certificates are in hand.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "ISO 27001, 27017 and 27018",
+     "usd": 15000,
+     "every": "year",
+     "group": "certificates"
+    },
+    {
+     "by": "an auditor",
+     "what": "The auditor visits twice."
+    },
+    {
+     "by": "you",
+     "what": "Answer the auditor's questions as the head of the company, one hour at each visit.",
+     "minutes": 120,
+     "why": "The standard asks the auditor to talk with the head of the company."
+    }
+   ],
+   "wait_weeks": 26,
+   "spec": [
+    "Settings",
+    "9"
+   ]
+  },
+  {
+   "id": "C.6",
+   "stage": "C",
+   "title": "Test by outside attackers",
+   "role": "security",
+   "needs": [
+    "7.10",
+    "B.2"
+   ],
+   "size": 4,
+   "do": [
+    "Give the testers a copy with made-up data.",
+    "Fix each finding with a test."
+   ],
+   "output": "docs/security/penetration-test/",
+   "check": "An outside firm has tried to break in. No critical or high finding is open after the second round.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Test by outside attackers",
+     "usd": 10000,
+     "every": "year",
+     "group": "certificates"
+    },
+    {
+     "by": "a security firm",
+     "what": "An outside firm runs the test."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "9"
+   ]
+  },
+  {
+   "id": "C.7",
+   "stage": "C",
+   "title": "Google's check for reading Gmail",
+   "role": "law",
+   "needs": [
+    "6.1",
+    "M.5"
+   ],
+   "size": 3,
+   "do": [
+    "Record the demo video and answer the questions.",
+    "Until then, use the mode without restricted scopes, or let the customer's Google admin trust the app."
+   ],
+   "check": "Google has approved the app, and the yearly security letter is on file.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Google's yearly check",
+     "usd": 3000,
+     "every": "year",
+     "group": "certificates"
+    },
+    {
+     "by": "a platform",
+     "what": "A test lab that Google accepts does the check."
+    }
+   ],
+   "wait_weeks": 8,
+   "spec": [
+    "6.4"
+   ]
+  },
+  {
+   "id": "C.8",
+   "stage": "C",
+   "title": "Microsoft's publisher check",
+   "role": "law",
+   "needs": [
+    "B.2",
+    "6.2"
+   ],
+   "size": 1,
+   "do": [
+    "Link the partner account to the app."
+   ],
+   "check": "The sign-in page shows the company as a checked publisher.",
+   "acts": [
+    {
+     "by": "you",
+     "what": "Sign in to the partner account once, and confirm that you may act for the company.",
+     "minutes": 15,
+     "why": "Microsoft checks the person behind the company."
+    },
+    {
+     "by": "a platform",
+     "what": "Microsoft checks the company."
+    }
+   ],
+   "wait_weeks": 2,
+   "spec": [
+    "6.4"
+   ]
+  },
+  {
+   "id": "C.9",
+   "stage": "C",
+   "title": "Salesforce: partner account and price question",
+   "role": "law",
+   "needs": [
+    "3.4",
+    "B.2",
+    "0.11"
+   ],
+   "size": 2,
+   "do": [
+    "Prepare the question with real call counts."
+   ],
+   "output": "business/salesforce-answer.md",
+   "check": "The app is packaged, and a written answer says whether the sync and the agent fall under Salesforce's price for each action.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "terms",
+     "what": "Partner terms of Salesforce",
+     "group": "suppliers"
+    },
+    {
+     "by": "a platform",
+     "what": "Salesforce or a licence adviser answers in writing."
+    }
+   ],
+   "wait_weeks": 3,
+   "spec": [
+    "6.10"
+   ]
+  },
+  {
+   "id": "C.10",
+   "stage": "C",
+   "title": "Salesforce security review",
+   "role": "law",
+   "needs": [
+    "8.9",
+    "C.6",
+    "C.9"
+   ],
+   "size": 3,
+   "do": [
+    "Run their scans first, and explain each false alarm."
+   ],
+   "check": "Salesforce has approved the app for its marketplace.",
+   "acts": [
+    {
+     "by": "mandate",
+     "kind": "spend",
+     "what": "Salesforce security review, two tries",
+     "usd": 1998,
+     "every": "once",
+     "group": "certificates"
+    },
+    {
+     "by": "a platform",
+     "what": "Salesforce tests the app."
+    }
+   ],
+   "wait_weeks": 6,
+   "spec": [
+    "6.10"
+   ]
+  },
+  {
+   "id": "C.11",
+   "stage": "C",
+   "title": "HubSpot listing",
+   "role": "law",
+   "needs": [
+    "3.5",
+    "8.9"
+   ],
+   "size": 2,
+   "do": [
+    "Prepare the listing, the demo and the privacy page."
+   ],
+   "check": "The app is listed, so more than 25 customers can install it.",
+   "acts": [
+    {
+     "by": "a platform",
+     "what": "HubSpot checks the app."
+    }
+   ],
+   "wait_weeks": 4,
+   "spec": [
+    "6.10"
+   ]
+  },
+  {
+   "id": "C.12",
+   "stage": "C",
+   "title": "Slack listing",
+   "role": "law",
+   "needs": [
+    "6.7",
+    "8.9",
+    "M.11"
+   ],
+   "size": 2,
+   "do": [
+    "Wait until 10 active workspaces use the app.",
+    "Say how AI is used and how long data is kept."
+   ],
+   "check": "The app is listed, so Slack's tight limits for unlisted apps no longer apply.",
+   "acts": [
+    {
+     "by": "a platform",
+     "what": "Slack checks the app."
+    }
+   ],
+   "wait_weeks": 20,
+   "spec": [
+    "6.10"
+   ]
+  }
+ ]
+}

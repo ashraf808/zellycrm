@@ -1,0 +1,16 @@
+{
+ "note": "Starting limits for the agent inside the CRM. The code enforces them, never the model. Only the owner changes this file.",
+ "run": { "steps": 40, "minutes": 20, "tokens": 400000, "usd": 0.5, "records_without_a_yes": 50 },
+ "user_day": { "tasks": 100, "usd": 3 },
+ "tenant_day": { "usd_for_each_seat": 2 },
+ "tenant_month": { "tasks_included_for_each_seat": 600, "usd_for_each_task_above": 0.1 },
+ "first_reply_seconds": 2,
+ "off_switch_seconds": 5,
+ "access_check_seconds": 60,
+ "memory": { "days_kept": 365 },
+ "what_if": { "actions": 50, "days_kept": 30, "seconds_that_records_are_held": 1 },
+ "growth": { "share_of_accounts_without": 0.1, "customers_for_shared_learning": 5 },
+ "care": { "minutes_between_checks": 5, "same_repair_a_day": 3 },
+ "sending": { "allowed_places": [], "emails_a_day_for_each_person": 50 },
+ "alarm_at_share_of_limit": 0.8
+}
