@@ -17,11 +17,14 @@
     "generate": "node tools/generate/plan.mjs && node tools/generate/tables.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1197.0",
+    "@aws-sdk/s3-request-presigner": "3.1197.0",
     "@nestjs/common": "12.7.2",
     "@nestjs/core": "12.7.2",
     "@nestjs/platform-fastify": "12.7.2",
     "dejavu-fonts-ttf": "2.37.3",
     "fastify": "5.12.10",
+    "iovalkey": "0.4.0",
     "jose": "6.3.1",
     "openid-client": "6.9.1",
     "pdfkit": "0.20.2",

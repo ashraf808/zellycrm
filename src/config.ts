@@ -8,6 +8,8 @@ export interface Config {
   /** Forms, quotes, help centre, portal and booking. */
   publicAddress: URL;
   host: string; port: number;
+  /** The proxies before the app, such as 10.0.0.0/8. Only they are believed when they say from where somebody calls. */
+  proxies?: string | undefined;
   database: string; mostConnections: number;
   /** Only the step that brings the database up to date signs in as its owner. */
   databaseOwner?: string | undefined;
@@ -49,7 +51,7 @@ export function config(env: Readonly<Record<string, string | undefined>> = proce
   const admin = may('CRM_ID_ADMIN_ADDRESS'), temporal = may('CRM_TEMPORAL'), openHosts = (may('CRM_OPEN_HOSTS') ?? '').split(',').map((h) => h.trim()).filter(Boolean);
   if (openHosts.length && !home) throw new Error('CRM_OPEN_HOSTS is only for a computer where the product is built');
   return {
-    address, host: may('CRM_HOST') ?? '127.0.0.1', port: number('CRM_PORT', Number(address.port) || 4180), filesAddress: url('CRM_FILES_ADDRESS', may('CRM_FILES_ADDRESS') ?? address.href), publicAddress: url('CRM_PUBLIC_ADDRESS', may('CRM_PUBLIC_ADDRESS') ?? address.href),
+    address, host: may('CRM_HOST') ?? '127.0.0.1', proxies: may('CRM_PROXIES'), port: number('CRM_PORT', Number(address.port) || 4180), filesAddress: url('CRM_FILES_ADDRESS', may('CRM_FILES_ADDRESS') ?? address.href), publicAddress: url('CRM_PUBLIC_ADDRESS', may('CRM_PUBLIC_ADDRESS') ?? address.href),
     database, databaseOwner: may('CRM_DATABASE_OWNER_URL'), mostConnections: number('CRM_DATABASE_CONNECTIONS', 20), mainKey, files, scanner: may('CRM_SCANNER'), valkey: may('CRM_VALKEY_URL'), openHosts, release: may('CRM_RELEASE') ?? 'unknown',
     identity: {
       issuer: url('CRM_ID_ISSUER', issuer), client: may('CRM_ID_CLIENT') ?? 'crm', secret: may('CRM_ID_SECRET'), audience: may('CRM_ID_AUDIENCE') ?? address.origin, passkey: (may('CRM_ID_PASSKEY') ?? 'passkey,webauthn,hwk,swk,phr,phrh').split(','),

@@ -26,14 +26,9 @@ export async function placesOf(plain: <R>(sql: string, params?: unknown[]) => Pr
 export async function startSession(rt: Runtime, who: { tenantId: string; userId: string }, shown: Shown, d: Device): Promise<{ token: string; endsAt: string; sessionId: string }> {
   const secret = randomBytes(32).toString('base64url'), via = d.via ?? 'web';
   const r = await rt.for(who.tenantId, async (tx): Promise<{ id: string; endsAt: string } | { no: string; rule: string }> => {
-    const u = (await tx.query<{ status: string }>('select status from app.app_user where id = $1', [who.userId])).rows[0];
-    if (u?.status !== 'active') return { no: 'this person was switched off', rule: 'switched off' };
-    const rule = await ruleOf(tx, d.network);
-    if (!rule.here) return { no: 'this company allows sign-in only from its own networks', rule: 'networks' };
-    if (rule.needs_passkey && !shown.hasPasskey) return { no: 'this company allows sign-in only with a passkey', rule: 'passkey' };
-    const only = (await tx.query<{ id: string }>('select id from app.sign_in_provider where is_on and is_the_only_way and $1 = any (domains)', [shown.email.split('@')[1] ?? ''])).rows;
-    if (only.length && !only.some((p) => p.id === shown.provider?.providerId)) return { no: 'this company allows sign-in only through its own system', rule: 'provider' };
-    const s = (await tx.query<{ id: string; ends_at: string }>(`insert into app.user_session (tenant_id, user_id, device, network, ends_at, secret_hash, via, has_passkey, provider_id) values (app.tenant(), $1, $2, $3::inet, now() + make_interval(mins => $4), $5, $6, $7, $8) returning id, ends_at`,
+    const no = await wayIn(tx, who.userId, shown, d.network);
+    if (no) return no;
+    const rule = await ruleOf(tx, d.network), s = (await tx.query<{ id: string; ends_at: string }>(`insert into app.user_session (tenant_id, user_id, device, network, ends_at, secret_hash, via, has_passkey, provider_id) values (app.tenant(), $1, $2, $3::inet, now() + make_interval(mins => $4), $5, $6, $7, $8) returning id, ends_at`,
       [who.userId, d.device.slice(0, 200), d.network ?? null, rule.session_minutes, fingerprint(secret), via, shown.hasPasskey, shown.provider?.providerId ?? null])).rows[0]!;
     await audit(tx, person(who.userId, via), 'session.start', 'done', { type: 'user_session', id: s.id }, undefined, { passkey: shown.hasPasskey, ...(shown.provider ? { provider: shown.provider.providerId } : {}) });
     return { id: s.id, endsAt: s.ends_at };
@@ -43,6 +38,17 @@ export async function startSession(rt: Runtime, who: { tenantId: string; userId:
     throw new Refused(r.no, 'not_allowed', { rule: r.rule });
   }
   return { token: pack([who.tenantId, r.id], secret), endsAt: r.endsAt, sessionId: r.id };
+}
+/** Which rule of the company keeps this person out, or nothing. A session and a token of another program ask the same. */
+export async function wayIn(tx: Tx, userId: string, shown: Shown, network: string | undefined): Promise<{ no: string; rule: string } | undefined> {
+  const u = (await tx.query<{ status: string }>('select status from app.app_user where id = $1', [userId])).rows[0];
+  if (u?.status !== 'active') return { no: 'this person was switched off', rule: 'switched off' };
+  const rule = await ruleOf(tx, network);
+  if (!rule.here) return { no: 'this company allows sign-in only from its own networks', rule: 'networks' };
+  if (rule.needs_passkey && !shown.hasPasskey) return { no: 'this company allows sign-in only with a passkey', rule: 'passkey' };
+  const only = (await tx.query<{ id: string }>('select id from app.sign_in_provider where is_on and is_the_only_way and $1 = any (domains)', [shown.email.split('@')[1]?.toLowerCase() ?? ''])).rows;
+  if (only.length && !only.some((p) => p.id === shown.provider?.providerId)) return { no: 'this company allows sign-in only through its own system', rule: 'provider' };
+  return undefined;
 }
 async function ruleOf(tx: Tx, network: string | undefined) {
   return (await tx.query<{ session_minutes: number; idle_minutes: number; needs_passkey: boolean; here: boolean }>(`select coalesce(r.session_minutes, 720) as session_minutes, coalesce(r.idle_minutes, 60) as idle_minutes, coalesce(r.needs_passkey, false) as needs_passkey,
