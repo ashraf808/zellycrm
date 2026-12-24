@@ -184,7 +184,7 @@ export interface Tables {
   setup_answer: { n: number; question: string; proposal: string; answer?: string | null; answered_by?: string | null; answered_at?: When | null };
   sharing_agreement: { id?: string; agreed_by: string; agreed_at?: When; ended_at?: When | null };
   sharing_rule: { id?: string; record_type: string; name: string; when_true: Json; share_with_kind: 'user' | 'team' | 'role' | 'territory'; share_with: string; access: 'read' | 'write'; is_on?: boolean };
-  sign_in_provider: { id?: string; kind: 'saml' | 'oidc'; name: string; domains?: readonly string[]; settings?: Json; is_on?: boolean; is_the_only_way?: boolean };
+  sign_in_provider: { id?: string; kind: 'saml' | 'oidc'; name: string; domains?: readonly string[]; settings?: Json; is_on?: boolean; is_the_only_way?: boolean; proof?: string | null; proved_at?: When | null; looked_at?: When | null };
   sign_in_rule: { session_minutes?: number; idle_minutes?: number; networks?: readonly string[]; needs_passkey?: boolean };
   signature: { id?: string; quote_id: string; version_no: number; provider: string; outside_id?: string | null; status?: 'waiting' | 'sent' | 'seen' | 'signed' | 'refused' | 'stopped'; signer_name: string; signer_email: string; sent_at?: When; ended_at?: When | null; file_id?: string | null; problem?: string | null };
   skill: { id?: string; name: string };
@@ -212,7 +212,7 @@ export interface Tables {
   usage_day: { day: When; meter: 'agent tasks' | 'model cost' | 'storage' | 'emails' | 'api calls' | 'seats'; amount?: number | string };
   used_by: { used_kind: string; used_id: string; by_kind: string; by_id: string; by_name: string };
   user_role: { user_id: string; role_id: string };
-  user_session: { id?: string; user_id: string; device: string; network?: string | null; started_at?: When; last_seen_at?: When; ends_at: When; ended_at?: When | null; secret_hash?: string | null; via?: 'web' | 'phone' | 'portal'; has_passkey?: boolean };
+  user_session: { id?: string; user_id: string; device: string; network?: string | null; started_at?: When; last_seen_at?: When; ends_at: When; ended_at?: When | null; secret_hash?: string | null; via?: 'web' | 'phone' | 'portal'; has_passkey?: boolean; proved_at?: When; provider_id?: string | null };
   user_skill: { user_id: string; skill_id: string; level?: number };
   validation_rule: { id?: string; object_type: string; name: string; must_be_true: Json; message: string; is_on?: boolean };
   value_label: { record_type: string; record_id: string; field?: string; label: string };
@@ -406,7 +406,7 @@ export interface Rows {
   setup_answer: { n: number; question: string; proposal: string; answer: string | null; answered_by: string | null; answered_at: string | null };
   sharing_agreement: { id: string; agreed_by: string; agreed_at: string; ended_at: string | null };
   sharing_rule: { id: string; record_type: string; name: string; when_true: any; share_with_kind: 'user' | 'team' | 'role' | 'territory'; share_with: string; access: 'read' | 'write'; is_on: boolean };
-  sign_in_provider: { id: string; kind: 'saml' | 'oidc'; name: string; domains: string[]; settings: any; is_on: boolean; is_the_only_way: boolean };
+  sign_in_provider: { id: string; kind: 'saml' | 'oidc'; name: string; domains: string[]; settings: any; is_on: boolean; is_the_only_way: boolean; proof: string | null; proved_at: string | null; looked_at: string | null };
   sign_in_rule: { session_minutes: number; idle_minutes: number; networks: string[]; needs_passkey: boolean };
   signature: { id: string; quote_id: string; version_no: number; provider: string; outside_id: string | null; status: 'waiting' | 'sent' | 'seen' | 'signed' | 'refused' | 'stopped'; signer_name: string; signer_email: string; sent_at: string; ended_at: string | null; file_id: string | null; problem: string | null };
   skill: { id: string; name: string };
@@ -434,7 +434,7 @@ export interface Rows {
   usage_day: { day: string; meter: 'agent tasks' | 'model cost' | 'storage' | 'emails' | 'api calls' | 'seats'; amount: string };
   used_by: { used_kind: string; used_id: string; by_kind: string; by_id: string; by_name: string };
   user_role: { user_id: string; role_id: string };
-  user_session: { id: string; user_id: string; device: string; network: string | null; started_at: string; last_seen_at: string; ends_at: string; ended_at: string | null; secret_hash: string | null; via: 'web' | 'phone' | 'portal'; has_passkey: boolean };
+  user_session: { id: string; user_id: string; device: string; network: string | null; started_at: string; last_seen_at: string; ends_at: string; ended_at: string | null; secret_hash: string | null; via: 'web' | 'phone' | 'portal'; has_passkey: boolean; proved_at: string; provider_id: string | null };
   user_skill: { user_id: string; skill_id: string; level: number };
   validation_rule: { id: string; object_type: string; name: string; must_be_true: any; message: string; is_on: boolean };
   value_label: { record_type: string; record_id: string; field: string; label: string };
@@ -628,7 +628,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   setup_answer: { key: ['n'], links: { answered_by: 'app_user' }, columns: { n: 'smallint', question: 'text', proposal: 'text', answer: 'text', answered_by: 'uuid', answered_at: 'timestamp with time zone' } },
   sharing_agreement: { key: ['id'], links: { agreed_by: 'app_user' }, columns: { id: 'uuid', agreed_by: 'uuid', agreed_at: 'timestamp with time zone', ended_at: 'timestamp with time zone' } },
   sharing_rule: { key: ['id'], columns: { id: 'uuid', record_type: 'text', name: 'text', when_true: 'jsonb', share_with_kind: 'text', share_with: 'uuid', access: 'text', is_on: 'boolean' } },
-  sign_in_provider: { key: ['id'], columns: { id: 'uuid', kind: 'text', name: 'text', domains: 'text[]', settings: 'jsonb', is_on: 'boolean', is_the_only_way: 'boolean' } },
+  sign_in_provider: { key: ['id'], columns: { id: 'uuid', kind: 'text', name: 'text', domains: 'text[]', settings: 'jsonb', is_on: 'boolean', is_the_only_way: 'boolean', proof: 'text', proved_at: 'timestamp with time zone', looked_at: 'timestamp with time zone' } },
   sign_in_rule: { key: [], columns: { session_minutes: 'integer', idle_minutes: 'integer', networks: 'cidr[]', needs_passkey: 'boolean' } },
   signature: { key: ['id'], links: { file_id: 'file' }, columns: { id: 'uuid', quote_id: 'uuid', version_no: 'integer', provider: 'text', outside_id: 'text', status: 'text', signer_name: 'text', signer_email: 'text', sent_at: 'timestamp with time zone', ended_at: 'timestamp with time zone', file_id: 'uuid', problem: 'text' } },
   skill: { key: ['id'], unique: [['name']], columns: { id: 'uuid', name: 'text' } },
@@ -656,7 +656,7 @@ export const tables: { readonly [T in TableName]: Table } = {
   usage_day: { key: ['day', 'meter'], columns: { day: 'date', meter: 'text', amount: 'numeric(20,6)' } },
   used_by: { key: ['used_kind', 'used_id', 'by_kind', 'by_id'], columns: { used_kind: 'text', used_id: 'text', by_kind: 'text', by_id: 'uuid', by_name: 'text' } },
   user_role: { key: ['user_id', 'role_id'], links: { role_id: 'role', user_id: 'app_user' }, columns: { user_id: 'uuid', role_id: 'uuid' } },
-  user_session: { key: ['id'], links: { user_id: 'app_user' }, columns: { id: 'uuid', user_id: 'uuid', device: 'text', network: 'inet', started_at: 'timestamp with time zone', last_seen_at: 'timestamp with time zone', ends_at: 'timestamp with time zone', ended_at: 'timestamp with time zone', secret_hash: 'text', via: 'text', has_passkey: 'boolean' } },
+  user_session: { key: ['id'], links: { user_id: 'app_user' }, columns: { id: 'uuid', user_id: 'uuid', device: 'text', network: 'inet', started_at: 'timestamp with time zone', last_seen_at: 'timestamp with time zone', ends_at: 'timestamp with time zone', ended_at: 'timestamp with time zone', secret_hash: 'text', via: 'text', has_passkey: 'boolean', proved_at: 'timestamp with time zone', provider_id: 'uuid' } },
   user_skill: { key: ['user_id', 'skill_id'], links: { skill_id: 'skill', user_id: 'app_user' }, columns: { user_id: 'uuid', skill_id: 'uuid', level: 'smallint' } },
   validation_rule: { key: ['id'], links: { object_type: 'object_type' }, columns: { id: 'uuid', object_type: 'text', name: 'text', must_be_true: 'jsonb', message: 'text', is_on: 'boolean' } },
   value_label: { key: ['record_type', 'record_id', 'field', 'label'], links: { label: 'label' }, columns: { record_type: 'text', record_id: 'uuid', field: 'text', label: 'text' } },

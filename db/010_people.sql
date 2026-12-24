@@ -11,7 +11,7 @@ end $$;
 
 -- The role that copies one tenant for a restore, a move, a sandbox or a full export. It is held by the same lock as the app.
 -- Rules such as "a sent offer can't change" don't stop it, because it puts back rows that were right before.
-create role crm_mover nologin nosuperuser nobypassrls;
+do $$ begin create role crm_mover nologin nosuperuser nobypassrls; exception when duplicate_object then null; end $$;   -- a role belongs to the whole server, so a second database finds it there
 grant usage on schema app to crm_mover;
 create function app.is_copying() returns boolean language sql stable as $$ select current_user = 'crm_mover' $$;
 

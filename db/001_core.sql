@@ -4,7 +4,7 @@
 --   2. Row-level security is on and forced, so that even the owner of the table can't skip it.
 --   3. The app signs in as a role that owns nothing.
 
-create role crm_app nologin nosuperuser nobypassrls;
+do $$ begin create role crm_app nologin nosuperuser nobypassrls; exception when duplicate_object then null; end $$;   -- a role belongs to the whole server, so a second database finds it there
 create schema app;
 grant usage on schema app to crm_app;
 

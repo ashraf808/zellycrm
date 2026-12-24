@@ -65,7 +65,7 @@ export function action<N extends ChangeName>(name: N, spec: ChangeSpec<N>): Acti
     async run(tx, i, actor, around): Promise<Ran> {
       const w = new Work(tx, actor, around), ref = await spec.run(w, i);
       await w.check();
-      return { type: ref.type, id: ref.id, changes: w.changes, ...(w.told.length ? { tell: w.told } : {}), ...(w.jobId ? { jobId: w.jobId } : {}) };
+      return { type: ref.type, id: ref.id, changes: w.changes, ...(w.told.length ? { tell: w.told } : {}), ...(w.jobId ? { jobId: w.jobId } : {}), ...(w.once ? { once: w.once } : {}) };
     },
     read: spec.read ?? readBack,
     differences: differences === false ? () => [] : differences ?? ((i, saved) => (saved.deleted ? [] : notAsAsked(i as Record<string, unknown>, saved))),

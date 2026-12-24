@@ -91,7 +91,7 @@ Who uses the product, where their data lives, and what they pay. SPEC.md 6.1, 6.
 
 - **Uses:** Action layer
 - **Tables:** tenant, tenant_flag, usage_day, customer_check, bill, bill_line
-- **Actions:** tenant.create, tenant.set_plan, tenant.suspend, tenant.close, tenant.set_flag, usage.get, bill.prepare, bill.send
+- **Actions:** tenant.create, tenant.set_plan, tenant.suspend, tenant.close, tenant.set_flag, place.allow, usage.get, bill.prepare, bill.send
 - **When something happens elsewhere:**
   - user.changed, user.deactivated: Counts the seats again (60 s)
   - tenant.closing: Stops the bills after the last day and books the deletion for 30 days later (60 s)

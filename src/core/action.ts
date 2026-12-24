@@ -37,6 +37,8 @@ export interface Ran extends Ref {
   /** The records that this happened to, when there are several. Each one gets its own event and its own audit entry. */
   tell?: Told[];
   jobId?: string;
+  /** A new key, for the person who asked for it. It stands in this one answer and is saved nowhere, so the same call again doesn't show it. */
+  once?: Record<string, string>;
 }
 /** Outside systems, such as the file store or the calendar. Each module adds its own here. */
 export interface Ports {}
@@ -215,7 +217,8 @@ async function once<I, O>(tx: Tx, permissions: Permissions, action: Action<I, O>
   }
 
   // 5. Do it, then read it back. A difference undoes everything, because the transaction ends in an error.
-  const { changes = planned, tell: told, jobId, ...main } = await action.run(tx, input, actor, around), ref: Ref = { type: main.type, id: main.id };
+  const { changes = planned, tell: told, jobId, once: secret, ...main } = await action.run(tx, input, actor, around), ref: Ref = { type: main.type, id: main.id };
+  if (secret && agent) throw new Refused('a new key is shown to a person only, so a person has to do this', 'not_allowed', { rule: 'keys' });
   await tx.query('set constraints all immediate');
   const saved = action.output.parse(await action.read(tx, ref));
   const differs = action.differences(input, saved);
@@ -228,7 +231,7 @@ async function once<I, O>(tx: Tx, permissions: Permissions, action: Action<I, O>
   for (const r of records) await audit(tx, actor, action.name, 'done', r, runId, { fields, ...(records.length > 1 ? { together: records.length } : {}) });
   for (const x of told?.length ? told : [{ record: ref } as Told]) await tell(tx, actor, x.topic ?? action.event, x.record, runId);
   await tx.query(`select pg_notify('crm_work', $1)`, [call.tenantId]);
-  return { status: 'done', runId, record: ref, ...(kept.version === undefined ? {} : { version: kept.version }), ...(jobId ? { jobId } : {}), result: await shown(tx, permissions, actor, ref, saved), repeated: false };
+  return { status: 'done', runId, record: ref, ...(kept.version === undefined ? {} : { version: kept.version }), ...(jobId ? { jobId } : {}), result: secret ? { ...(await shown(tx, permissions, actor, ref, saved)), ...secret } : await shown(tx, permissions, actor, ref, saved), repeated: false };
 }
 
 /** Puts an event into the outbox. It names the record and holds none of its values. */

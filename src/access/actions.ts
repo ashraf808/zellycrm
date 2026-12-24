@@ -1,4 +1,5 @@
 // People, teams, roles, sharing and sign-in.
+import { randomBytes } from 'node:crypto';
 import { broken, notFound, Refused, wrong, type Ref } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
 import { startJob } from '../core/jobs.ts';
@@ -207,7 +208,7 @@ export async function followGroups(w: Work, userId: string, maybeGone: readonly 
 }
 
 export const setProvider = action('sign_in.set_provider', {
-  description: 'Connects the company\'s own sign-in system by SAML or OpenID Connect, for one or more email domains. Secrets never go into the settings: put them into the vault and write the name of the entry here.',
+  description: 'Connects the company\'s own sign-in system by SAML or OpenID Connect, for one or more email domains. The answer names a proof: put it as a TXT entry into the DNS of each domain, and the system is switched on by itself. Secrets never go into the settings: put them into the vault and write the name of the entry here.',
   touches: () => [],
   async run(w, i) {
     const secret = Object.entries(i.settings).find(([k, v]) => /secret|password|private/i.test(k) && !/name$/i.test(k) && typeof v === 'string' && v);
@@ -218,9 +219,12 @@ export const setProvider = action('sign_in.set_provider', {
     if (!domains.length || domains.some((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))) throw wrong('domains', 'name at least one domain, such as example.com');
     const taken = await w.row<{ name: string }>('select name from app.sign_in_provider where domains && $1::text[] and name <> $2', [domains, i.name]);
     if (taken) throw broken(`${taken.name} already takes care of one of these domains`);
-    const old = await w.row<{ id: string }>('select id from app.sign_in_provider where name = $1', [i.name]), values = { kind: i.kind, name: i.name, domains, settings: i.settings, is_on: true };
-    if (old) { await w.set('sign_in_provider', old.id, values); return { type: 'sign_in_provider', id: old.id }; }
-    return { type: 'sign_in_provider', id: await w.add('sign_in_provider', values) };
+    // It counts only once every domain has shown the proof in its DNS. Otherwise anybody could speak for the people of another company.
+    const old = await w.row<{ id: string; domains: string[]; proof: string | null; is_on: boolean }>('select id, domains, proof, is_on from app.sign_in_provider where name = $1', [i.name]), stays = Boolean(old?.is_on && domains.every((d) => old.domains.includes(d)));
+    const values = { kind: i.kind, name: i.name, domains, settings: i.settings, is_the_only_way: i.isTheOnlyWay, is_on: stays, proof: old?.proof ?? `crm-proof=${w.trying ? 'comes when this is saved' : randomBytes(18).toString('base64url')}`, ...(stays ? {} : { proved_at: null }) };
+    const id = old ? (await w.set('sign_in_provider', old.id, values), old.id) : await w.add('sign_in_provider', values);
+    await startJob(w, 'sign_in.prove', { providerId: id }, { record: { type: 'sign_in_provider', id } });
+    return { type: 'sign_in_provider', id };
   },
   differences: false,
 });

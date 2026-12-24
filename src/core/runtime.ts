@@ -17,7 +17,7 @@ export interface Listener {
 }
 export interface Job { id: string; kind: string; input: any; cursor: any; done: number; total: number | null; forUser: string | null; actionRun: string | null; record: Ref | null; problems: unknown[]; tries: number }
 /** What one part of a job says at its end. */
-export interface Part { cursor?: unknown; /** How many more are done. */ did?: number; total?: number; problems?: unknown[]; finished?: boolean; result?: unknown; fileId?: string; /** Seconds until the next part. */ wait?: number }
+export interface Part { cursor?: unknown; /** How many more are done. */ did?: number; total?: number; problems?: unknown[]; /** A function is asked while the job is locked, so work that came in a moment ago isn't missed. */ finished?: boolean | ((tx: Tx) => Promise<boolean>); result?: unknown; fileId?: string; /** Seconds until the next part. */ wait?: number }
 export interface JobKind {
   kind: string; module: string;
   /** One part of the work, in one transaction together with the place where it goes on. */

@@ -1,7 +1,7 @@
 import { Refused, system, type Tx } from '../core/action.ts';
 import { queue } from '../core/jobs.ts';
 import type { Module } from '../core/runtime.ts';
-import { closeTenant, createTenant, getUsage, prepareBill, sendBill, setFlag, setPlan, suspendTenant } from './actions.ts';
+import { allowPlace, closeTenant, createTenant, getUsage, prepareBill, sendBill, setFlag, setPlan, suspendTenant } from './actions.ts';
 import { areFresh, checkName } from './sanctions.ts';
 
 /** Adds to what a customer used today. Every module that costs something calls this. */
@@ -19,7 +19,7 @@ const countSeats = async (tx: Tx) => setMeter(tx, 'seats', (await tx.query<{ n: 
 
 export const tenants: Module = {
   id: 'tenants',
-  actions: [createTenant, setPlan, suspendTenant, closeTenant, setFlag, prepareBill, sendBill],
+  actions: [createTenant, setPlan, suspendTenant, closeTenant, setFlag, prepareBill, sendBill, allowPlace],
   questions: [getUsage],
   guards: [{ name: 'tenants: the emails of this month', module: 'tenants', on: ['email.leaves'], async check(w, refs) {
     if (await isUsedUp(w.tx, 'emails', refs.length)) throw new Refused('the emails of this month are used up', 'limit_reached', { why: 'emails of this month' });

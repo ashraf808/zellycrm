@@ -107,6 +107,22 @@ export const setFlag = action('tenant.set_flag', {
   differences: false,
 });
 
+/** Hosts that may hear from us. Webhooks, web pages for the agent and the log stream go nowhere else. */
+export const allowPlace = action('place.allow', {
+  description: 'Allows or forbids an outside address, such as hooks.example.com, for webhooks, for web pages that the agent reads and for the log stream. Nothing of the product sends data to a host that is not on this list.',
+  touches: () => [],
+  async run(w, i) {
+    const host = i.host.trim().toLowerCase().replace(/^https:\/\//, '').replace(/\/.*$/, '');
+    if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*(:\d{2,5})?$/.test(host)) throw wrong('host', 'name one host, such as hooks.example.com');
+    const t = (await w.row<{ list: string[] | null }>(`select settings -> 'allowed_places' as list from app.tenant`))!, have = new Set(t.list ?? []);
+    if (i.isAllowed) have.add(host); else have.delete(host);
+    if (have.size > 200) throw broken('200 hosts are the most');
+    await w.set('tenant', {}, { settings: { allowed_places: [...have].sort() } }, { into: 'settings' });
+    return here(w);
+  },
+  differences: false,
+});
+
 export const getUsage = question('usage.get', {
   description: 'Shows what this customer used in the current month: tasks of the agent, emails, storage, calls and seats, each with its limit.',
   touches: () => [],

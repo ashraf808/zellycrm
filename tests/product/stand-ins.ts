@@ -1,5 +1,7 @@
 // Stand-ins for outside systems: they behave like the real ones as far as the product can tell, and a test can break them.
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import type { Identity, Provider } from '../../src/access/identity.ts';
+import type { Outward } from '../../src/core/outward.ts';
 import { NotTaken, type Signatures } from '../../src/quotes/signatures.ts';
 import { Declined, SignInNeeded, type Box, type CalendarChange, type Came, type Invitation, type Letter, type Mailboxes, type Phone, type Span, type Texts } from '../../src/messages/ports.ts';
 
@@ -71,4 +73,28 @@ export function signService() {
     async end(t) { ended.push(t); },
   };
   return { docs, trouble, ended, signatures, last: (): Doc => [...docs.values()].at(-1)! };
+}
+/** Programs of other companies that listen to our webhooks. They check the signature as Standard Webhooks says. */
+export function receivers() {
+  interface Got { host: string; path: string; id: string; at: number; body: any; text: string; signatures: string[] }
+  const got: Got[] = [], trouble = { down: new Set<string>(), answers: new Map<string, number>(), calls: 0 };
+  const outward: Outward = { async ask(address, ask = {}) {
+    const u = new URL(address), h = ask.headers ?? {}; trouble.calls += 1;
+    if (trouble.down.has(u.host)) throw new Error(`${u.host} can't be reached`);
+    const status = trouble.answers.get(u.host) ?? 204;
+    if (status < 300) got.push({ host: u.host, path: u.pathname, id: h['webhook-id']!, at: Number(h['webhook-timestamp']), text: String(ask.body), body: JSON.parse(String(ask.body)), signatures: h['webhook-signature']!.split(' ') });
+    return { status, headers: {}, body: new Uint8Array() };
+  } };
+  const fits = (g: Got, secret: string): boolean => g.signatures.includes(`v1,${createHmac('sha256', Buffer.from(secret.slice('whsec_'.length), 'base64')).update(`${g.id}.${g.at}.${g.text}`).digest('base64')}`);
+  return { got, trouble, outward, fits };
+}
+/** An identity server and the DNS, as far as the product talks to them. */
+export function identityServer() {
+  const invited: { email: string; name: string }[] = [], connected = new Map<string, Provider>(), entries = new Map<string, string[]>();
+  const identity: Identity = {
+    async invite(p) { if (!invited.some((x) => x.email === p.email)) invited.push(p); },
+    async connect(p) { connected.set(p.providerId, p); },
+    async disconnect(p) { connected.delete(p.providerId); },
+  };
+  return { invited, connected, entries, identity, names: { txt: async (name: string) => entries.get(name) ?? [] } };
 }

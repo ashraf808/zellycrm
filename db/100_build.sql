@@ -26,7 +26,10 @@ create table app.duty (
 
 -- ---------- access ----------
 -- The browser holds the number of the session and a secret. Only the fingerprint of the secret is stored here.
-alter table app.user_session add column secret_hash text, add column via text not null default 'web' check (via in ('web', 'phone', 'portal')), add column has_passkey boolean not null default false;
+alter table app.user_session add column secret_hash text, add column via text not null default 'web' check (via in ('web', 'phone', 'portal')), add column has_passkey boolean not null default false,
+  add column proved_at timestamptz not null default now(), add column provider_id uuid;                -- when this person last showed at the identity server who they are, and by which system of their company
+-- A customer says which domains are theirs, and an entry in the DNS of each one proves it. Until then nobody is sent to their sign-in system.
+alter table app.sign_in_provider add column proof text, add column proved_at timestamptz, add column looked_at timestamptz;
 
 -- ---------- approvals ----------
 -- A no without its reason teaches nobody anything. The hours say when somebody is reminded and when the manager gets the question.
@@ -195,7 +198,39 @@ create index support_case_by_change on app.support_case (tenant_id, changed_at, 
 
 -- ---------- for the people who run the product ----------
 -- A worker has to know which customers this database holds, because without a customer every table looks empty to it. The list holds numbers and nothing else.
-create schema ops;
+create schema if not exists ops;                       -- the list of finished migrations may have made it already
 grant usage on schema ops to crm_app, crm_mover;
 create table ops.tenant_here (tenant_id uuid primary key, since timestamptz not null default now(), gone_at timestamptz);
 grant select, insert, update on ops.tenant_here to crm_app, crm_mover;
+
+-- Somebody who signs in shows an address, and not the customer that they work for. This list answers that, inside one region, and only after the identity server has checked the person.
+-- It holds a fingerprint of the address and never the address. The app can ask about one address, and it can't read the list.
+create table ops.person_here (tenant_id uuid not null, user_id uuid not null, address_hash bytea not null, primary key (tenant_id, user_id));
+create index on ops.person_here (address_hash);
+create function ops.keep_person_here() returns trigger language plpgsql security definer set search_path = pg_catalog, ops as $$
+begin
+  if tg_op = 'DELETE' then delete from ops.person_here where tenant_id = old.tenant_id and user_id = old.id; return null; end if;
+  if new.status = 'active' then
+    insert into ops.person_here (tenant_id, user_id, address_hash) values (new.tenant_id, new.id, sha256(convert_to(lower(new.email), 'UTF8'))) on conflict (tenant_id, user_id) do update set address_hash = excluded.address_hash;
+  else delete from ops.person_here where tenant_id = new.tenant_id and user_id = new.id; end if;
+  return null;
+end $$;
+create trigger keep_person_here after insert or delete or update of email, status on app.app_user for each row execute function ops.keep_person_here();
+create function ops.where_is(address text) returns table (tenant_id uuid, user_id uuid) language sql stable security definer set search_path = pg_catalog, ops
+  as $$ select p.tenant_id, p.user_id from ops.person_here p join ops.tenant_here t on t.tenant_id = p.tenant_id and t.gone_at is null where p.address_hash = sha256(convert_to(lower(address), 'UTF8')) order by 1 $$;
+-- One domain belongs to one customer. It stands here only after the proof.
+create table ops.domain_here (domain text primary key, tenant_id uuid not null, provider_id uuid not null, since timestamptz not null default now());
+create function ops.claim_domain(wanted text, tenant uuid, provider uuid) returns boolean language plpgsql security definer set search_path = pg_catalog, ops as $$
+begin
+  insert into ops.domain_here (domain, tenant_id, provider_id) values (lower(wanted), tenant, provider) on conflict (domain) do update set provider_id = excluded.provider_id where domain_here.tenant_id = excluded.tenant_id;
+  return found;
+end $$;
+create function ops.drop_domains(tenant uuid, provider uuid) returns void language sql security definer set search_path = pg_catalog, ops as $$ delete from ops.domain_here where tenant_id = tenant and provider_id = provider $$;
+create function ops.provider_of(wanted text) returns table (tenant_id uuid, provider_id uuid) language sql stable security definer set search_path = pg_catalog, ops as $$ select d.tenant_id, d.provider_id from ops.domain_here d where d.domain = lower(wanted) $$;
+revoke all on function ops.where_is(text), ops.claim_domain(text, uuid, uuid), ops.drop_domains(uuid, uuid), ops.provider_of(text), ops.keep_person_here() from public;
+grant execute on function ops.where_is(text), ops.claim_domain(text, uuid, uuid), ops.drop_domains(uuid, uuid), ops.provider_of(text) to crm_app;
+grant execute on function ops.keep_person_here() to crm_app, crm_mover;
+
+-- Keys to other systems, for places that have no vault of their own. The main key of the region never stands in the database, so a copy of it opens nothing.
+create table ops.sealed (name text primary key, box bytea not null, changed_at timestamptz not null default now());
+grant select, insert, update, delete on ops.sealed to crm_app;

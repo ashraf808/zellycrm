@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import pg from 'pg';
 import { system, type Actor, type Change, type Db, type Outcome, type Ports, type Tx } from '../../src/core/action.ts';
 import { Runtime } from '../../src/core/runtime.ts';
 import { settle } from '../../src/core/jobs.ts';
 import { PARSERS } from '../../src/core/values.ts';
+import { migratePostgres, openPostgres } from '../../src/database.ts';
 import { modules, permissions } from '../../src/registry.ts';
+import { sealedVault } from '../../src/vault.ts';
 
 const files = fs.readdirSync('db').filter((f) => /^\d{3}_.*\.sql$/.test(f) && f !== '000_global.sql').sort();
 /** Building the database takes three seconds, and loading a finished copy takes less than one. The copy counts only for exactly these files. */
@@ -26,12 +29,32 @@ async function open(): Promise<PGlite> {
 }
 
 export interface Who { userId: string; actor: Actor }
-export interface World { pg: PGlite; db: Db; rt: Runtime; close(): Promise<void> }
+/** The door of the tests to the database itself, past the action layer. */
+export interface Back { exec(sql: string): Promise<unknown>; query<R = any>(sql: string, params?: unknown[]): Promise<{ rows: R[] }> }
+export interface World { pg: Back; db: Db; rt: Runtime; /** Questions outside of every customer, as the sign-in asks them. */ plain<R>(sql: string, params?: unknown[]): Promise<R[]>; close(): Promise<void> }
+/** The main key of the tests. */
+const KEY = Buffer.alloc(32, 7).toString('base64');
+
+/** The same tests against a real server: CRM_TEST_DATABASE_URL names its owner. Each test file gets a database of its own. */
+const SERVER = process.env.CRM_TEST_DATABASE_URL;
+async function onServer(url: string, ports: Partial<Ports>): Promise<World> {
+  const key = createHash('sha256').update(files.map((f) => fs.readFileSync(`db/${f}`, 'utf8')).join('\n--\n')).digest('hex').slice(0, 16), pattern = `crm_icu_${key}`, name = `crm_test_${randomUUID().slice(0, 8)}`, at = (db: string) => Object.assign(new URL(url), { pathname: `/${db}` }).toString();
+  const owner = new pg.Client({ connectionString: url }); await owner.connect();
+  await owner.query('select pg_advisory_lock(724050)');
+  if (!(await owner.query('select 1 from pg_database where datname = $1', [pattern])).rows.length) { await owner.query(`create database ${pattern} template template0 encoding 'UTF8' locale_provider icu icu_locale 'und' locale 'C.UTF-8'`); await migratePostgres(at(pattern), 'db'); }
+  await owner.query(`create database ${name} template ${pattern}`); await owner.query('select pg_advisory_unlock(724050)');
+  const back = new pg.Client({ connectionString: at(name), options: '-c timezone=UTC', types: { getTypeParser: (oid: number, format?: 'text' | 'binary') => PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text') } as never }); await back.connect(); await back.query('set role crm_app');
+  const base = await openPostgres(at(name), { most: 6 });
+  return { pg: { exec: (sql) => back.query(sql), query: (sql, params) => back.query(sql, params) as never }, db: base.db, plain: base.plain, rt: new Runtime(base.db, permissions, modules, { sanctions: LISTS, vault: sealedVault(base.plain, KEY), ...ports }),
+    async close() { await base.close(); await back.end(); await owner.query(`drop database ${name} with (force)`); await owner.end(); } };
+}
 export async function world(ports: Partial<Ports> = {}): Promise<World> {
+  if (SERVER) return onServer(SERVER, ports);
   const pg = await open();
   await pg.exec(`set timezone to 'UTC'; set role crm_app`);
   const db: Db = { transaction: (work) => pg.transaction((tx) => work({ query: (sql, params) => tx.query(sql, params) as never })) };
-  return { pg, db, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, ...ports }), close: () => pg.close() };
+  const plain = async <R>(sql: string, params: unknown[] = []): Promise<R[]> => (await pg.query<R>(sql, params)).rows;
+  return { pg, db, plain, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, vault: sealedVault(plain, KEY), ...ports }), close: () => pg.close() };
 }
 export const personOf = (userId: string): Actor => ({ kind: 'person', id: userId, userId, via: 'web' });
 

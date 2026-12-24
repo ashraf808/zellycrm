@@ -1758,6 +1758,20 @@
 }
 },
 {
+"name": "place.allow",
+"title": "Allow or forbid an outside address",
+"module": "tenants",
+"risk": "restricted",
+"work": "roles-access",
+"task": "14.1",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"host": "text",
+"isAllowed": "bool"
+}
+},
+{
 "name": "usage.get",
 "title": "Show what a customer used",
 "module": "tenants",
@@ -1807,10 +1821,11 @@
 "undo": "yes",
 "event": "access.changed",
 "input": {
-"kind": "saml|oidc",
-"name": "text",
-"domains": "list",
-"settings": "map"
+  "kind": "saml|oidc",
+  "name": "text",
+  "domains": "list",
+  "settings": "map",
+  "isTheOnlyWay?": "bool"
 }
 },
 {

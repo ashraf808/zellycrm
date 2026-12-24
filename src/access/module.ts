@@ -1,11 +1,13 @@
 import { NOBODY, system, type Change, type Ref, type Tx } from '../core/action.ts';
 import { changesOf } from '../core/events.ts';
+import type {} from '../core/vault.ts';
 import { forJob, queue } from '../core/jobs.ts';
 import { isCustom, tableOf } from '../core/names.ts';
-import type { Event, Module, Runtime } from '../core/runtime.ts';
+import type { Event, Job, Module, Part, Runtime } from '../core/runtime.ts';
 import { tables, type TableName } from '../core/tables.ts';
 import { allowSupport, askSupport, createRole, deactivateUser, deleteSharingRule, endSession, endSupport, explainAccess, inviteUser, mapGroup, saveSharingRule, saveTeam, setProvider, setSignInRules, shareRecord, unshareRecord, updateRole, updateUser, whoAmI } from './actions.ts';
 import { above, noticeChange, rebuildAccess, rebuildGroups, refresh } from './groups.ts';
+import { proofAt } from './identity.ts';
 import { REACHED } from './rules.ts';
 import { setUpAccess } from './setup.ts';
 
@@ -50,6 +52,25 @@ async function wholeKind(tx: Tx, kind: string, run: string): Promise<void> {
   if (n > MANY) await queue(tx, 'access.rebuild', { kind }, { run: run.length === 36 ? run : null }); else await rebuildAccess(tx, kind, null);
 }
 
+/** Looks into the DNS of each domain. Every ten minutes on the first day, then every hour, for two weeks. */
+async function prove(job: Job, rt: Runtime, tenantId: string): Promise<Part> {
+  const { providerId } = job.input as { providerId: string }, look = <T>(work: (tx: Tx) => Promise<T>) => rt.for(tenantId, work), n = (job.cursor as { n?: number }).n ?? 0;
+  const p = await look(async (tx) => (await tx.query<{ kind: 'saml' | 'oidc'; name: string; domains: string[]; settings: Record<string, unknown>; proof: string | null; is_on: boolean }>('select kind, name, domains, settings, proof, is_on from app.sign_in_provider where id = $1', [providerId])).rows[0]);
+  if (!p || !rt.ports.names) return { finished: true };
+  const missing: string[] = [];
+  if (!p.is_on) for (const d of p.domains) if (!(await rt.ports.names.txt(proofAt(d))).includes(p.proof ?? '')) missing.push(d);
+  if (missing.length) {
+    await look((tx) => tx.query('update app.sign_in_provider set looked_at = now() where id = $1', [providerId]));
+    return n > 24 * 14 + 144 ? { finished: true, problems: missing.map((d) => ({ why: `${d} never showed the proof` })) } : { cursor: { n: n + 1 }, wait: n < 144 ? 600 : 3600 };
+  }
+  const taken = await look(async (tx) => { for (const d of p.domains) if (!(await tx.query<{ ok: boolean }>('select ops.claim_domain($1, app.tenant(), $2) as ok', [d, providerId])).rows[0]!.ok) return d; return undefined; });
+  if (taken) return { finished: true, problems: [{ why: `${taken} belongs to another customer already` }] };
+  const secretName = p.settings.secretName, secret = typeof secretName === 'string' ? await rt.ports.vault?.get(tenantId, secretName) : undefined;
+  await rt.ports.identity?.connect({ tenantId, providerId, kind: p.kind, name: p.name, domains: p.domains, settings: p.settings, secret });
+  await look((tx) => tx.query('update app.sign_in_provider set is_on = true, proved_at = coalesce(proved_at, now()), looked_at = now() where id = $1', [providerId]));
+  return { finished: true, did: p.domains.length };
+}
+
 /** Every table whose rows belong to a person. A new table with an owner is handed over without anybody thinking of it. */
 const PERSONAL = new Set<TableName>(['what_if']);
 export const OWNED: readonly TableName[] = (Object.keys(tables) as TableName[]).filter((t) => 'owner_id' in tables[t].columns && tables[t].key.includes('id') && !PERSONAL.has(t));
@@ -70,6 +91,10 @@ export const access: Module = {
       await tx.query('update app.user_session set ended_at = now() where user_id = $1 and ended_at is null', [e.record.id]);
       await noticeChange(tx, [e.record.id]);
     } },
+    { name: 'access: tell the identity server about somebody new', module: 'access', on: ['user.changed', 'tenant.created'], within: 60, async run(tx, e, rt) {
+      if (!rt.ports.identity) return;
+      for (const c of await changesOf(tx, e.run)) if (c.record.type === 'app_user' && c.field === 'created') await queue(tx, 'identity.invite', { userId: c.record.id }, { record: { type: 'app_user', id: c.record.id }, run: e.run });
+    } },
     { name: 'access: end support by itself', module: 'access', on: ['support.allowed'], within: 60, async run(tx, e) {
       const g = e.record && (await tx.query<{ ends_at: string }>('select ends_at from app.support_grant where id = $1 and ended_at is null and ends_at is not null', [e.record.id])).rows[0];
       if (g) await queue(tx, 'support.end', { grantId: e.record!.id }, { at: g.ends_at, record: e.record!, run: e.run });
@@ -87,6 +112,12 @@ export const access: Module = {
       const { grantId } = job.input as { grantId: string }, open = (await tx.query('select 1 from app.support_grant where id = $1 and ended_at is null', [grantId])).rows.length;
       if (open) await rt.act('support.end', { tenantId, actor: forJob(job.id), input: { grantId }, retryKey: `support-end-${grantId}` }, tx);
       return { finished: true, did: 1 };
+    } },
+    { kind: 'sign_in.prove', module: 'access', outside: prove },
+    { kind: 'identity.invite', module: 'access', async outside(job, rt, tenantId) {
+      const u = await rt.for(tenantId, async (tx) => (await tx.query<{ email: string; name: string }>(`select email, name from app.app_user where id = $1 and status = 'active'`, [(job.input as { userId: string }).userId])).rows[0]);
+      if (u) await rt.ports.identity?.invite(u);
+      return { finished: true, did: u ? 1 : 0 };
     } },
     // Hands over everything that somebody owned, 200 records at a time. Each part is an ordinary change of owner, so it stands in the log, tells everybody, and can be undone.
     { kind: 'user.hand_over', module: 'access', async part(tx, job, rt, tenantId) {

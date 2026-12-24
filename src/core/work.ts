@@ -35,6 +35,8 @@ export class Work {
   /** Set while the work is only tried. Then nothing may leave this transaction, and new numbers are made up. */
   readonly trying: boolean;
   jobId?: string;
+  /** A new key that this one answer shows, and that is saved nowhere. */
+  once?: Record<string, string>;
   #written = new Map<string, { table: TableName; key: Record<string, unknown>; values: Map<string, unknown>; gone: boolean }>();
   #now?: Date;
   constructor(tx: Tx, actor: Actor, around: Around, trying = false) { this.tx = tx; this.actor = actor; this.around = around; this.trying = trying; }

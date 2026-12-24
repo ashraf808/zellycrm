@@ -58,7 +58,7 @@ create index on app.activity_link (tenant_id, record_type, record_id, activity_i
 -- ---------- search ----------
 -- With the lock on, PostgreSQL uses an index only for comparisons that are marked leakproof. Text search is not, so a plain search reads every title.
 -- This function is the only code that runs as crm_search. That role has its own policy on two tables, and the tenant is checked inside.
-create role crm_search nologin nosuperuser nobypassrls;
+do $$ begin create role crm_search nologin nosuperuser nobypassrls; exception when duplicate_object then null; end $$;   -- a role belongs to the whole server, so a second database finds it there
 grant usage on schema app to crm_search;
 grant select on app.search_entry, app.record_access to crm_search;
 create policy search_reads on app.search_entry for select to crm_search using (true);

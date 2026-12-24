@@ -17,14 +17,26 @@
     "generate": "node tools/generate/plan.mjs && node tools/generate/tables.ts"
   },
   "dependencies": {
+    "@nestjs/common": "12.7.2",
+    "@nestjs/core": "12.7.2",
+    "@nestjs/platform-fastify": "12.7.2",
     "dejavu-fonts-ttf": "2.37.3",
+    "fastify": "5.12.10",
+    "jose": "6.3.1",
+    "openid-client": "6.9.1",
     "pdfkit": "0.20.2",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",
     "@types/node": "26.6.12",
+    "@types/oidc-provider": "9.16.1",
     "@types/pdfkit": "0.17.7",
+    "@types/pg": "8.23.1",
+    "oidc-provider": "9.16.1",
     "rolldown": "1.5.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

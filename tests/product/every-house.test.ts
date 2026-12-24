@@ -10,7 +10,7 @@ const CASES: Record<string, Case> = {
   // tenants
   'tenant.create': () => ({ tenantId: randomUUID(), who: system(), input: { name: 'New customer', homeRegion: 'eu-central', plan: 'standard', seats: 5, adminEmail: 'new@example.test' } }),
   'tenant.set_plan': () => ({ input: { seats: 210 } }), 'tenant.suspend': () => ({ input: { isSuspended: true, why: 'A test' }, who: system() }), 'tenant.set_flag': (s) => ({ input: { flag: `new_thing_${s.n}`, isOn: true }, who: system() }),
-  'tenant.close': () => ({ input: { why: 'A test', lastDay: '2027-12-31' } }),
+  'tenant.close': () => ({ input: { why: 'A test', lastDay: '2027-12-31' } }), 'place.allow': (s) => ({ input: { host: `hooks${s.n}.example.test`, isAllowed: true } }),
   'bill.prepare': () => ({ input: { period: { from: '2026-11-01', to: '2026-11-30' } }, who: system() }),
   'bill.send': async (s) => ({ input: { billId: await s.one(`insert into app.bill (tenant_id, number, from_day, to_day, currency, net) values (app.tenant(), $1, '2026-10-01', '2026-10-31', 'EUR', 100) returning id`, [`T-${s.n}`]) }, who: system() }),
   // access
