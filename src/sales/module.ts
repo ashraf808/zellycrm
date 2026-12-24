@@ -72,10 +72,12 @@ async function dealsChanged(tx: Tx, e: Event): Promise<void> {
 }
 async function signed(tx: Tx, e: Event, rt: Runtime, tenantId: string): Promise<void> {
   if (!e.record) return;
-  const d = (await tx.query<{ id: string; owner_id: string | null; name: string; won: string | null; kind: string }>(`select d.id, d.owner_id, d.name, s.kind, (select x.id from app.stage x where x.pipeline_id = s.pipeline_id and x.kind = 'won' and x.retired_at is null order by x.position limit 1) as won
+  const d = (await tx.query<{ id: string; owner_id: string | null; name: string; won: string | null; kind: string; version: number; empty: boolean; net: string | null; currency: string | null }>(`select d.id, d.owner_id, d.name, s.kind, d.version, d.amount is null as empty, q.net_total::text as net, q.currency::text as currency, (select x.id from app.stage x where x.pipeline_id = s.pipeline_id and x.kind = 'won' and x.retired_at is null order by x.position limit 1) as won
     from app.quote q join app.deal d on d.id = q.deal_id join app.stage s on s.id = d.stage_id join app.pipeline p on p.id = s.pipeline_id where q.id = $1 and p.won_on_signature and d.deleted_at is null`, [e.record.id])).rows[0];
   if (!d?.won || d.kind === 'won') return;
   const actor = system(e.id, 'job', d.owner_id ?? undefined);
+  // A deal without an amount takes the one that was signed. An amount that somebody typed in stays.
+  if (d.empty && d.net && Number(d.net) > 0) await rt.act('deal.update', { tenantId, actor, input: { dealId: d.id, version: d.version, change: { amount: { amount: d.net.replace(/\.?0+$/, ''), currency: d.currency!.trim() } } }, retryKey: `signed-amount-${e.record.id}` }, tx);
   try { await rt.act('deal.change_stage', { tenantId, actor, input: { dealId: d.id, stageId: d.won }, retryKey: `signed-${e.record.id}` }, tx); }
   catch (x) {
     if (!(x instanceof Refused)) throw x;

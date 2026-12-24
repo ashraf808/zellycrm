@@ -53,6 +53,8 @@ export async function fill(pg: PGlite, d: Description, s: Seed) {
   let left = d.tables.filter((t) => !have.has(t));
   while (left.length) {
     const ready = left.filter((t) => d.links.every((l) => l.t !== t || l.to === t || have.has(l.to) || l.cols.some((c) => c !== 'tenant_id' && !d.cols.find((x) => x.t === t && x.c === c)!.needed && !left.includes(l.to))));
+    // Two tables may point at each other, such as an offer that changes a contract, and a contract that began with an offer. One of the links is optional then, so its table goes first and leaves it empty.
+    if (!ready.length) { const first = left.find((t) => d.links.every((l) => l.t !== t || l.to === t || have.has(l.to) || l.cols.some((c) => c !== 'tenant_id' && !d.cols.find((x) => x.t === t && x.c === c)!.needed))); if (first) ready.push(first); }
     if (!ready.length) throw new Error(`these tables wait for each other: ${left.join(', ')}`);
     for (const t of ready) {
       const row: Row = { tenant_id: s.tenant };

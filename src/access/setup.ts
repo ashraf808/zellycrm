@@ -18,11 +18,11 @@ const unique = (...lists: string[][]) => [...new Set(lists.flat())];
 export const ROLES: readonly { name: string; actions: string[]; reach: 'own' | 'team' | 'managed' | 'all'; hidden?: string[] }[] = [
   { name: 'Admin', actions: ['*'], reach: 'all' },
   { name: 'Sales manager', actions: unique(EVERYBODY, RECORDS, TALK, SELL, LEAD_SALES), reach: 'managed' },
-  { name: 'Sales', actions: unique(EVERYBODY, RECORDS, TALK, SELL), reach: 'own', hidden: ['product.cost'] },
-  { name: 'Service manager', actions: unique(EVERYBODY, RECORDS, TALK, HELP, LEAD_SERVICE), reach: 'all', hidden: ['product.cost'] },
-  { name: 'Service', actions: unique(EVERYBODY, RECORDS, TALK, HELP), reach: 'own', hidden: ['product.cost'] },
-  { name: 'Marketing', actions: unique(EVERYBODY, RECORDS, MARKET), reach: 'all', hidden: ['product.cost'] },
-  { name: 'Reader', actions: EVERYBODY.filter((a) => !['agent.start', 'memory.save', 'rule.propose', 'fact.propose'].includes(a)), reach: 'all', hidden: ['product.cost'] },
+  { name: 'Sales', actions: unique(EVERYBODY, RECORDS, TALK, SELL), reach: 'own', hidden: ['product.cost', 'quote.margin'] },
+  { name: 'Service manager', actions: unique(EVERYBODY, RECORDS, TALK, HELP, LEAD_SERVICE), reach: 'all', hidden: ['product.cost', 'quote.margin'] },
+  { name: 'Service', actions: unique(EVERYBODY, RECORDS, TALK, HELP), reach: 'own', hidden: ['product.cost', 'quote.margin'] },
+  { name: 'Marketing', actions: unique(EVERYBODY, RECORDS, MARKET), reach: 'all', hidden: ['product.cost', 'quote.margin'] },
+  { name: 'Reader', actions: EVERYBODY.filter((a) => !['agent.start', 'memory.save', 'rule.propose', 'fact.propose'].includes(a)), reach: 'all', hidden: ['product.cost', 'quote.margin'] },
   { name: 'Agent', actions: unique(AGENT), reach: 'own' },
 ];
 export async function setUpAccess(w: Work, start: Start): Promise<void> {

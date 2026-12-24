@@ -2882,11 +2882,12 @@
 "undo": "yes",
 "event": "quote.created",
 "input": {
-"dealId": "id",
-"priceBookId": "id",
-"lines?": "maps",
-"months?": "int",
-"startsOn?": "date"
+  "dealId": "id",
+  "priceBookId": "id",
+  "lines?": "maps",
+  "months?": "int",
+  "startsOn?": "date",
+  "contractId?": "id"
 }
 },
 {

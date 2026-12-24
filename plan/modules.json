@@ -1003,6 +1003,10 @@
     "renewal": {
      "for": "The next signature, its risk and its plan",
      "personal": "none"
+    },
+    "number_counter": {
+     "for": "The last number of each kind and year",
+     "personal": "none"
     }
    },
    "hard": [

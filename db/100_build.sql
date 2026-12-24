@@ -78,6 +78,44 @@ alter table app.chat_message add unique (tenant_id, provider_id);
 -- A yes counts for exactly what somebody saw. So an entry counts its changes, and a draft that was edited after the yes doesn't go out.
 alter table app.activity add column version integer not null default 1, add column created_by uuid, add column changed_at timestamptz not null default now(), add column changed_by uuid;
 
+-- ---------- quotes, contracts and renewals ----------
+-- The sums of the version that counts now stand on the quote itself, so that lists, discount rules and approvals can look at them. The version holds the whole offer.
+alter table app.quote add column currency char(3), add column net_total numeric(18, 4), add column discount numeric(6, 5), add column margin numeric(12, 5), add column months integer, add column starts_on date, add column contract_id uuid,
+  add column prices_changed boolean not null default false, add column why text, add foreign key (tenant_id, contract_id) references app.contract (tenant_id, id);
+create index quote_by_deal on app.quote (tenant_id, deal_id);
+create index quote_by_account on app.quote (tenant_id, account_id);
+create index contract_by_account on app.contract (tenant_id, account_id);
+create index contract_by_end on app.contract (tenant_id, to_day) where status = 'active';
+create index subscription_by_contract on app.subscription (tenant_id, contract_id);
+create index revenue_change_by_day on app.revenue_change (tenant_id, day);
+create index signature_by_quote on app.signature (tenant_id, quote_id);
+create index signature_by_outside on app.signature (tenant_id, outside_id) where outside_id is not null;
+alter table app.quote_version add column price_book_id uuid, add foreign key (tenant_id, price_book_id) references app.price_book (tenant_id, id);
+-- A reduction takes seats away from a running contract, so its sum counts down.
+alter table app.quote_line add column is_less boolean not null default false;
+-- waiting: the offer is closed, and the signature service doesn't have it yet.
+alter table app.signature drop constraint signature_status_check, add constraint signature_status_check check (status in ('waiting', 'sent', 'seen', 'signed', 'refused', 'stopped')), add column problem text;
+-- The PDF of a closed version is written once, right after it was closed. Everything else stays as it is.
+create or replace function app.closed_version() returns trigger language plpgsql as $$
+declare r record := coalesce(new, old);
+begin
+  if app.is_copying() then return coalesce(new, old); end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'quote_version' then
+    if old.closed_at is null or (old.pdf_file_id is null and to_jsonb(new) - 'pdf_file_id' = to_jsonb(old) - 'pdf_file_id') then return new; end if;
+    raise exception 'this version was sent, so it can''t change: make a new version';
+  end if;
+  if exists (select 1 from app.quote_version v where v.tenant_id = r.tenant_id and v.quote_id = r.quote_id and v.version_no = r.version_no and v.closed_at is not null) then
+    raise exception 'this version was sent, so it can''t change: make a new version';
+  end if;
+  return coalesce(new, old);
+end $$;
+-- A contract that follows another one shares its recurring revenue, so a renewal isn't counted as lost and new again.
+alter table app.contract add column follows_id uuid, add column term_months integer not null default 12 check (term_months > 0), add column ended_why text, add column days_asked integer not null default 120 check (days_asked between 1 and 720), add foreign key (tenant_id, follows_id) references app.contract (tenant_id, id);
+alter table app.subscription add column a_month numeric(18, 4) not null default 0;
+alter table app.renewal add column prepared_at timestamptz;
+-- One row for each kind of number and each year. The row is locked while a number is taken, so no two quotes get the same one.
+create table app.number_counter (tenant_id uuid not null, object_type text not null, period text not null, last bigint not null default 0, primary key (tenant_id, object_type, period));
+
 -- ---------- the same protection as for every other table ----------
 do $$
 declare t text;

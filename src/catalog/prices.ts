@@ -5,7 +5,7 @@ import type { Rows } from '../core/tables.ts';
 import { lineTotal, months as monthsIn, text, type Line, type Price, type Total } from './price.ts';
 
 export interface Wish { productId: string; quantity: string | number; discount?: string | number | undefined; per?: Price['per'] | undefined; fromDay?: string | undefined; toDay?: string | undefined }
-export interface Priced extends Total { productId: string; name: string; per: Price['per']; quantity: string; discountShare: string; fromDay?: string; toDay?: string; one: string; words: string; children?: Priced[] }
+export interface Priced extends Total { productId: string; name: string; per: Price['per']; quantity: string; discountShare: string; fromDay?: string; toDay?: string; one: string; /** What one piece costs after the steps of its price, before the discount. */ each: string; words: string; children?: Priced[] }
 export interface Sum extends Total { currency: string; digits: number; lines: Priced[]; margin: number | null }
 
 export const digitsOf = (currency: string): number => new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -38,7 +38,7 @@ export async function workOut(tx: Tx, bookId: string, wishes: readonly Wish[], t
     const mine = prices.filter((p) => p.product_id === w.productId && (!w.per || p.per === w.per)), quantity = plain(w.quantity, 4), discount = plain(w.discount ?? 0, 5), parts = items.filter((i) => i.bundle_id === w.productId);
     if (!mine.length && parts.length && !inside) {
       const children = parts.map((i) => one({ ...w, productId: i.product_id, quantity: times(quantity, i.quantity), discount }, at, true)), sum = add(children);
-      return { ...sum, productId: w.productId, name: product.name, per: children[0]!.per, quantity, discountShare: discount, one: text(sum.list, digits), words: `${product.name}: ${children.map((c) => c.words).join('; ')}`, children, ...(children[0]!.fromDay ? { fromDay: children[0]!.fromDay } : {}), ...(children[0]!.toDay ? { toDay: children[0]!.toDay } : {}) };
+      return { ...sum, productId: w.productId, name: product.name, per: children[0]!.per, quantity, discountShare: discount, one: text(sum.list, digits), each: text(sum.list, digits), words: `${product.name}: ${children.map((c) => c.words).join('; ')}`, children, ...(children[0]!.fromDay ? { fromDay: children[0]!.fromDay } : {}), ...(children[0]!.toDay ? { toDay: children[0]!.toDay } : {}) };
     }
     if (!mine.length) throw broken(`${product.name} has no price${w.per ? ` per ${w.per}` : ''} in ${b.name}`, [{ field: at, why: 'has no price in this price list' }]);
     if (mine.length > 1) throw wrong(`${at}.per`, `${product.name} has prices per ${mine.map((p) => p.per).join(' and per ')}. Choose one`);
@@ -47,7 +47,7 @@ export async function workOut(tx: Tx, bookId: string, wishes: readonly Wish[], t
     const line: Line = { quantity, price: { per: p.per, amount: money(p.amount), ...(p.cost === null ? {} : { cost: money(p.cost) }), tiers: p.tiers, steps: (p.steps ?? []).map((s) => ({ from: money(s.from), amount: money(s.amount) })) }, discount, ...(fromDay && toDay ? { fromDay, toDay } : {}) };
     let t: Total; try { t = lineTotal(line, digits); } catch (e) { throw wrong(at, (e as Error).message); }
     const [part, of] = runs ? monthsIn(fromDay!, toDay!) : [1n, 1n], long = runs ? ` × ${part % of === 0n ? part / of : (Number(part) / Number(of)).toFixed(2)} months` : '';
-    return { ...t, productId: w.productId, name: product.name, per: p.per, quantity, discountShare: discount, ...(fromDay && toDay ? { fromDay, toDay } : {}), one: text(BigInt(Math.round(Number(p.amount) * 10_000)), digits), words: `${quantity} × ${product.name}${p.tiers === 'none' ? ` at ${money(p.amount)}` : ` with ${p.tiers === 'volume' ? 'the price of its step' : 'a price for each step'}`}${p.per === 'once' || p.per === 'unit' ? '' : ` per ${p.per}`}${long}${Number(discount) ? `, less ${Number((Number(discount) * 100).toFixed(3))}%` : ''}` };
+    return { ...t, productId: w.productId, name: product.name, per: p.per, quantity, discountShare: discount, ...(fromDay && toDay ? { fromDay, toDay } : {}), one: text(BigInt(Math.round(Number(p.amount) * 10_000)), digits), each: p.tiers === 'none' ? money(p.amount) : p.tiers === 'volume' ? money((p.steps ?? []).filter((s) => Number(s.from) <= Number(quantity)).at(-1)?.amount ?? p.amount) : money((Number(t.list) / 10_000 / Number(quantity) / (runs ? Number(part) / Number(of) / (p.per === 'year' ? 12 : 1) : 1)).toFixed(4)), words: `${quantity} × ${product.name}${p.tiers === 'none' ? ` at ${money(p.amount)}` : ` with ${p.tiers === 'volume' ? 'the price of its step' : 'a price for each step'}`}${p.per === 'once' || p.per === 'unit' ? '' : ` per ${p.per}`}${long}${Number(discount) ? `, less ${Number((Number(discount) * 100).toFixed(3))}%` : ''}` };
   };
   const lines = wishes.map((w, i) => one(w, `lines.${i}`, false)), sum = add(lines);
   return { ...sum, currency: b.currency, digits, lines, margin: sum.net > 0n ? Number(sum.net - sum.cost) / Number(sum.net) : null };

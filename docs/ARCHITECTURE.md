@@ -223,7 +223,7 @@ Deals from the first contact to the forecast. SPEC.md 6.5.
 From the offer to the signature, and on to the renewal. SPEC.md 6.6.
 
 - **Uses:** Action layer, People and access, Objects and fields, Companies, people and activities, Approvals, Products and prices, Sales
-- **Tables:** discount_rule, quote, quote_version, quote_line, signature, contract, subscription, revenue_change, renewal
+- **Tables:** discount_rule, quote, quote_version, quote_line, signature, contract, subscription, revenue_change, renewal, number_counter
 - **Actions:** discount_rule.save, quote.create, quote.update, quote.check, quote.submit_for_approval, quote.send, quote.withdraw, quote.take_signature, contract.create, contract.amend, contract.end, renewal.prepare, renewal.open_deal, revenue.explain
 - **When something happens elsewhere:**
   - approval.decided: Marks the quote as approved, or gives it back with the reason (5 s)

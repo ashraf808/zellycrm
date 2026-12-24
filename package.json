@@ -17,11 +17,14 @@
     "generate": "node tools/generate/plan.mjs && node tools/generate/tables.ts"
   },
   "dependencies": {
+    "dejavu-fonts-ttf": "2.37.3",
+    "pdfkit": "0.20.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",
     "@types/node": "26.6.12",
+    "@types/pdfkit": "0.17.7",
     "rolldown": "1.5.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

@@ -50,6 +50,8 @@ export const RULES: Readonly<Partial<Record<TableName, Rule>>> = {
 };
 /** Kinds with an owner whose reach is worked out ahead in app.record_access. */
 export const REACHED: ReadonlySet<string> = new Set(['account', 'contact', 'lead', 'deal', 'support_case']);
+/** Kinds that follow their deal or company, and that can also be shown to one more person by themselves, such as somebody whose yes they need. */
+export const ALSO_GIVEN: ReadonlySet<string> = new Set(['quote', 'contract']);
 const safe = (name: string) => { if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new Error(`not a name: ${name}`); return name; };
 export const ruleOf = (type: string): Rule | undefined => RULES[tableOf(type)];
 
@@ -76,7 +78,8 @@ function reachClause(type: string, v: Viewer, level: Level, p: (x: unknown) => s
     }
     case 'parent': {
       if (rule.to === 'person') return v.seesAll ? 'true' : `(${there('contact', `${row}."${rule.column}"`, v, level, p, deep)} or ${there('lead', `${row}."${rule.column}"`, v, level, p, deep)})`;
-      return there(rule.to, `${row}."${rule.column}"`, v, level, p, deep);
+      const above = there(rule.to, `${row}."${rule.column}"`, v, level, p, deep);
+      return !ALSO_GIVEN.has(type) || v.seesAll ? above : `(${above} or exists (select 1 from app.record_access a where a.record_type = '${safe(type)}' and a.record_id = ${row}.id and a.group_id = any (${p(v.groups)}::uuid[])${level === 'write' ? ` and a.access = 'write'` : ''}))`;
     }
     case 'record': return v.seesAll ? 'true' : anyRecord(`${row}."${rule.type ?? 'record_type'}"`, `${row}."${rule.id ?? 'record_id'}"`, v, level, p, deep);
     case 'ends': return v.seesAll ? 'true' : `exists (select 1 from app.link_type lt where lt.name = ${row}.link_type and ${anyRecord('lt.from_type', `${row}.from_id`, v, level, p, deep)} and ${anyRecord('lt.to_type', `${row}.to_id`, v, 'read', p, deep)})`;

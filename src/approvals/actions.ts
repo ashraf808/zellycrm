@@ -1,6 +1,6 @@
 // Everything that waits for a yes: the cards of the agent, and records on their way through a policy.
 import { hiderFor, reachOf, viewerFor } from '../access/reach.ts';
-import { broken, notFound, Refused, versionsOf, wrong, type Change, type Ref } from '../core/action.ts';
+import { broken, NOBODY, notFound, Refused, versionsOf, wrong, type Change, type Ref } from '../core/action.ts';
 import { action, pageAfter, pageFrom, pageSize, question } from '../core/define.ts';
 import type { MaybeFilter } from '../core/filter.ts';
 import { titles, whoIs } from '../core/kinds.ts';
@@ -111,7 +111,7 @@ export const listApprovals = question('approval.list', {
     const steps = states.includes('waiting') ? ['waiting'] : states.filter((s) => s === 'approved' || s === 'refused');
     const requests = (await tx.query<Rows['approval_request']>(`select r.* from app.approval_request r where ($1::text[] <> '{waiting}' or r.status = 'running') and exists (select 1 from app.approval_step s where s.request_id = r.id and s.status = any ($1) and coalesce(s.decided_by, s.approver_id) = $2) and ($3::uuid is null or r.id < $3) order by r.id desc limit ${most + 1}`, [steps, me, after])).rows;
     const all = [...cards.map((c) => ({ id: c.id, card: c, request: undefined })), ...requests.map((r) => ({ id: r.id, card: undefined, request: r }))].sort((a, b) => (a.id < b.id ? 1 : -1)), page = all.slice(0, most), out: Card[] = [];
-    const who = await whoIs(tx, page.map((x) => (x.card ? { kind: 'agent', id: x.card.asked_by } : { kind: 'person', id: x.request!.asked_by }))), v = await viewerFor(tx, me, 'record.get');
+    const who = await whoIs(tx, page.map((x) => (x.card ? { kind: x.card.asked_by === NOBODY ? 'system' : 'agent', id: x.card.asked_by } : { kind: 'person', id: x.request!.asked_by }))), v = await viewerFor(tx, me, 'record.get');
     const about = page.flatMap((x): Ref[] => (x.request ? [{ type: x.request.record_type, id: x.request.record_id }] : Object.keys(x.card!.record_versions as object).slice(0, 1).map((k) => ({ type: k.slice(0, k.indexOf(' ')), id: k.slice(k.indexOf(' ') + 1) })))), reach = await reachOf(tx, v, about), names = await titles(tx, about.filter((r) => reach.has(`${r.type} ${r.id}`)));
     const named = (r: Ref): Ref => ({ ...r, name: names.get(`${r.type} ${r.id}`) ?? `a ${nameOf(r.type)} you can't see` });
     for (const x of page) {

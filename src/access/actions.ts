@@ -123,7 +123,7 @@ export const shareRecord = action('record.share', {
   description: 'Lets one more colleague read or change one record. Use it when somebody outside the team has to help with a single company, deal or case. Only somebody who can change the record can share it.',
   touches: (i) => [{ ...i.record, need: 'write' }],
   async run(w, i) {
-    if (isCustom(i.record.type) === false && !['account', 'contact', 'lead', 'deal', 'support_case'].includes(i.record.type)) throw wrong('record', `a ${nameOf(i.record.type)} is shared in its own settings`);
+    if (isCustom(i.record.type) === false && !['account', 'contact', 'lead', 'deal', 'support_case', 'quote', 'contract'].includes(i.record.type)) throw wrong('record', `a ${nameOf(i.record.type)} is shared in its own settings`);
     await activeUser(w, i.userId, 'userId');
     const key = { record_type: i.record.type, record_id: i.record.id, user_id: i.userId };
     if (await w.look('record_share', key)) await w.set('record_share', key, { access: i.access }); else await w.add('record_share', { ...key, access: i.access });

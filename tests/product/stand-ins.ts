@@ -1,5 +1,6 @@
 // Stand-ins for outside systems: they behave like the real ones as far as the product can tell, and a test can break them.
 import { randomUUID } from 'node:crypto';
+import { NotTaken, type Signatures } from '../../src/quotes/signatures.ts';
 import { Declined, SignInNeeded, type Box, type CalendarChange, type Came, type Invitation, type Letter, type Mailboxes, type Phone, type Span, type Texts } from '../../src/messages/ports.ts';
 
 export interface PostBox { drafts: Map<string, Letter>; sent: Letter[]; inbox: Came[]; busy: Span[]; meetings: Map<string, Invitation & { cancelled?: boolean }>; changes: CalendarChange[]; expired: boolean; oldest: number; watched: number; closed: boolean }
@@ -47,4 +48,27 @@ export function telephone() {
   };
   const phone: Phone = { async call(_line, c) { calls.push(c); return `call-${calls.length}`; }, async state(_line, key) { return calls.some((c) => c.key === key) ? 'sent' : 'waiting'; } };
   return { sent: texts, calls, trouble, texts: port, phone };
+}
+/** A signature service. It keeps files by our number, so the same offer never stands there twice, and it lets an old link sign, as a slow service would. */
+export function signService() {
+  interface Doc { id: string; key: string; title: string; file: Uint8Array; signer: { name: string; email: string }; status: 'sent' | 'seen' | 'signed' | 'refused' | 'stopped'; why?: string; gone?: boolean }
+  const docs = new Map<string, Doc>(), trouble = { afterSend: 0, refuses: new Set<string>(), calls: 0 }, ended: string[] = [];
+  const get = (id: string): Doc => { const d = docs.get(id); if (!d) throw new Error('no such file'); return d; };
+  const signatures: Signatures = {
+    name: 'stand-in',
+    async send(_t, s) {
+      trouble.calls += 1;
+      if (trouble.refuses.has(s.signer.email)) throw new NotTaken('this address does not exist');
+      let d = [...docs.values()].find((x) => x.key === s.key);
+      if (!d) { d = { id: `sign-${docs.size + 1}`, key: s.key, title: s.title, file: s.file.bytes, signer: s.signer, status: 'sent' }; docs.set(d.id, d); }
+      if (trouble.afterSend > 0) { trouble.afterSend -= 1; throw new Error('the line broke after it was taken'); }
+      return d.id;
+    },
+    async state(_t, id) { return { status: get(id).status }; },
+    async file(_t, id) { return new Uint8Array([...get(id).file, ...new TextEncoder().encode('\n% signed')]); },
+    async stop(_t, id, why) { const d = get(id); if (d.status !== 'signed') d.status = 'stopped'; d.why = why; },
+    async forget(_t, id) { get(id).gone = true; },
+    async end(t) { ended.push(t); },
+  };
+  return { docs, trouble, ended, signatures, last: (): Doc => [...docs.values()].at(-1)! };
 }

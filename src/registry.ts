@@ -6,10 +6,11 @@ import { catalog } from './catalog/module.ts';
 import { core } from './core/module.ts';
 import type { Module } from './core/runtime.ts';
 import { messages } from './messages/module.ts';
+import { quotes } from './quotes/module.ts';
 import { sales } from './sales/module.ts';
 import { objects } from './objects/module.ts';
 import { records } from './records/module.ts';
 import { tenants } from './tenants/module.ts';
 
-export const modules: readonly Module[] = [core, tenants, access, objects, records, approvals, catalog, messages, sales];
+export const modules: readonly Module[] = [core, tenants, access, objects, records, approvals, catalog, messages, sales, quotes];
 export { permissions };

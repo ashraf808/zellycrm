@@ -7,6 +7,7 @@ import { nameOf, tableOf } from '../core/names.ts';
 import { tables, type Rows } from '../core/tables.ts';
 import { columnOf, extraFields, factsOf, meets, sound } from '../core/where.ts';
 import type { Work } from '../core/work.ts';
+import { rebuildAccess } from '../access/groups.ts';
 import { afterEdit, allAgreed, open, seen, type Step } from './again.ts';
 
 const Who = z.union([z.literal('manager'), z.strictObject({ manager: z.int().min(1).max(5) }), z.strictObject({ type: z.enum(['app_user', 'role']), id: z.uuid(), name: z.string().optional() })]);
@@ -84,13 +85,20 @@ export const factsFor = async (tx: Tx, record: Ref, steps: readonly { looks_at: 
 const keyOf = (requestId: string, s: { n: number; branch: number; round: number }) => ({ request_id: requestId, n: s.n, branch: s.branch, round: s.round });
 const soon = (hours: number | null): string | null => (hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : null);
 
+/** Whoever is asked for a yes may read the record, also when nothing else shows it to them. */
+async function letRead(w: Work, record: Ref, userId: string): Promise<void> {
+  const key = { record_type: record.type, record_id: record.id, user_id: userId };
+  if (!(await w.around.permissions.mayDo(w.tx, userId, 'record.get', [{ ...record, need: 'read' }])) || await w.look('record_share', key)) return;
+  await w.add('record_share', { ...key, access: 'read' }, { quiet: true });
+  await rebuildAccess(w.tx, record.type, [record.id]);
+}
 /** Writes the steps as they are now. Steps that begin to wait get their reminder and their next person. Gives back whether anybody new was asked. */
-async function save(w: Work, requestId: string, before: readonly StepRow[], after: readonly Step[], fill: (s: Step) => Pick<StepRow, 'approver_id' | 'remind_hours' | 'escalate_hours' | 'policy_id'> | Promise<Pick<StepRow, 'approver_id' | 'remind_hours' | 'escalate_hours' | 'policy_id'>>): Promise<boolean> {
+async function save(w: Work, requestId: string, record: Ref, before: readonly StepRow[], after: readonly Step[], fill: (s: Step) => Pick<StepRow, 'approver_id' | 'remind_hours' | 'escalate_hours' | 'policy_id'> | Promise<Pick<StepRow, 'approver_id' | 'remind_hours' | 'escalate_hours' | 'policy_id'>>): Promise<boolean> {
   const was = new Map(before.map((r) => [`${r.n} ${r.branch} ${r.round}`, r])); let asked = false;
   for (const s of after) {
     const old = was.get(`${s.n} ${s.branch} ${s.round}`), waits = s.status === 'waiting' && old?.status !== 'waiting';
     asked ||= waits;
-    if (!old) { const f = await fill(s); await w.add('approval_step', { ...keyOf(requestId, s), looks_at: s.looksAt, status: s.status, ...f, ...(waits ? { remind_at: soon(f.remind_hours), escalate_at: soon(f.escalate_hours) } : {}) }); continue; }
+    if (!old) { const f = await fill(s); await letRead(w, record, f.approver_id); await w.add('approval_step', { ...keyOf(requestId, s), looks_at: s.looksAt, status: s.status, ...f, ...(waits ? { remind_at: soon(f.remind_hours), escalate_at: soon(f.escalate_hours) } : {}) }); continue; }
     if (old.status !== s.status) await w.set('approval_step', keyOf(requestId, s), { status: s.status, ...(waits ? { remind_at: soon(old.remind_hours), escalate_at: soon(old.escalate_hours) } : { remind_at: null, escalate_at: null }) });
   }
   return asked;
@@ -113,7 +121,7 @@ export async function begin(w: Work, record: Ref, note?: string): Promise<string
   const id = await w.add('approval_request', { policy_id: p.id, policy_version: p.version_no, record_type: record.type, record_id: record.id, asked_by: asker, note });
   const branches = new Map<number, number>(), steps = open(wanted.map((x): Step => { const n = x.step.n!, branch = (branches.get(n) ?? 0) + 1; branches.set(n, branch); return { n, branch, looksAt: x.step.looksAt!, status: 'later', round: 1 }; }));
   const order = new Map(steps.map((s, i) => [s, i]));
-  await save(w, id, [], steps, fillFrom(w.tx, wanted, (s) => order.get(s)!, await ownerOf(w.tx, record), asker));
+  await save(w, id, record, [], steps, fillFrom(w.tx, wanted, (s) => order.get(s)!, await ownerOf(w.tx, record), asker));
   await w.ask('approval.began', record);
   return id;
 }
@@ -131,7 +139,7 @@ export async function answer(w: Work, r: Rows['approval_request'], yes: boolean,
   if (!yes) { await close(w, r.id, 'refused'); return; }
   const rows = await stepsOf(w.tx, r.id), steps = rows.map(asStep);
   if (allAgreed(steps, facts)) { await w.set('approval_request', r.id, { status: 'approved', ended_at: now }); return; }
-  if (await save(w, r.id, rows, [...steps.filter((s) => s.status === 'starts again'), ...open(steps)], () => { throw new Error('no new step here'); })) w.tell({ type: 'approval_request', id: r.id }, 'approval.asked');
+  if (await save(w, r.id, record, rows, [...steps.filter((s) => s.status === 'starts again'), ...open(steps)], () => { throw new Error('no new step here'); })) w.tell({ type: 'approval_request', id: r.id }, 'approval.asked');
 }
 /** Ends a request before everybody has answered. Nobody is asked any more. */
 export async function close(w: Work, requestId: string, status: 'refused' | 'withdrawn'): Promise<void> {
@@ -160,7 +168,7 @@ export async function edited(w: Work, record: Ref): Promise<void> {
   const next = [...steps.filter((s) => s.status === 'starts again'), ...open([...steps.filter((s) => s.status !== 'starts again'), ...extra].map((s) => (s.status === 'waiting' ? { ...s, status: 'later' as const } : s)))];
   const fresh = fillFrom(w.tx, more, (s) => place.get(`${s.n} ${s.branch}`)!, await ownerOf(w.tx, record), r.asked_by);
   // The same person looks again, because they know the case. Only somebody who is away passes it on.
-  const asked = await save(w, r.id, rows, next, async (s) => { const old = rows.filter((x) => x.n === s.n && x.branch === s.branch).at(-1); return old ? { approver_id: (await present(w.tx, old.approver_id)) ?? old.approver_id, remind_hours: old.remind_hours, escalate_hours: old.escalate_hours, policy_id: old.policy_id } : fresh(s); });
+  const asked = await save(w, r.id, record, rows, next, async (s) => { const old = rows.filter((x) => x.n === s.n && x.branch === s.branch).at(-1); return old ? { approver_id: (await present(w.tx, old.approver_id)) ?? old.approver_id, remind_hours: old.remind_hours, escalate_hours: old.escalate_hours, policy_id: old.policy_id } : fresh(s); });
   if (r.status === 'approved') await w.set('approval_request', r.id, { status: 'running', ended_at: null });
   if (asked || r.status === 'approved') w.tell({ type: 'approval_request', id: r.id }, 'approval.asked');
 }
@@ -168,12 +176,12 @@ export async function edited(w: Work, record: Ref): Promise<void> {
 /** Gives everything that waits for somebody who is away, or who left, to the person who answers now. */
 export async function passOn(w: Work, userId: string): Promise<number> {
   let n = 0;
-  for (const s of await w.rows<StepRow & { asked_by: string }>(`select s.*, r.asked_by from app.approval_step s join app.approval_request r on r.id = s.request_id where s.approver_id = $1 and s.status in ('waiting', 'later') and r.status = 'running'`, [userId])) {
+  for (const s of await w.rows<StepRow & { asked_by: string; record_type: string; record_id: string }>(`select s.*, r.asked_by, r.record_type, r.record_id from app.approval_step s join app.approval_request r on r.id = s.request_id where s.approver_id = $1 and s.status in ('waiting', 'later') and r.status = 'running'`, [userId])) {
     let to = await present(w.tx, userId);
     if (to === s.asked_by) to = await present(w.tx, await managerOf(w.tx, s.asked_by));
     to ??= await admins(w.tx, [userId, s.asked_by]);                            // nobody above them, so an admin takes it
     if (!to || to === userId || to === s.asked_by) continue;
-    await w.set('approval_step', keyOf(s.request_id, s), { approver_id: to }); n += 1;
+    await w.set('approval_step', keyOf(s.request_id, s), { approver_id: to }); await letRead(w, { type: s.record_type, id: s.record_id }, to); n += 1;
     if (s.status === 'waiting') w.tell({ type: 'approval_request', id: s.request_id }, 'approval.asked');
   }
   const to = (await present(w.tx, userId)) ?? await admins(w.tx, [userId]);
@@ -182,9 +190,9 @@ export async function passOn(w: Work, userId: string): Promise<number> {
 }
 /** Reminds people whose time is over, and asks the next level when nobody answers. */
 export async function chase(w: Work): Promise<void> {
-  for (const s of await w.rows<StepRow & { asked_by: string; late: boolean }>(`select s.*, r.asked_by, s.escalate_at <= now() as late from app.approval_step s join app.approval_request r on r.id = s.request_id where s.status = 'waiting' and r.status = 'running' and (s.remind_at <= now() or s.escalate_at <= now()) limit 200`)) {
+  for (const s of await w.rows<StepRow & { asked_by: string; late: boolean; record_type: string; record_id: string }>(`select s.*, r.asked_by, r.record_type, r.record_id, s.escalate_at <= now() as late from app.approval_step s join app.approval_request r on r.id = s.request_id where s.status = 'waiting' and r.status = 'running' and (s.remind_at <= now() or s.escalate_at <= now()) limit 200`)) {
     const up = s.late ? await present(w.tx, await managerOf(w.tx, s.approver_id)) : null;
-    if (up && up !== s.approver_id && up !== s.asked_by) await w.set('approval_step', keyOf(s.request_id, s), { approver_id: up, remind_at: soon(s.remind_hours), escalate_at: soon(s.escalate_hours) });
+    if (up && up !== s.approver_id && up !== s.asked_by) { await w.set('approval_step', keyOf(s.request_id, s), { approver_id: up, remind_at: soon(s.remind_hours), escalate_at: soon(s.escalate_hours) }); await letRead(w, { type: s.record_type, id: s.record_id }, up); }
     else await w.set('approval_step', keyOf(s.request_id, s), { remind_at: soon(s.remind_hours), ...(s.late ? { escalate_at: null } : {}) });
     w.tell({ type: 'approval_request', id: s.request_id }, up ? 'approval.asked' : 'approval.reminded');
   }
