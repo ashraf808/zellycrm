@@ -123,7 +123,7 @@ Kinds of record, fields, forms, views, files, history and search, the same for s
 
 - **Uses:** Action layer, People and access
 - **Tables:** object_type, field_def, layout, validation_rule, custom_record, field_value, unique_value, saved_view, used_by, field_change, record_redirect, value_source, label, value_label, link_type, link, file, file_link, search_entry
-- **Actions:** record.find, record.get, view.save, file.attach, record.change_owner, record.delete, record.restore, record.merge, object.create, field.create, field.delete, layout.update, link_type.create, link.create, value.explain, label.set, object.update, object.delete, field.update, validation_rule.save, validation_rule.delete, custom_record.create, custom_record.update, record.history, view.delete, file.get_link, file.delete, link.end
+- **Actions:** record.find, record.get, view.save, file.attach, record.change_owner, record.delete, record.restore, record.merge, object.create, field.create, field.delete, layout.create, layout.update, link_type.create, link.create, value.explain, label.save, label.set, object.update, object.delete, field.update, validation_rule.save, validation_rule.delete, custom_record.create, custom_record.update, record.history, view.delete, file.get_link, file.delete, link.end
 - **When something happens elsewhere:**
   - account.*, contact.*, lead.*, deal.*, case.*, quote.*, contract.*, activity.*, record.*, article.published: Brings the search entry of the record up to date (5 s)
   - file.attached: Checks the file for harmful code. Nobody can open it before that (60 s)
@@ -142,7 +142,7 @@ The shared records of sales, service and marketing, with one timeline. SPEC.md 6
 
 - **Uses:** Action layer, People and access, Objects and fields
 - **Tables:** account, contact, account_contact, lead, activity, activity_link, outside_object, import_job, import_row, export_job, duplicate_rule, duplicate_pair
-- **Actions:** account.create, account.update, contact.create, contact.update, lead.create, lead.convert, activity.log, task.create, task.complete, duplicate.find, import.preview, import.start, export.start, activity.update, duplicate.dismiss, duplicate_rule.save
+- **Actions:** account.create, account.update, contact.create, contact.update, lead.create, lead.update, lead.convert, activity.log, task.create, task.complete, duplicate.find, import.preview, import.start, export.start, activity.update, duplicate.dismiss, duplicate_rule.save
 - **When something happens elsewhere:**
   - mail.sent, mail.received, chat.received, chat.replied, sms.sent, call.received, call.placed, meeting.booked, meeting.changed, meeting.moved, meeting.cancelled, quote.sent, quote.signed, survey.sent, form.entry_taken: Puts it on the timeline of the right records (5 s)
   - import.started, export.started: Runs the import or export as a long job that can stop and go on (5 s)

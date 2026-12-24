@@ -50,6 +50,61 @@ begin
   end loop;
 end $$;
 
+-- ---------- objects: search in words, and lists by the last change ----------
+-- The search of the design looks at titles alone. This one takes the kinds, looks at all words, and says how well each record fits: 1 begins with it, 2 holds it, 3 holds all its words.
+-- names_only is for people who may not see some fields: for them, only the part before the first dot counts, so nobody can find a person by a hidden email address.
+create function app.search(find text, prefix_words text, kinds text[], groups uuid[], sees_all boolean, names_only boolean, most integer) returns table (record_type text, record_id uuid, title text, fit integer)
+  language plpgsql stable security definer set search_path = pg_catalog, public, app set pg_trgm.word_similarity_threshold = 0.5 as $$
+declare n integer := 0; low text := lower(btrim(find)); pattern text := replace(replace(replace(low, '\', '\\'), '%', '\%'), '_', '\_'); q tsquery := case when prefix_words = '' then null else to_tsquery('simple', prefix_words) end;
+begin
+  if low = '' then return; end if;
+  if not sees_all and cardinality(groups) <= 200 then                           -- few owners: start from their records
+    return query select m.record_type, m.record_id, m.title, min(case when lower(m.title) like pattern || '%' then 1 when m.title ilike '%' || pattern || '%' then 2 else 3 end)::integer from (
+        select s.* from app.search_entry s where s.tenant_id = app.tenant() and s.owner_id = any (groups)
+        union all select s.* from app.record_access a join app.search_entry s on s.tenant_id = a.tenant_id and s.record_type = a.record_type and s.record_id = a.record_id where a.tenant_id = app.tenant() and a.group_id = any (groups)) m
+      where (kinds is null or m.record_type = any (kinds)) and (split_part(m.title, ' · ', 1) ilike '%' || pattern || '%' or (not names_only and (m.title ilike '%' || pattern || '%' or m.words @@ q)))
+      group by 1, 2, 3 order by 4, 3 limit most;
+    get diagnostics n = row_count;
+    if n = 0 and length(low) >= 4 then                                          -- nothing fits, so it may be a typing mistake
+      return query select m.record_type, m.record_id, m.title, 4 from (
+          select s.* from app.search_entry s where s.tenant_id = app.tenant() and s.owner_id = any (groups)
+          union select s.* from app.record_access a join app.search_entry s on s.tenant_id = a.tenant_id and s.record_type = a.record_type and s.record_id = a.record_id where a.tenant_id = app.tenant() and a.group_id = any (groups)) m
+        where (kinds is null or m.record_type = any (kinds)) and word_similarity(low, lower(split_part(m.title, ' · ', 1))) >= 0.5 order by word_similarity(low, lower(split_part(m.title, ' · ', 1))) desc, 3 limit least(most, 20);
+    end if;
+    return;
+  end if;
+  return query select s.record_type, s.record_id, s.title, 1 from app.search_entry s where s.tenant_id = app.tenant() and lower(s.title) like pattern || '%' and (kinds is null or s.record_type = any (kinds))
+    and (not names_only or split_part(s.title, ' · ', 1) ilike pattern || '%')
+    and (sees_all or s.owner_id = any (groups) or exists (select 1 from app.record_access a where a.tenant_id = s.tenant_id and a.record_type = s.record_type and a.record_id = s.record_id and a.group_id = any (groups))) limit most;
+  get diagnostics n = row_count;
+  if n < most and length(low) >= 3 then
+    return query select s.record_type, s.record_id, s.title, 2 from app.search_entry s where s.tenant_id = app.tenant() and s.title ilike '%' || pattern || '%' and lower(s.title) not like pattern || '%' and (kinds is null or s.record_type = any (kinds))
+      and (not names_only or split_part(s.title, ' · ', 1) ilike '%' || pattern || '%')
+      and (sees_all or s.owner_id = any (groups) or exists (select 1 from app.record_access a where a.tenant_id = s.tenant_id and a.record_type = s.record_type and a.record_id = s.record_id and a.group_id = any (groups))) limit most - n;
+    get diagnostics n = row_count;
+  end if;
+  if n < most and q is not null and not names_only then
+    return query select s.record_type, s.record_id, s.title, 3 from app.search_entry s where s.tenant_id = app.tenant() and s.words @@ q and s.title not ilike '%' || pattern || '%' and (kinds is null or s.record_type = any (kinds))
+      and (sees_all or s.owner_id = any (groups) or exists (select 1 from app.record_access a where a.tenant_id = s.tenant_id and a.record_type = s.record_type and a.record_id = s.record_id and a.group_id = any (groups))) limit most - n;
+    get diagnostics n = row_count;
+  end if;
+  if n = 0 and length(low) >= 4 then
+    return query select s.record_type, s.record_id, s.title, 4 from app.search_entry s where s.tenant_id = app.tenant() and low <% s.title and word_similarity(low, lower(split_part(s.title, ' · ', 1))) >= 0.5 and (kinds is null or s.record_type = any (kinds))
+      and (sees_all or s.owner_id = any (groups) or exists (select 1 from app.record_access a where a.tenant_id = s.tenant_id and a.record_type = s.record_type and a.record_id = s.record_id and a.group_id = any (groups))) order by word_similarity(low, lower(split_part(s.title, ' · ', 1))) desc, 3 limit least(most, 20);
+  end if;
+end $$;
+revoke all on function app.search(text, text, text[], uuid[], boolean, boolean, integer) from public;
+grant create on schema app to crm_search;
+alter function app.search(text, text, text[], uuid[], boolean, boolean, integer) owner to crm_search;
+revoke create on schema app from crm_search;
+grant execute on function app.search(text, text, text[], uuid[], boolean, boolean, integer) to crm_app;
+-- "Changed last" is the order that people open most often.
+create index account_by_change on app.account (tenant_id, changed_at, id) where deleted_at is null;
+create index contact_by_change on app.contact (tenant_id, changed_at, id) where deleted_at is null;
+create index lead_by_change on app.lead (tenant_id, changed_at, id) where deleted_at is null;
+create index deal_by_change on app.deal (tenant_id, changed_at, id) where deleted_at is null;
+create index support_case_by_change on app.support_case (tenant_id, changed_at, id) where deleted_at is null;
+
 -- ---------- for the people who run the product ----------
 -- A worker has to know which customers this database holds, because without a customer every table looks empty to it. The list holds numbers and nothing else.
 create schema ops;

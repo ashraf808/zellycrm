@@ -30,7 +30,9 @@ export interface Duty { name: string; module: string; every: number; run?(tx: Tx
 
 /** What a new customer starts with. Each module adds its own part, in the same transaction, so a customer is complete or not there at all. */
 export interface Start { adminId: string; name: string; currency: string; country: string | null }
-export interface Module { id: string; setUp?(w: Work, start: Start): Promise<void>; actions?: readonly Action<any, any>[]; questions?: readonly Question<any, any>[]; listeners?: readonly Listener[]; jobs?: readonly JobKind[]; duties?: readonly Duty[] }
+/** A rule of a higher module that an action of a lower one has to respect, such as a legal hold before something is deleted. It throws when the answer is no, and it may give values that the action should use. */
+export interface Guard { name: string; module: string; on: readonly string[]; check(w: Work, refs: readonly Ref[]): Promise<Record<string, unknown> | void> }
+export interface Module { id: string; guards?: readonly Guard[]; setUp?(w: Work, start: Start): Promise<void>; actions?: readonly Action<any, any>[]; questions?: readonly Question<any, any>[]; listeners?: readonly Listener[]; jobs?: readonly JobKind[]; duties?: readonly Duty[] }
 
 export class Runtime {
   readonly db: Db; readonly permissions: Permissions; readonly ports: Partial<Ports>;
@@ -47,7 +49,7 @@ export class Runtime {
     }
     for (const list of [this.listeners, this.duties]) if (new Set(list.map((x) => x.name)).size !== list.length) throw new Error('two listeners or duties have the same name');
   }
-  get around() { return { ports: this.ports, actions: this.actions, setUp: async (w: Work, start: Start) => { for (const m of this.modules) await m.setUp?.(w, start); } }; }
+  get around() { return { ports: this.ports, actions: this.actions, guard: async (name: string, w: Work, refs: readonly Ref[]) => { const out: Record<string, unknown> = {}; for (const m of this.modules) for (const g of m.guards ?? []) if (g.on.includes(name)) Object.assign(out, await g.check(w, refs)); return out; }, setUp: async (w: Work, start: Start) => { for (const m of this.modules) await m.setUp?.(w, start); } }; }
   /** Runs an action by its name. Inside a transaction that is already open, the action joins it. */
   act(name: string, call: Call, inside?: Tx): Promise<Outcome<any>> {
     const a = this.actions.get(name);

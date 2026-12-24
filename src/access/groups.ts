@@ -3,6 +3,7 @@
 import type { Ref, Tx } from '../core/action.ts';
 import { isCustom, tableOf } from '../core/names.ts';
 import { alive, extraFields, where } from '../core/where.ts';
+import { REACHED } from './rules.ts';
 
 /** Every group a person counts for: themselves, their team, their roles, and everybody below them. Without a list it does all people. */
 export async function rebuildGroups(tx: Tx, users: readonly string[] | null = null): Promise<{ lost: number; won: number }> {
@@ -69,7 +70,7 @@ async function dependents(tx: Tx, type: string, ids: readonly string[]): Promise
 }
 const accountsOf = async (tx: Tx, type: 'deal' | 'support_case', ids: readonly string[]): Promise<string[]> => (await tx.query<{ id: string }>(`select distinct account_id as id from app."${type}" where id = any ($1::uuid[]) and account_id is not null`, [ids])).rows.map((r) => r.id);
 
-export const REACHED = new Set(['account', 'contact', 'lead', 'deal', 'support_case']);
+
 /** Brings everything up to date that these records touch. before: companies that a record belonged to until now. */
 export async function refresh(tx: Tx, type: string, ids: readonly string[], before: readonly string[] = []): Promise<void> {
   if (!REACHED.has(type) && !isCustom(type)) return;

@@ -172,6 +172,21 @@
 }
 },
 {
+"name": "lead.update",
+"title": "Change fields of a lead",
+"module": "records",
+"risk": "internal",
+"work": "accounts-contacts-leads",
+"task": "2.3",
+"undo": "yes",
+"event": "lead.changed",
+"input": {
+"leadId": "id",
+"version": "int",
+"change": "map"
+}
+},
+{
 "name": "lead.convert",
 "title": "Turn a lead into a contact, a company and a deal",
 "module": "records",
@@ -389,7 +404,7 @@
 "limit?": "int"
 },
 "gives": {
-"pairs": "[first: ref, second: ref, sureness: number, because: list]"
+  "pairs": "[first: ref, second: ref, sureness: number, because: list, pairId?: id]"
 }
 },
 {
@@ -416,16 +431,19 @@
 "work": "import-undo",
 "task": "2.8",
 "input": {
-"uploadId": "text",
-"type": "text",
-"mapping?": "map"
+  "uploadId": "text",
+  "type": "text",
+  "mapping?": "map",
+  "matchOn?": "list"
 },
 "gives": {
-"rowsRead": "int",
-"wouldAdd": "int",
-"wouldChange": "int",
-"columns": "[column: text, field?: text, sureness: number]",
-"problems": "[row: int, column: text, why: text]"
+  "rowsRead": "int",
+  "wouldAdd": "int",
+  "wouldChange": "int",
+  "columns": "[column: text, field?: text, sureness: number]",
+  "problems": "[row: int, column: text, why: text]",
+  "jobId": "id",
+  "rowsChecked": "int"
 }
 },
 {
@@ -506,6 +524,22 @@
 "event": "field.changed",
 "input": {
 "fieldId": "id"
+}
+},
+{
+"name": "layout.create",
+"title": "Add a form for some roles",
+"module": "objects",
+"risk": "restricted",
+"work": "custom-fields-objects",
+"task": "2.2",
+"undo": "yes",
+"event": "layout.changed",
+"input": {
+"type": "text",
+"name": "text",
+"sections": "maps",
+"forRoles": "ids"
 }
 },
 {
@@ -1278,6 +1312,20 @@
 "at": "time",
 "sources": "[kind: text, words?: text, link?: address]",
 "older": "[value: text, by: ref, at: time]"
+}
+},
+{
+"name": "label.save",
+"title": "Add a label, or choose who sees what carries it",
+"module": "objects",
+"risk": "restricted",
+"work": "roles-access",
+"task": "G.2",
+"undo": "yes",
+"event": "access.changed",
+"input": {
+"name": "text",
+"forRoles": "ids"
 }
 },
 {

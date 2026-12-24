@@ -53,7 +53,7 @@ describe('customers', () => {
   it('books the deletion 30 days after the last day, and takes the end back', async () => {
     const c = await customer(w);
     const run = await c.act('tenant.close', { why: 'moved to another product', lastDay: '2027-06-30' }); await c.settle();
-    expect(await c.sql(`select kind, next_at from app.job`)).toEqual([{ kind: 'tenant.delete', next_at: '2027-07-30T03:00:00.000Z' }]);
+    expect(await c.sql(`select kind, next_at from app.job where kind = 'tenant.delete'`)).toEqual([{ kind: 'tenant.delete', next_at: '2027-07-30T03:00:00.000Z' }]);
     expect(await refused(c.act('team.save', { name: 'x' }))).toMatchObject({ code: 'tenant_blocked' });
     await w.rt.act('run.undo', { tenantId: c.id, actor: system(), input: { runId: run.runId }, retryKey: 'u' });
     expect((await c.sql('select status from app.tenant'))[0]).toEqual({ status: 'active' });

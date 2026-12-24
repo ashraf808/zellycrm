@@ -9,15 +9,18 @@ export const undoRun = action('run.undo', {
   description: 'Puts back everything that one earlier change did, as long as nobody changed the same values since. Use it when somebody says that a change was wrong. It needs the number of the run, which every change gives back.',
   touches: () => [],
   async run(w, { runId }) {
-    const run = await w.row<{ action: string; changes: Change[] }>('select action, changes from app.action_run where id = $1', [runId]);
+    const run = await w.row<{ action: string; changes: Change[]; by: string }>('select action, changes, coalesce(for_user_id, actor_id) as by from app.action_run where id = $1', [runId]);
     const actions = w.around.actions ?? new Map(), original = run && actions.get(run.action);
     if (!run || !original) throw new Refused('there is no such run', 'not_found');
     // Whoever takes a change back needs the same rights as for the change itself.
-    const records = [...new Map(run.changes.filter((c) => !c.quiet && c.record.id.length === 36).map((c) => [`${c.record.type} ${c.record.id}`, c.record])).values()];
-    const no = await w.around.permissions.mayDo(w.tx, w.actor.userId, run.action, records.map((r) => ({ ...r, need: 'write' as const })), w.actor);
+    const records = [...new Map(run.changes.filter((c) => !c.quiet && c.record.id.length === 36).map((c) => [`${c.record.type} ${c.record.id}`, c.record])).values()], gone = new Set(run.changes.filter((c) => c.field === 'removed').map((c) => `${c.record.type} ${c.record.id}`));
+    const no = await w.around.permissions.mayDo(w.tx, w.actor.userId, run.action, records.filter((r) => !gone.has(`${r.type} ${r.id}`)).map((r) => ({ ...r, need: 'write' as const })), w.actor);
+    // Nobody can be asked about a row that isn't there any more. Only the person who took it away puts it back, or an admin.
+    if (!no && gone.size && w.by && run.by !== w.by && await w.around.permissions.mayDo(w.tx, w.by, 'audit.search', [], w.actor)) throw new Refused('only the person who did this, or an admin, can take it back', 'not_allowed', { rule: 'somebody else did this' });
     if (no) throw no instanceof Refused ? no : new Refused(no);
     await takeBack(w.tx, actions, w.actor, runId);
     for (const c of [...run.changes].reverse()) w.changes.push({ ...c, from: c.to, to: c.from });
+    await w.ask('run.undo', ...records);                         // the history of the records gets its lines too
     for (const r of records) w.tell(r, original.event);          // the records changed, so everything that depends on them has to hear it
     w.tell(records[0] ?? { type: 'action_run', id: runId });
     return { type: 'action_run', id: runId };

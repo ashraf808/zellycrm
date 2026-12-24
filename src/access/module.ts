@@ -5,7 +5,8 @@ import { isCustom, tableOf } from '../core/names.ts';
 import type { Event, Module, Runtime } from '../core/runtime.ts';
 import { tables, type TableName } from '../core/tables.ts';
 import { allowSupport, askSupport, createRole, deactivateUser, deleteSharingRule, endSession, endSupport, explainAccess, inviteUser, mapGroup, saveSharingRule, saveTeam, setProvider, setSignInRules, shareRecord, unshareRecord, updateRole, updateUser, whoAmI } from './actions.ts';
-import { above, noticeChange, REACHED, rebuildAccess, rebuildGroups, refresh } from './groups.ts';
+import { above, noticeChange, rebuildAccess, rebuildGroups, refresh } from './groups.ts';
+import { REACHED } from './rules.ts';
 import { setUpAccess } from './setup.ts';
 
 /** Above this many records, a rule is worked out as a long job, so that it holds nothing up. */
@@ -95,7 +96,7 @@ export const access: Module = {
       if (!table) return { finished: true, result: { handedOver: job.done } };
       const refs = await owned(tx, table, from);
       if (!refs.length) return { cursor: { table: t + 1, n } };
-      await rt.act('record.change_owner', { tenantId, actor: forJob(job.id), input: { records: refs, newOwnerId: to }, retryKey: `hand-over-${job.id}-${n}` }, tx);
+      await rt.act('record.change_owner', { tenantId, actor: forJob(job.id), input: { records: refs, ownerId: to }, retryKey: `hand-over-${job.id}-${n}` }, tx);
       return { did: refs.length, cursor: { table: t, n: n + 1 } };
     } },
     { kind: 'user.hand_back', module: 'access', async part(tx, job, rt, tenantId) {
@@ -112,4 +113,4 @@ async function countOwned(tx: Tx, userId: string): Promise<number> { let n = 0; 
 async function owned(tx: Tx, table: TableName, userId: string): Promise<Ref[]> {
   return (await tx.query<{ id: string; type: string }>(`select id, ${table === 'custom_record' ? 'object_type' : `'${table}'`} as type from app."${table}" where owner_id = $1 order by id limit 200`, [userId])).rows.map((r) => ({ type: r.type, id: r.id }));
 }
-export { NOBODY, type Runtime };
+

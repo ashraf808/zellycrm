@@ -47,6 +47,8 @@ export interface ChangeSpec<N extends ChangeName> {
   differences?: ((input: In<N>, saved: Saved) => string[]) | false;
   goesTo?(input: In<N>): string | undefined;
   safeReply?(tx: Tx, input: In<N>, actor: Actor): Promise<boolean>;
+  /** How many days the way back stays open. */
+  undoDays?: number;
   /** Work that only the undo has to do, such as starting a job that hands records back. It runs after the values are back. */
   afterUndo?(w: Work, changes: Change[]): Promise<void>;
 }
@@ -68,7 +70,7 @@ export function action<N extends ChangeName>(name: N, spec: ChangeSpec<N>): Acti
     read: spec.read ?? readBack,
     differences: differences === false ? () => [] : differences ?? ((i, saved) => (saved.deleted ? [] : notAsAsked(i as Record<string, unknown>, saved))),
     ...(plan.undo ? { undo: async (tx, list, actor) => { await reverse(tx, list, actor); if (spec.afterUndo) await spec.afterUndo(new Work(tx, actor, { permissions: { mayDo: async () => null }, runId: '' }), list); } } : {}),
-    ...(spec.goesTo ? { goesTo: spec.goesTo } : {}), ...(spec.safeReply ? { safeReply: spec.safeReply } : {}),
+    ...(spec.undoDays ? { undoDays: spec.undoDays } : {}), ...(spec.goesTo ? { goesTo: spec.goesTo } : {}), ...(spec.safeReply ? { safeReply: spec.safeReply } : {}),
   };
 }
 

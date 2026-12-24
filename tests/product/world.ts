@@ -60,6 +60,16 @@ export class Customer {
   sql<R = any>(sql: string, params: unknown[] = []): Promise<R[]> { return this.w.rt.for(this.id, async (tx: Tx) => (await tx.query<R>(sql, params)).rows); }
   tx<T>(work: (tx: Tx) => Promise<T>): Promise<T> { return this.w.rt.for(this.id, work); }
 }
+/** A file store and a scanner inside the test process. A file that holds the word EICAR counts as infected. */
+export function store() {
+  const all = new Map<string, Uint8Array>();
+  return { all, files: {
+    async put(key: string, bytes: Uint8Array) { all.set(key, Uint8Array.from(bytes)); },
+    async get(key: string, from = 0, to = Infinity) { const b = all.get(key); if (!b) throw new Error(`no file ${key}`); return b.subarray(from, Math.min(to, b.length)); },
+    async link(key: string, name: string) { return `https://files.example.test/${key}?as=${encodeURIComponent(name)}`; },
+    async remove(key: string) { all.delete(key); },
+  }, scanner: { async scan(bytes: Uint8Array) { return { clean: !Buffer.from(bytes).toString('latin1').includes('EICAR') }; } } };
+}
 /** Lists that the tests bring themselves. No real name stands in them. */
 export const LISTS = { lists: async () => [{ list: 'Test list', day: new Date().toISOString().slice(0, 10), names: ['Shadow Trading OOO', 'Nordwind Export GmbH'] }] };
 let count = 0;

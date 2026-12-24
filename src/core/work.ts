@@ -1,6 +1,6 @@
 // The journal of one change. An action adds, sets and removes rows through it and nothing else, so four things come for free:
 // the dry run (the same work, taken back at the end), the old and new values, the check that the database holds what was written, and the undo.
-import { broken, notFound, NotSaved, Refused, type Actor, type Around, type Change, type Ref, type Told, type Tx } from './action.ts';
+import { broken, notFound, NotSaved, Refused, type Actor, type Around, type Change, type Ref, type Told, type Touched, type Tx } from './action.ts';
 import { nameOf, tableOf } from './names.ts';
 import { NOW, tables, type Rows, type Table, type TableName, type Tables } from './tables.ts';
 
@@ -43,6 +43,14 @@ export class Work {
   get by(): string | null { return this.actor.userId === '00000000-0000-0000-0000-000000000000' ? null : this.actor.userId; }
   async rows<R = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<R[]> { return (await this.tx.query<R>(sql, params)).rows; }
   async row<R = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<R | undefined> { return (await this.tx.query<R>(sql, params)).rows[0]; }
+  /** Asks the permission service about records that only came up during the work. */
+  async may(...records: Touched[]): Promise<void> {
+    if (!records.length) return;
+    const no = await this.around.permissions.mayDo(this.tx, this.actor.userId, this.around.name ?? '', records, this.actor);
+    if (no) throw no instanceof Refused ? no : new Refused(no);
+  }
+  /** Lets higher modules say no, for example because of a legal hold, or add values that only they know. */
+  async ask(name: string, ...records: Ref[]): Promise<Record<string, unknown>> { return (await this.around.guard?.(name, this, records)) ?? {}; }
   /** The time of this transaction. */
   async now(): Promise<Date> { return (this.#now ??= new Date(String((await this.row<{ at: string }>(`select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at`))!.at))); }
   async today(): Promise<string> { return (await this.now()).toISOString().slice(0, 10); }
@@ -119,6 +127,19 @@ export class Work {
     this.#slot(table, id, keyOf(t, key)).gone = false;
   }
 
+  /** Moves every row that points at one record over to another one, in one step, however many there are. Rows that would then stand twice are taken out first. */
+  async moveAll(table: TableName, column: string, from: string, to: string, only: { sql: string; params: unknown[] } = { sql: 'true', params: [] }): Promise<number> {
+    const t = tables[table], cond = only.sql.replace(/\$(\d+)/g, (_, n: string) => `$${Number(n) + 2}`), type = t.columns[column];
+    for (const u of [t.key, ...(t.unique ?? [])]) if (u.includes(column)) {
+      const rest = u.filter((c) => c !== column).map((c) => ` and y.${q(c)} is not distinct from r.${q(c)}`).join('');
+      const twice = await this.rows<{ was: Record<string, unknown> }>(`delete from app.${q(table)} r where r.${q(column)} = $1::${type} and ${cond} and exists (select 1 from app.${q(table)} y where y.${q(column)} = $2::${type}${rest}) returning to_jsonb(r.*) - 'tenant_id' as was`, [from, to, ...only.params]);
+      for (const x of twice) this.changes.push({ record: { type: table, id: idOf(t, x.was) }, field: 'removed', from: x.was, to: null, quiet: true });
+    }
+    const keys = t.key.filter((k) => k !== column), moved = await this.rows<Record<string, unknown>>(`update app.${q(table)} r set ${q(column)} = $2::${type} where r.${q(column)} = $1::${type} and ${cond} returning ${keys.map((k) => `r.${q(k)}`).join(', ') || '1 as one'}`, [from, to, ...only.params]);
+    if (moved.length) this.changes.push({ record: { type: table, id: `*/${column}` }, field: 'moved', from: { column, value: from, rows: moved.map((r) => keys.map((k) => r[k])) }, to, quiet: true });
+    return moved.length;
+  }
+
   /** The event of the action also goes out for this record, or another event does. */
   tell(record: Ref, topic?: string): void { this.told.push({ record: { type: record.type, id: record.id }, ...(topic ? { topic } : {}) }); }
   /** Something changed that the journal can't see, such as a file. It appears on the card, and undo leaves it alone. */
@@ -186,6 +207,13 @@ export async function reverse(tx: Tx, changes: Change[], actor: Actor): Promise<
   const made = new Set(changes.filter((c) => c.field === 'created').map((c) => `${c.record.type} ${c.record.id}`));
   for (const c of [...changes].reverse()) {
     const table = tableOf(c.record.type), t = tables[table], p: unknown[] = [], id = `${c.record.type} ${c.record.id}`;
+    if (c.field === 'moved') {
+      const m = c.from as { column: string; value: string; rows: unknown[][] }, keys = t.key.filter((k) => k !== m.column), type = t.columns[m.column];
+      const match = keys.length ? keys.map((k, i) => `r.${q(k)} = (x ->> ${i})::${t.columns[k]}`).join(' and ') : 'true';
+      const r = await tx.query(`update app.${q(table)} r set ${q(m.column)} = $1::${type} from jsonb_array_elements($3::jsonb) x where r.${q(m.column)} = $2::${type} and ${match} returning 1`, [m.value, c.to, JSON.stringify(m.rows)]);
+      if (r.rows.length !== m.rows.length) throw since(c.record.type);
+      continue;
+    }
     const where = (from: unknown[]) => (t.key.length ? t.key.map((k) => `${q(k)} = $${from.push(keyOf(t, c.record.id)[k])}::${t.columns[k]}`).join(' and ') : 'true');
     if (c.field === 'removed') {
       const row = c.from as Record<string, unknown>, names = Object.keys(row).filter((n) => t.columns[n]);

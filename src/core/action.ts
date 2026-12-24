@@ -40,7 +40,7 @@ export interface Ran extends Ref {
 }
 /** Outside systems, such as the file store or the calendar. Each module adds its own here. */
 export interface Ports {}
-export interface Around { permissions: Permissions; runId: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void> }
+export interface Around { permissions: Permissions; runId: string; /** Reads from the database while a question asks another system. */ look?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** The name of the action that runs. */ name?: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void>; /** Asks the rules of higher modules before something happens. */ guard?(name: string, w: any, refs: readonly Ref[]): Promise<Record<string, unknown>> }
 
 export interface Action<I, O> {
   name: string;
@@ -63,6 +63,8 @@ export interface Action<I, O> {
   differences(input: I, saved: O): string[];
   /** Puts the old values back. Leave it out only when undo is impossible, and give a compensating action instead. */
   undo?(tx: Tx, changes: Change[], actor: Actor): Promise<unknown>;
+  /** After so many days, the way back is closed. */
+  undoDays?: number;
   event: string;
   /** Only a person can do this, never an agent, whatever its level. */
   peopleOnly?: boolean;
@@ -177,7 +179,7 @@ async function once<I, O>(tx: Tx, permissions: Permissions, action: Action<I, O>
   if (refusal) throw refusal instanceof Refused ? refusal : new Refused(refusal);
 
   // 3. The dry run. A person's change needs none, because its journal says afterwards what really happened.
-  const around: Around = { ...more, permissions, runId }, agent = actor.kind === 'agent';
+  const around: Around = { ...more, permissions, runId, name: action.name }, agent = actor.kind === 'agent';
   const planned = call.dryRun || agent || !action.journal ? await action.preview(tx, input, actor, around) : [];
   if (call.dryRun) return { status: 'preview', changes: await seen(tx, permissions, actor, planned) };
 
@@ -248,11 +250,12 @@ export async function undo(db: Db, actions: Map<string, Action<any, any>>, call:
   });
 }
 export async function takeBack(tx: Tx, actions: ReadonlyMap<string, Action<any, any>>, actor: Actor, runId: string): Promise<{ action: Action<any, any>; changes: Change[] }> {
-  const run = (await tx.query<{ action: string; status: string; changes: Change[] }>('select action, status, changes from app.action_run where id = $1 for update', [runId])).rows[0];
+  const run = (await tx.query<{ action: string; status: string; changes: Change[]; days: number }>('select action, status, changes, extract(epoch from now() - created_at)::float8 / 86400 as days from app.action_run where id = $1 for update', [runId])).rows[0];
   const action = run && actions.get(run.action);
   if (!run || !action) throw new Refused('there is no such run', 'not_found');
   if (run.status !== 'done') throw new Refused('this run was already undone', 'no_undo', { why: 'already undone' });
   if (!action.undo) throw new Refused(`this action has no undo${action.noUndo ? `: ${action.noUndo}` : ''}`, 'no_undo', { why: action.noUndo ?? 'this action has no undo' });
+  if (action.undoDays !== undefined && run.days > action.undoDays) throw new Refused(`this can be undone for ${action.undoDays} days, and it was ${Math.floor(run.days)} days ago`, 'no_undo', { why: 'too long ago' });
   await action.undo(tx, run.changes, actor);
   await tx.query(`update app.action_run set status = 'undone', undone_at = now() where id = $1`, [runId]);
   await audit(tx, actor, run.action, 'undone', run.changes[0]?.record, runId, {});

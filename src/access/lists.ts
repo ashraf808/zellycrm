@@ -3,7 +3,7 @@
 import type { Tx } from '../core/action.ts';
 
 /** What one person may see. owners: themselves and everybody whose records they see. groups: the same, plus their teams, roles and territories. */
-export interface Viewer { /** The person who looks. */ self?: string; owners: string[]; groups: string[]; roles: string[]; seesAll: boolean }
+export interface Viewer { /** The person who looks. */ self?: string; /** Which actions their roles allow. */ can?(action: string): boolean; /** There are labels that are not meant for this person. */ labels?: boolean; owners: string[]; groups: string[]; roles: string[]; seesAll: boolean }
 
 export async function viewerOf(tx: Tx, userId: string): Promise<Viewer> {
   const roles = (await tx.query<{ id: string; reach: string }>('select r.id, r.reach from app.role r join app.user_role ur on ur.role_id = r.id where ur.user_id = $1', [userId])).rows;

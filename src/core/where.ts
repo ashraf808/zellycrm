@@ -21,8 +21,10 @@ const kindOf = (is: Sort): FieldKind => ({ text: 'text', number: 'number', date:
 const HIDDEN = new Set(['tenant_id', 'key_hash', 'secret_hash', 'wrapped', 'wrapped_key', 'secret_name', 'sealed', 'custom']);
 const LAST = new Set(['account', 'contact', 'lead', 'deal', 'support_case']);
 
+/** What a person may see of a linked record, as a condition over the row that it names. Without it nothing is filtered. */
+export type Guard = (type: string, row: string) => string;
 /** Finds a field: a standard one, one of the customer's own, or one of a linked record such as account.country. */
-export function columnOf(type: string, name: string, extra: ReadonlyMap<string, Extra>, row = 'r'): Column | undefined {
+export function columnOf(type: string, name: string, extra: ReadonlyMap<string, Extra>, row = 'r', guard?: Guard): Column | undefined {
   const table = tableOf(type), t = tables[table], standard = KINDS[type]?.fields.find((f) => f.name === name), col = standard ? columnsOf(standard)[0]! : name;
   if (t.columns[col] && !HIDDEN.has(col)) { const is = ofType(t.columns[col]); return { sql: `${row}."${col}"`, is, label: standard?.label ?? col.replaceAll('_', ' '), kind: standard?.kind ?? kindOf(is) }; }
   const own = extra.get(name);
@@ -37,11 +39,11 @@ export function columnOf(type: string, name: string, extra: ReadonlyMap<string, 
   const head = name.slice(0, i), rest = name.slice(i + 1), link = KINDS[type]?.fields.find((f) => f.kind === 'link' && (f.name === `${head}_id` || f.name === head)), to = link?.to;
   if (!to || !t.columns[link!.name]) return undefined;
   const there = columnOf(to, rest, new Map(), 'x');
-  return there && { ...there, sql: `(select ${there.sql} from app."${tableOf(to)}" x where x.id = r."${link!.name}")`, label: `${link!.label}: ${there.label}` };
+  return there && { ...there, sql: `(select ${there.sql} from app."${tableOf(to)}" x where x.id = r."${link!.name}"${guard ? ` and ${guard(to, 'x')}` : ''})`, label: `${link!.label}: ${there.label}` };
 }
 
 /** Gives the condition as SQL over the row r. Every value goes in as a parameter, and every field has to exist. */
-export function where(type: string, filter: MaybeFilter | null | undefined, extra: ReadonlyMap<string, Extra>, params: unknown[], today: Date = new Date()): string {
+export function where(type: string, filter: MaybeFilter | null | undefined, extra: ReadonlyMap<string, Extra>, params: unknown[], today: Date = new Date(), guard?: Guard): string {
   if (!filter || isEmpty(filter)) return 'true';
   const p = (v: unknown) => `$${params.push(v)}`;
   const one = (f: Filter): string => {
@@ -50,9 +52,10 @@ export function where(type: string, filter: MaybeFilter | null | undefined, extr
     return condition(f);
   };
   const condition = (c: Condition): string => {
-    const col = columnOf(type, c.field, extra);
+    const col = columnOf(type, c.field, extra, 'r', guard);
     if (!col) throw wrong(c.field, 'there is no such field here');
-    const x = col.sql, want = plain(c.value), low = col.is === 'text' ? `lower(${x})` : x, list = () => (Array.isArray(want) ? want.map(plain) : typeof want === 'string' ? want.split(',').map((s) => s.trim()) : [want]);
+    // Emails and web domains are kept in small letters, so their index can be used.
+    const x = col.sql, want = plain(c.value), low = col.is === 'text' && !/^r\."(email|domain)"$/.test(x) ? `lower(${x})` : x, list = () => (Array.isArray(want) ? want.map(plain) : typeof want === 'string' ? want.split(',').map((s) => s.trim()) : [want]);
     const num = (v: unknown) => { if (!/^-?\d+(\.\d+)?$/.test(String(v).trim())) throw wrong(c.field, `"${String(v)}" is not a number`); return `${p(String(v))}::numeric`; };
     const moment = (v: unknown) => { const d = new Date(String(v)); if (Number.isNaN(d.getTime())) throw wrong(c.field, `"${String(v)}" is not a date`); return `${p(d.toISOString())}::timestamptz`; };
     const at = col.is === 'date' ? `(${x}::timestamp at time zone 'utc')` : x;
@@ -68,6 +71,12 @@ export function where(type: string, filter: MaybeFilter | null | undefined, extr
       throw wrong(c.field, `a list can't be compared with ${c.is}`);
     }
     if (none && (c.is === '=' || c.is === '!=')) return col.is === 'text' ? `coalesce(${x}, '') ${c.is === '=' ? '=' : '<>'} ''` : `${x} is ${c.is === '=' ? '' : 'not '}null`;
+    const own = col.custom ? extra.get(col.custom) : undefined;
+    if (own?.can_filter && own.settings.indexed && ['=', '<', '<=', '>', '>=', 'in'].includes(c.is) && ['text', 'number', 'date', 'time'].includes(col.is)) {
+      const as = col.is === 'text' ? 'as_text' : col.is === 'number' ? 'as_number' : 'as_time', v = (y: unknown) => (col.is === 'number' ? num(y).replace('::numeric', '::float8') : value(y));
+      const test = c.is === 'in' ? list().map((y) => `f.${as} = ${v(y)}`).join(' or ') || 'false' : `f.${as} ${c.is} ${v(want)}`;
+      return `r.id in (select f.record_id from app.field_value f where f.field_id = ${p(own.id)}::uuid and (${test}))`;
+    }
     switch (c.is) {
       case '=': return `coalesce(${left} = ${value(want)}, false)`;
       case '!=': return `${left} is distinct from ${value(want)}`;
@@ -83,6 +92,11 @@ export function where(type: string, filter: MaybeFilter | null | undefined, extr
     }
   };
   return one(filter as Filter);
+}
+/** Only the values that a query names go along with it, because PostgreSQL refuses a parameter that nobody uses. */
+export function dense(sql: string, params: readonly unknown[]): [string, unknown[]] {
+  const at = new Map<string, number>(), out: unknown[] = [];
+  return [sql.replace(/\$(\d+)/g, (_, n: string) => { if (!at.has(n)) { out.push(params[Number(n) - 1]); at.set(n, out.length); } return `$${at.get(n)!}`; }), out];
 }
 /** The rows of one kind that are not in the recycle bin. */
 export const alive = (type: string, row = 'r'): string => { const t = tables[tableOf(type)]; return [t.bin ? `${row}.deleted_at is null` : 'true', ...(isCustom(type) ? [`${row}.object_type = '${type.replace(/[^a-z0-9_]/g, '')}'`] : [])].join(' and '); };

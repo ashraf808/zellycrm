@@ -2,6 +2,8 @@
 // docs/technical-plan/03-interfaces.md: again after 5 seconds, 1 minute, 10 minutes, 1 hour, and then every 6 hours for three days.
 import type { Change, Ref, Tx } from './action.ts';
 import type { Event, Listener, Runtime } from './runtime.ts';
+import { tables, type TableName } from './tables.ts';
+import { idOf } from './work.ts';
 
 export const WAITS = [5, 60, 600, 3600, 21_600] as const, GIVE_UP_AFTER_DAYS = 3;
 export const waitAfter = (tries: number): number => WAITS[Math.min(tries, WAITS.length) - 1] ?? 5;
@@ -84,4 +86,13 @@ export const clearOldEvents = async (tx: Tx): Promise<void> => {
   await tx.query(`delete from app.outbox o where o.published_at < now() - interval '30 days' and not exists (select 1 from app.listener_try t where t.event_id = o.id) and not exists (select 1 from app.webhook_delivery d where d.event_id = o.id and d.status = 'waiting')`);
 };
 /** What one run changed. A listener looks here, because the event itself holds no values. */
-export const changesOf = async (tx: Tx, runId: string): Promise<Change[]> => (await tx.query<{ changes: Change[] }>('select changes from app.action_run where id::text = $1', [runId])).rows[0]?.changes ?? [];
+/** What a run changed, one line for each row and field. Rows that moved to another record in one step are taken apart again. */
+export async function changesOf(tx: Tx, runId: string): Promise<Change[]> {
+  const list = (await tx.query<{ changes: Change[] }>('select changes from app.action_run where id::text = $1', [runId])).rows[0]?.changes ?? [];
+  return list.flatMap((c) => {
+    if (c.field !== 'moved') return [c];
+    // An undo carries the same line the other way round.
+    const back = typeof c.from !== 'object', m = (back ? c.to : c.from) as { column: string; value: string; rows: unknown[][] }, there = (back ? c.from : c.to) as string, t = tables[c.record.type as TableName], keys = t.key.filter((k) => k !== m.column), now = back ? m.value : there;
+    return m.rows.map((r) => ({ record: { type: c.record.type, id: idOf(t, { ...Object.fromEntries(keys.map((k, n) => [k, r[n]])), [m.column]: now }) }, field: m.column, from: back ? there : m.value, to: now }));
+  });
+}

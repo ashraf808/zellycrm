@@ -3,7 +3,9 @@ import { access } from './access/module.ts';
 import { permissions } from './access/reach.ts';
 import { core } from './core/module.ts';
 import type { Module } from './core/runtime.ts';
+import { objects } from './objects/module.ts';
+import { records } from './records/module.ts';
 import { tenants } from './tenants/module.ts';
 
-export const modules: readonly Module[] = [core, tenants, access];
+export const modules: readonly Module[] = [core, tenants, access, objects, records];
 export { permissions };
