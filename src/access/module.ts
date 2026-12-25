@@ -71,8 +71,9 @@ async function prove(job: Job, rt: Runtime, tenantId: string): Promise<Part> {
   return { finished: true, did: p.domains.length };
 }
 
-/** Every table whose rows belong to a person. A new table with an owner is handed over without anybody thinking of it. */
-const PERSONAL = new Set<TableName>(['what_if']);
+/** Every table whose rows belong to a person. A new table with an owner is handed over without anybody thinking of it.
+    An automation works with the rights of its owner, so its own module looks for somebody who has them. */
+const PERSONAL = new Set<TableName>(['what_if', 'automation']);
 export const OWNED: readonly TableName[] = (Object.keys(tables) as TableName[]).filter((t) => 'owner_id' in tables[t].columns && tables[t].key.includes('id') && !PERSONAL.has(t));
 
 

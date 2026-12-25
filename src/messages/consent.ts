@@ -1,6 +1,7 @@
 // Who may be contacted, by which way and for what. SPEC.md 6.4 and 6.8. Every message asks this twice: when somebody wants to send it, and again seconds before it goes.
 import { createHmac } from 'node:crypto';
 import { wrong, type Tx } from '../core/action.ts';
+import { clockAt, zonesOf } from '../core/zones.ts';
 import { phoneNumber } from '../objects/fields.ts';
 
 export const CHANNELS = ['email', 'sms', 'whatsapp', 'chat', 'call'] as const, PURPOSES = ['service', 'contract', 'sales', 'news'] as const;
@@ -84,21 +85,7 @@ export async function mayContact(tx: Tx, q: Asked): Promise<Answer> {
   return no(`${country ?? 'an unknown country'} needs a yes before ${q.purpose === 'news' ? 'news' : 'a sales message'} by email, and there is none on file`);
 }
 
-const zones = new Map<string, string[]>();
-export function zonesOf(country: string | null): string[] {
-  if (!country) return [];
-  let z = zones.get(country);
-  if (!z) { const l = new Intl.Locale(`und-${country}`) as Intl.Locale & { getTimeZones?(): string[] | undefined; timeZones?: string[] }; z = (l.getTimeZones?.() ?? l.timeZones ?? []).filter((x) => !x.startsWith('Antarctica/')); zones.set(country, z); }
-  return z;
-}
-const clocks = new Map<string, Intl.DateTimeFormat>();
-/** The day of the week, 0 for Sunday, and the minutes since midnight in one time zone. */
-export function clockAt(zone: string, at: Date): { weekday: number; minutes: number; date: string } {
-  let f = clocks.get(zone);
-  if (!f) { f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); clocks.set(zone, f); }
-  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value])) as Record<string, string>;
-  return { weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday!), minutes: Number(p.hour) * 60 + Number(p.minute), date: `${p.year}-${p.month}-${p.day}` };
-}
+export { clockAt, zonesOf };
 /** The hours when a message that nobody asked for may arrive. Sundays stay free, and Saturdays are short. */
 const HOURS: Readonly<Record<'loud' | 'quiet', (weekday: number) => [number, number] | undefined>> = {
   loud: (d) => (d === 0 ? undefined : d === 6 ? [600, 1020] : [540, 1200]),        // a call or a text message rings

@@ -243,7 +243,7 @@ Work that starts by itself when something happens. SPEC.md 6.3.
 
 - **Uses:** Action layer, People and access, Objects and fields, Approvals
 - **Tables:** automation, automation_version, automation_run, automation_step
-- **Actions:** automation.propose, automation.test, automation.publish, automation.pause, automation.retry, automation.list_runs
+- **Actions:** automation.propose, automation.test, automation.publish, automation.new_secret, automation.pause, automation.retry, automation.stop_run, automation.list_runs
 - **When something happens elsewhere:**
   - *: Starts every live automation that waits for this event (5 s)
   - field.changed, object.changed, pipeline.changed: Tests the automations that use the changed part, and pauses one that would fail (60 s)

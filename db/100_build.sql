@@ -119,6 +119,25 @@ alter table app.renewal add column prepared_at timestamptz;
 -- One row for each kind of number and each year. The row is locked while a number is taken, so no two quotes get the same one.
 create table app.number_counter (tenant_id uuid not null, object_type text not null, period text not null, last bigint not null default 0, primary key (tenant_id, object_type, period));
 
+-- The next time that a clock starts this automation. Empty for everything that waits for an event.
+alter table app.automation add column next_at timestamptz;
+create index automation_due on app.automation (tenant_id, next_at) where next_at is not null and is_on;
+create index automation_run_newest on app.automation_run (tenant_id, automation_id, id desc);
+create index automation_run_record on app.automation_run (tenant_id, record_id) where record_id is not null;
+-- Runs that wait for an event, and the run behind an action. Both are asked for with every event.
+create index automation_step_topic on app.automation_step (tenant_id, (output ->> 'topic')) where status = 'running';
+create index automation_step_approval on app.automation_step (tenant_id, (output ->> 'approvalId')) where status = 'running';
+create index automation_step_action on app.automation_step (tenant_id, action_run_id) where action_run_id is not null;
+-- What the admin asked for, next to the steps that came out of it.
+alter table app.automation_version add column words text;
+-- A run that waits finishes on the version it started with, so a version never changes. Only the note that it was tried comes later.
+create function app.fixed_automation() returns trigger language plpgsql as $$
+begin
+  if app.is_copying() or to_jsonb(new) - 'tested_at' = to_jsonb(old) - 'tested_at' then return new; end if;
+  raise exception 'a version of an automation never changes: make a new one';
+end $$;
+create trigger fixed_automation before update on app.automation_version for each row execute function app.fixed_automation();
+
 -- ---------- the same protection as for every other table ----------
 do $$
 declare t text;

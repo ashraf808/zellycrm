@@ -77,7 +77,7 @@ async function tellOwner(tx: Tx, e: Event, rt: Runtime): Promise<void> {
 }
 
 export const quotes: Module = {
-  id: 'quotes',
+  id: 'quotes', topics: ['quote.approved', 'quote.in_approval', 'quote.looked_at', 'quote.seen', 'quote.refused', 'quote.given_back', 'quote.signed_too_late', 'quote.not_taken', 'quote.ended'],
   panels,
   guards: [
     { name: 'quotes: discounts and margins ask for approvals', module: 'quotes', on: ['approval.policies'], async check(w, refs) { const q = refs.find((r) => r.type === 'quote'); return q ? askedPolicies(w.tx, q.id) : undefined; } },

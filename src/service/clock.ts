@@ -1,23 +1,11 @@
 // When an answer is due, counted in working time. SPEC.md 6.7: four working hours from Friday 17:50 end on Monday at 12:50.
+import { moment, shown } from '../core/zones.ts';
+
 export type Day = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 export interface WorkHours { timeZone: string; week: Partial<Record<Day, [from: string, to: string][]>>; holidays?: string[] }
 const DAYS: Day[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], MINUTE = 60_000, DAY = 86_400_000;
 
-const formats = new Map<string, Intl.DateTimeFormat>();
-/** What the clock on the wall shows in a time zone, written as if it were UTC. */
-function shown(zone: string, at: number): number {
-  let f = formats.get(zone);
-  if (!f) formats.set(zone, f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, +x.value]));
-  return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!);
-}
-/** The moment when the clock on the wall shows this day and time. A time that is skipped in spring counts as the moment after the gap, and one that comes twice as the first. */
-export function moment(zone: string, day: string, time: string): number {
-  const [h, m] = time.split(':').map(Number) as [number, number], wall = Date.parse(`${day}T00:00:00Z`) + (h * 60 + m) * MINUTE;
-  const before = wall - (shown(zone, wall - DAY) - (wall - DAY)), after = wall - (shown(zone, wall + DAY) - (wall + DAY));
-  for (const t of [Math.min(before, after), Math.max(before, after)]) if (shown(zone, t) === wall) return t;
-  return Math.max(before, after);
-}
+export { moment };
 const dayOf = (zone: string, at: number) => new Date(shown(zone, at)).toISOString().slice(0, 10);
 
 /** The working times from one moment on, in order. */

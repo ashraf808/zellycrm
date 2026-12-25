@@ -67,7 +67,7 @@ export function action<N extends ChangeName>(name: N, spec: ChangeSpec<N>): Acti
     touches: spec.touches ?? ((i) => touchedBy(name, i as Record<string, unknown>)),
     preview: (tx, i, actor, around) => rehearse(tx, actor, around, (w) => spec.run(w, i)),
     async run(tx, i, actor, around): Promise<Ran> {
-      const w = new Work(tx, actor, around), ref = await spec.run(w, i);
+      const w = new Work(tx, actor, around, around.trying ?? false), ref = await spec.run(w, i);
       await w.check();
       return { type: ref.type, id: ref.id, changes: w.changes, ...(w.told.length ? { tell: w.told } : {}), ...(w.jobId ? { jobId: w.jobId } : {}), ...(w.once ? { once: w.once } : {}) };
     },

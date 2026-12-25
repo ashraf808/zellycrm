@@ -3,7 +3,7 @@ import { createClient, endClient } from './keys.ts';
 import { lineUpAgain, saveWebhook, sendAgain, sendWaiting, tellOthers } from './webhooks.ts';
 
 export const connect: Module = {
-  id: 'connect',
+  id: 'connect', topics: ['webhook.switched_off'],
   actions: [createClient, endClient, saveWebhook, sendAgain],
   listeners: [
     { name: 'connect: tell webhooks', module: 'connect', on: ['*'], within: 60, run: tellOthers },

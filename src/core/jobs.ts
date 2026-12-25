@@ -44,7 +44,7 @@ export async function workOn(rt: Runtime, tenantId: string, jobId: string): Prom
   } catch (e) { return failed(rt, tenantId, jobId, e, e instanceof Refused); }
 }
 async function save(tx: Parameters<typeof tell>[0], row: Rows['job'], p: Part): Promise<number | null> {
-  const over = typeof p.finished === 'function' ? await p.finished(tx) : p.finished === true, paused = row.state === 'paused', wait = Math.max(0, p.wait ?? 0);
+  const over = typeof p.finished === 'function' ? await p.finished(tx) : p.finished === true, paused = row.state === 'paused', wait = Math.max(0, typeof p.wait === 'function' ? await p.wait(tx) : p.wait ?? 0);
   await tx.query(`update app.job set state = $2, cursor = $3::jsonb, done = done + $4, total = coalesce($5, total), problems = case when jsonb_array_length(problems) < 1000 then problems || $6::jsonb else problems end, result = coalesce($7::jsonb, result), file_id = coalesce($8, file_id), tries = 0, error = null,
       started_at = coalesce(started_at, now()), locked_until = null, next_at = now() + make_interval(secs => $9), ended_at = case when $2 = 'done' then now() end where id = $1`,
     [row.id, over ? 'done' : paused ? 'paused' : 'running', JSON.stringify(p.cursor ?? row.cursor), p.did ?? 0, p.total ?? null, JSON.stringify(p.problems ?? []), p.result === undefined ? null : JSON.stringify(p.result), p.fileId ?? null, wait]);

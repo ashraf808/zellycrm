@@ -49,11 +49,11 @@ export async function present(tx: Tx, userId: string | null, day = today()): Pro
   // Everybody in this chain is away. Then the first one who still works here gets it.
   return (await tx.query<{ id: string }>(`select id from app.app_user where id = any ($1::uuid[]) and status = 'active' limit 1`, [[...seenBefore]])).rows[0]?.id ?? null;
 }
-const admins = async (tx: Tx, not: readonly string[]): Promise<string | null> => (await tx.query<{ id: string }>(`select u.id from app.app_user u join app.user_role ur on ur.user_id = u.id join app.role r on r.id = ur.role_id where u.status = 'active' and '*' = any (r.actions) and not u.id = any ($1::uuid[]) order by u.id limit 1`, [not])).rows[0]?.id ?? null;
+export const admins = async (tx: Tx, not: readonly string[]): Promise<string | null> => (await tx.query<{ id: string }>(`select u.id from app.app_user u join app.user_role ur on ur.user_id = u.id join app.role r on r.id = ur.role_id where u.status = 'active' and '*' = any (r.actions) and not u.id = any ($1::uuid[]) order by u.id limit 1`, [not])).rows[0]?.id ?? null;
 const managerOf = async (tx: Tx, id: string): Promise<string | null> => (await tx.query<{ m: string | null }>('select manager_id as m from app.app_user where id = $1', [id])).rows[0]?.m ?? null;
 
 /** One person for one step. Nobody says yes to their own request, so then the question goes one level up. */
-async function approver(tx: Tx, who: PolicyStep['who'], owner: string | null, asker: string): Promise<string> {
+export async function approver(tx: Tx, who: PolicyStep['who'], owner: string | null, asker: string): Promise<string> {
   let id: string | null;
   if (typeof who === 'object' && 'type' in who && who.type === 'app_user') id = who.id;
   else if (typeof who === 'object' && 'type' in who) {

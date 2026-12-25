@@ -2,6 +2,7 @@
 // SPEC.md section 3. Define a new action with src/core/define.ts. src/core/sample-actions.ts shows what stands behind it, step by step.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import type { Question } from './ask.ts';
 import type { ErrorCode } from './plan.ts';
 import { decide, type Level, type Risk } from './policy.ts';
 import { tableOf } from './names.ts';
@@ -42,7 +43,7 @@ export interface Ran extends Ref {
 }
 /** Outside systems, such as the file store or the calendar. Each module adds its own here. */
 export interface Ports {}
-export interface Around { permissions: Permissions; runId: string; /** Reads from the database while a question asks another system. */ look?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** The name of the action that runs. */ name?: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void>; /** What higher modules add to the screen of a record. */ panels?(tx: Tx, ref: Ref, userId: string): Promise<Record<string, unknown>>; /** Asks the rules of higher modules before something happens. */ guard?(name: string, w: any, refs: readonly Ref[]): Promise<Record<string, unknown>> }
+export interface Around { permissions: Permissions; runId: string; /** Reads from the database while a question asks another system. */ look?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** The name of the action that runs. */ name?: string; ports?: Partial<Ports>; /** Every action of the product, for those that run others. */ actions?: ReadonlyMap<string, Action<any, any>>; /** Every question, for those that ask others. */ questions?: ReadonlyMap<string, Question<any, any>>; /** Every event that the product can send. */ topics?: ReadonlySet<string>; /** Does real work in a transaction of its own that is always taken back, so a question can show what would happen. */ rehearse?: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>; /** Set while the work is only rehearsed. Then nothing may leave the transaction. */ trying?: boolean; /** Gives a new customer what each module starts with. */ setUp?(w: any, start: any): Promise<void>; /** What higher modules add to the screen of a record. */ panels?(tx: Tx, ref: Ref, userId: string): Promise<Record<string, unknown>>; /** Asks the rules of higher modules before something happens. */ guard?(name: string, w: any, refs: readonly Ref[]): Promise<Record<string, unknown>> }
 
 export interface Action<I, O> {
   name: string;

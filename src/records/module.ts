@@ -37,7 +37,7 @@ async function compare(tx: Tx, e: Event): Promise<void> {
 }
 
 export const records: Module = {
-  id: 'records', setUp,
+  id: 'records', topics: ['import.finished', 'lead.needs_owner'], setUp,
   actions: [createAccount, updateAccount, createContact, updateContact, createLead, updateLead, convertLead, logActivity, updateActivity, createTask, completeTask, dismissDuplicate, saveDuplicateRule, startImport, startExport],
   questions: [findDuplicates, previewImport], panels,
   guards: [{ name: 'records: which value wins a merge', module: 'records', on: ['record.merge'], async check(w, [keep, other]) {

@@ -34,6 +34,8 @@ export function columnOf(type: string, name: string, extra: ReadonlyMap<string, 
     return { sql, is, label: own.label, kind: own.kind, custom: own.name };
   }
   if (name === 'last_activity_at' && LAST.has(type) && row === 'r') return { sql: `(select max(a.happened_at) from app.activity_link l join app.activity a on a.tenant_id = l.tenant_id and a.id = l.activity_id where l.record_type = '${type}' and l.record_id = r.id and a.happened_at <= now())`, is: 'time', label: 'Last contact', kind: 'time' };
+  // Our side wrote, called or met them. A draft that nobody sent and an entry in the diary for next week don't count.
+  if (name === 'last_reply_at' && LAST.has(type) && row === 'r') return { sql: `(select max(a.happened_at) from app.activity_link l join app.activity a on a.tenant_id = l.tenant_id and a.id = l.activity_id where l.record_type = '${type}' and l.record_id = r.id and not a.from_outside and a.kind in ('email', 'call', 'meeting', 'message') and (a.kind <> 'email' or a.done_at is not null) and a.happened_at <= now())`, is: 'time', label: 'Last answer', kind: 'time' };
   const i = name.indexOf('.');
   if (i < 0 || row !== 'r') return undefined;
   const head = name.slice(0, i), rest = name.slice(i + 1), link = KINDS[type]?.fields.find((f) => f.kind === 'link' && (f.name === `${head}_id` || f.name === head)), to = link?.to;

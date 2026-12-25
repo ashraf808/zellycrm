@@ -36,6 +36,7 @@ const DOOR = Symbol('door'), JSON_LIMIT = 2_000_000;
 const TENANT_RATE = 100, TENANT_BURST = 1000;
 /** A person who doesn't use the passkey for so long shows it again before an action with a high risk. */
 const PROOF_SECONDS = 600;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const text = (h: string | string[] | undefined): string | undefined => (Array.isArray(h) ? h[0] : h);
 
 export class Door {
@@ -155,6 +156,15 @@ export class Door {
     this.setCookie(res, this.#cookie, '', 0); await res.status(200).send({ to: (await this.parts.identity.end(new URL('/signed-out', this.parts.config.address).href).catch(() => undefined)) ?? '/signed-out' });
   }
   async signedOut(_req: FastifyRequest, res: FastifyReply): Promise<void> { await html(res, 200, page('You are signed out', '<a class="button" href="/sign-in">Sign in again</a>')); }
+  /** Another program calls one of our addresses. Whoever it is, everything that is wrong gets the same answer. */
+  async hook(req: FastifyRequest, res: FastifyReply): Promise<void> {
+    const { rt, config, buckets } = this.parts, url = new URL(req.url, config.address), [, , name = '', tenantId = '', ...path] = url.pathname.split('/').map(decodeURIComponent), hook = rt.hooks.get(name);
+    if (!hook || !UUID.test(tenantId)) throw new Refused('there is nothing at this address', 'not_found');
+    const wait = await buckets.take(`hook ${req.ip} ${name} ${tenantId}`, 20, 200); if (wait) throw new Refused('too many calls to this address', 'too_many', { retryAfter: wait });
+    const raw = (req as FastifyRequest & { rawBody?: Buffer }).rawBody, n = noted.get(req.raw); if (n) { n.tenant = tenantId; n.what = `hook ${name}`; }
+    const r = await hook.take(rt, tenantId, { path, method: req.method === 'GET' ? 'GET' : 'POST', query: Object.fromEntries(url.searchParams), header: (h) => text(req.headers[h.toLowerCase()]), body: typeof req.body === 'string' ? req.body : raw?.toString('utf8') ?? '', address: new URL(req.url, config.address).href });
+    void res.status(r.status).header('cache-control', 'no-store').header('content-type', r.type ?? 'application/json; charset=utf-8').send(r.body ?? '{}');
+  }
   async file(req: FastifyRequest, res: FastifyReply): Promise<void> { const { web } = this.parts; if (!web?.answer(req, res)) throw new Refused('there is nothing at this address', 'not_found'); }
 }
 const html = async (res: FastifyReply, status: number, body: string): Promise<void> => { await res.status(status).header('content-type', 'text/html; charset=utf-8').header('content-security-policy', pagePolicy()).send(body); };
@@ -203,20 +213,23 @@ const Actions = controller('v1', 'Actions', {
   description: [Get('openapi.json'), (d) => async (_req, res) => { await res.header('content-type', 'application/json; charset=utf-8').header('cache-control', 'public, max-age=300').send(d.parts.description ?? '{}'); }],
   live: [Get('live'), (d) => (req, res) => d.live(req, res)], upload: [Post('files'), (d) => (req, res) => d.upload(req, res)], act: [Post(':object/:verb'), (d) => (req, res) => d.act(req, res)],
 });
+const Hooks = controller('hooks', 'Hooks', { call: [Post(':name/:tenant/*'), (d) => (req, res) => d.hook(req, res)], ask: [Get(':name/:tenant/*'), (d) => (req, res) => d.hook(req, res)] });
 const Doors = controller('', 'Doors', {
   signIn: [Get('sign-in'), (d) => (req, res) => d.signIn(req, res)], back: [Get('sign-in/back'), (d) => (req, res) => d.signInBack(req, res)], choose: [Post('sign-in/choose'), (d) => (req, res) => d.choose(req, res)], signOut: [Post('sign-out'), (d) => (req, res) => d.signOut(req, res)], signedOut: [Get('signed-out'), (d) => (req, res) => d.signedOut(req, res)],
   health: [Get('health'), (d) => async (_req, res) => { await res.header('cache-control', 'no-store').send({ ok: true, release: d.parts.config.release }); }],
   ready: [Get('ready'), (d) => async (_req, res) => { const r = await d.parts.ready?.() ?? {}, ok = Object.values(r).every(Boolean); await res.status(ok ? 200 : 503).header('cache-control', 'no-store').send({ ok, ...r }); }],
   file: [Get('*'), (d) => (req, res) => d.file(req, res)],
 });
-class Api { static with(door: Door): DynamicModule { return { module: Api, controllers: [Actions, Doors], providers: [{ provide: DOOR, useValue: door }] }; } }
+class Api { static with(door: Door): DynamicModule { return { module: Api, controllers: [Actions, Hooks, Doors], providers: [{ provide: DOOR, useValue: door }] }; } }
 Module({})(Api); Catch()(Problems);
 
 /** Builds the server. It listens only when somebody calls listen(). */
 export async function createApi(parts: Parts): Promise<{ app: NestFastifyApplication; door: Door }> {
   const door = new Door(parts), adapter = new FastifyAdapter({ bodyLimit: JSON_LIMIT, trustProxy: parts.trustProxy ?? false, requestTimeout: 60_000, keepAliveTimeout: 72_000 });
-  const app = await NestFactory.create<NestFastifyApplication>(Api.with(door), adapter, { logger: false, abortOnError: false }), fastify = adapter.getInstance() as unknown as FastifyInstance;
+  const app = await NestFactory.create<NestFastifyApplication>(Api.with(door), adapter, { logger: false, abortOnError: false, rawBody: true }), fastify = adapter.getInstance() as unknown as FastifyInstance;
   fastify.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MOST_BYTES + 1 }, (_req, body, done) => done(null, body));
+  // Other systems send forms, plain text and XML to our addresses for them. Everything else speaks JSON.
+  fastify.addContentTypeParser('*', { parseAs: 'string' }, (req, body, done) => { if (req.url.startsWith('/hooks/')) done(null, body); else done(Object.assign(new Error('JSON is needed'), { statusCode: 415 })); });
   fastify.addHook('onRequest', async (req, res) => {
     const n: Noted = { instance: randomUUID(), began: performance.now() }; noted.set(req.raw, n);
     void res.header('crm-call', n.instance).header('x-content-type-options', 'nosniff').header('referrer-policy', 'no-referrer').header('cross-origin-resource-policy', 'same-origin').header('cross-origin-opener-policy', 'same-origin');

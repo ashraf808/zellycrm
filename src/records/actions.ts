@@ -61,8 +61,12 @@ export const updateContact = action('contact.update', {
 const companies = (change: Record<string, unknown>): string[] => { const all = change.accountIds ?? change.account_ids; if (all === undefined || all === null) return []; if (!Array.isArray(all) || all.some((x) => !/^[0-9a-f-]{36}$/i.test(String(x)))) throw wrong('accountIds', 'needs a list of companies'); return all.map(String); };
 
 export const createLead = action('lead.create', {
-  description: 'Adds a lead: somebody who may want to buy and isn\'t a customer yet. It is scored and given to the right salesperson within a minute, unless ownerId names one.',
-  async run(w, i) { return { type: 'lead', id: await createRecord(w, 'lead', own<'lead.create'>(i)) }; },
+  description: 'Adds a lead: somebody who may want to buy and isn\'t a customer yet. It is scored and given to the right salesperson within a minute, unless ownerId names one. When no routing rule fits, it stays with the person who added it.',
+  async run(w, i) {
+    const ref = { type: 'lead', id: await createRecord(w, 'lead', own<'lead.create'>(i)) };
+    w.tell(ref); if (!i.ownerId) w.tell(ref, 'lead.needs_owner');
+    return ref;
+  },
   differences: forgotten,
 });
 export const updateLead = action('lead.update', {

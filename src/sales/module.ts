@@ -47,10 +47,18 @@ async function newLeads(tx: Tx, e: Event, rt: Runtime): Promise<void> {
     if (rules) for (const l of await w.rows<{ id: string }>(`select id from app.lead where id = any ($1::uuid[]) and owner_id is null and deleted_at is null and status not in ('converted', 'not a fit') order by id`, [ids])) await routeOne(w, l.id);
   });
 }
+/** Whoever adds a lead has it until a rule gives it to somebody. Nobody was named, so the rules may do that. */
+async function nobodyNamed(tx: Tx, e: Event, rt: Runtime): Promise<void> {
+  const id = e.record?.id; if (!id) return;
+  await byItself(tx, rt, e.run, async (w) => {
+    const l = await w.row<{ is_free: boolean }>(`select l.owner_id is not distinct from l.created_by and l.deleted_at is null and l.status not in ('converted', 'not a fit') and not exists (select 1 from app.assignment a where a.record_type = 'lead' and a.record_id = l.id) as is_free from app.lead l where l.id = $1`, [id]);
+    if (l?.is_free && (await w.rows(`select 1 from app.routing_rule where object_type = 'lead' and is_on limit 1`)).length) await routeOne(w, id);
+  });
+}
 async function routeOne(w: Work, id: string): Promise<boolean> {
-  const ref: Ref = { type: 'lead', id };
-  if (!(await give(w, id))) { w.tell(ref, 'lead.unrouted'); return false; }
-  w.tell(ref, 'lead.routed'); w.tell(ref, 'record.owner_changed'); return true;
+  const ref: Ref = { type: 'lead', id }, before = (await w.look('lead', id))?.owner_id ?? null, to = await give(w, id);
+  if (!to) { if (!before) w.tell(ref, 'lead.unrouted'); return false; }
+  w.tell(ref, 'lead.routed'); if (to.userId !== before) w.tell(ref, 'record.owner_changed'); return true;
 }
 async function scoreAgain(tx: Tx, e: Event, rt: Runtime): Promise<void> {
   const ids = e.record?.type === 'activity' ? await linkedTo(tx, e.record.id, 'lead') : await about(tx, e, 'lead');
@@ -101,7 +109,7 @@ const leadPanels: Panel[] = [
 ];
 
 export const sales: Module = {
-  id: 'sales',
+  id: 'sales', topics: ['lead.unanswered', 'lead.unrouted', 'sequence.finished'],
   setUp,
   panels: [...dealPanels, ...leadPanels],
   guards: [
@@ -114,6 +122,7 @@ export const sales: Module = {
   questions: [listStalled, explainForecast, previewTerritories],
   listeners: [
     { name: 'sales: score a new lead and give it to somebody', module: 'sales', on: ['lead.created', 'form.entry_taken'], within: 60, run: newLeads },
+    { name: 'sales: give out a lead for which nobody was named', module: 'sales', on: ['lead.needs_owner'], within: 60, run: nobodyNamed },
     { name: 'sales: score a lead again', module: 'sales', on: ['lead.changed', 'activity.logged', 'mail.received', 'chat.received', 'call.received', 'meeting.booked'], within: 60, run: scoreAgain },
     { name: 'sales: the owner took a lead over', module: 'sales', on: ['lead.changed', 'activity.logged', 'mail.sent', 'sms.sent', 'call.placed', 'meeting.booked'], within: 60, run: hearOwner },
     { name: 'sales: score and route all open leads', module: 'sales', on: ['score_model.changed', 'routing_rule.changed', 'import.finished'], within: 3600, async run(tx, e) { if (!(await waits(tx, 'leads.score'))) await queue(tx, 'leads.score', { route: e.topic === 'routing_rule.changed' }); } },

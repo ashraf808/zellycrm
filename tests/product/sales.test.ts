@@ -7,7 +7,7 @@ import { answerBy } from '../../src/sales/leads.ts';
 import { readersHour } from '../../src/sales/sequences.ts';
 import { WORKDAYS } from '../../src/messages/times.ts';
 import { postOffice, telephone } from './stand-ins.ts';
-import { customer, refused, world, type Customer, type World } from './world.ts';
+import { awake, customer, refused, world, type Customer, type World } from './world.ts';
 
 let w: World; const post = postOffice(), tel = telephone();
 beforeAll(async () => { w = await world({ mailboxes: post.mailboxes, texts: tel.texts, phone: tel.phone }); });
@@ -178,8 +178,6 @@ describe('territories', () => {
 
 describe('sequences', () => {
   const ALWAYS = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [['00:00', '24:00']]])), NEVER_NOW = () => { const h = new Date().getUTCHours(), a = (h + 3) % 24, b = a === 23 ? '24:00' : `${String(a + 1).padStart(2, '0')}:00`; return Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [[`${String(a).padStart(2, '0')}:00`, b]]])); };
-  /** A country where it is daytime while the test runs. */
-  const awake = () => { const h = new Date().getUTCHours(); return h >= 8 && h < 20 ? 'GB' : h < 8 ? 'JP' : 'NZ'; };
   let k = 0;
   async function office(steps?: object[], more: object = {}) {
     k += 1; const c = await team(), box = `rina-${k}@sales.example`; await signedIn(w.rt, c.id, await c.make('mailbox.connect', { kind: 'gmail', address: box }, 'rina'));

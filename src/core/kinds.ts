@@ -38,11 +38,11 @@ export const takesFields = (type: string): boolean => isCustom(type) || 'custom'
 export const columnsOf = (x: Field): readonly string[] => x.columns ?? [x.name];
 
 /** Never leaves the database, whoever asks. */
-const LOCKED = new Set(['tenant_id', 'key_hash', 'secret_hash', 'wrapped', 'wrapped_key', 'secret_name', 'sealed', 'words', 'store_key', 'push_key']);
+const LOCKED = new Set(['tenant_id', 'key_hash', 'secret_hash', 'wrapped', 'wrapped_key', 'secret_name', 'sealed', 'store_key', 'push_key']);
 /** One row as everybody sees it: sums of money in one piece, the customer's own fields next to the standard ones, and nothing that is locked. */
 export function present(type: string, row: Record<string, unknown>): Record<string, unknown> {
   const table = tableOf(type), t = tables[table], out: Record<string, unknown> = {}, money = (KINDS[type]?.fields ?? []).filter((x) => x.kind === 'money');
-  for (const [k, v] of Object.entries(row)) if (!LOCKED.has(k) && k !== 'custom' && k !== t.version && k !== 'deleted_at' && !money.some((m) => columnsOf(m).includes(k))) out[k] = t.columns[k] ? tidy(t.columns[k], v) : v;
+  for (const [k, v] of Object.entries(row)) if (!LOCKED.has(k) && t.columns[k] !== 'tsvector' && k !== 'custom' && k !== t.version && k !== 'deleted_at' && !money.some((m) => columnsOf(m).includes(k))) out[k] = t.columns[k] ? tidy(t.columns[k], v) : v;
   for (const m of money) { const [a, c] = columnsOf(m) as [string, string]; if (a in row) out[m.name] = row[a] === null || row[a] === undefined ? null : { amount: tidy(t.columns[a]!, row[a]), currency: row[c] }; }
   Object.assign(out, row.custom ?? {});
   if (t.version) out.version = row[t.version];
@@ -71,7 +71,7 @@ export const named = async (tx: Tx, refs: readonly Ref[]): Promise<Ref[]> => { c
 /** Who did something, with a name that people know. */
 export async function whoIs(tx: Tx, who: readonly { kind: string; id: string | null }[]): Promise<Map<string, Ref>> {
   const ids = [...new Set(who.flatMap((w) => w.id ?? []))], out = new Map<string, Ref>();
-  for (const r of (await tx.query<{ type: string; id: string; name: string }>(`select 'app_user' as type, id, name from app.app_user where id = any ($1::uuid[]) union all select 'agent', id, name from app.agent where id = any ($1::uuid[]) union all select 'api_client', id, name from app.api_client where id = any ($1::uuid[])`, [ids])).rows) out.set(r.id, r);
+  for (const r of (await tx.query<{ type: string; id: string; name: string }>(`select 'app_user' as type, id, name from app.app_user where id = any ($1::uuid[]) union all select 'agent', id, name from app.agent where id = any ($1::uuid[]) union all select 'api_client', id, name from app.api_client where id = any ($1::uuid[]) union all select 'automation', id, name from app.automation where id = any ($1::uuid[])`, [ids])).rows) out.set(r.id, r);
   for (const w of who) if (w.id && !out.has(w.id)) out.set(w.id, { type: w.kind === 'person' ? 'app_user' : w.kind === 'agent' ? 'agent' : 'system', id: w.id, name: w.kind === 'system' ? 'The product' : 'Somebody who left' });
   return out;
 }

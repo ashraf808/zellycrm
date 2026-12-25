@@ -25,7 +25,19 @@ export interface Question<I, O> {
   keep?(tx: Tx, input: I, answer: O, actor: Actor, fetched?: any): Promise<O>;
 }
 
-export async function ask<I, O>(db: Db, permissions: Permissions, question: Question<I, O>, call: { tenantId: string; actor: Actor; input: unknown }, more: Pick<Around, 'ports' | 'actions'> = {}): Promise<O> {
+/** Real work in a transaction that never ends well: whatever happens in it is taken back, and only what the work gives back stays. */
+const rehearsal = (db: Db, tenantId: string) => async <T>(work: (tx: Tx) => Promise<T>): Promise<T> => {
+  const back = Symbol('taken back'); let gives: { it: T } | undefined;
+  try {
+    await db.transaction(async (tx) => {
+      await tx.query(`select set_config('app.tenant_id', $1, true), set_config('statement_timeout', '10s', true), set_config('lock_timeout', '3s', true)`, [tenantId]);
+      gives = { it: await work(tx) };
+      throw back;
+    });
+  } catch (e) { if (e !== back) throw known(e); }
+  return gives!.it;
+};
+export async function ask<I, O>(db: Db, permissions: Permissions, question: Question<I, O>, call: { tenantId: string; actor: Actor; input: unknown }, more: Omit<Around, 'permissions' | 'runId'> = {}): Promise<O> {
   const input = parse(question.input, call.input), { actor } = call, around: Around = { ...more, permissions, runId: '' };
   const reading = <T>(work: (tx: Tx) => Promise<T>) => db.transaction(async (tx) => {
     await tx.query('set transaction read only');
@@ -38,7 +50,7 @@ export async function ask<I, O>(db: Db, permissions: Permissions, question: Ques
     if (refusal) throw refusal instanceof Refused ? refusal : new Refused(refusal);
   };
   let fetched: unknown;
-  if (question.fetch) { await reading(may); fetched = await question.fetch(input, actor, { ...around, look: reading }, call.tenantId); }
+  if (question.fetch) { await reading(may); fetched = await question.fetch(input, actor, { ...around, look: reading, rehearse: rehearsal(db, call.tenantId) }, call.tenantId); }
   let result: O = await reading(async (tx): Promise<any> => { await may(tx); return question.output.parse(await question.answer(tx, input, actor, around, fetched)); });
   const writing = <T>(work: (tx: Tx) => Promise<T>) => db.transaction(async (tx) => { await tx.query(`select set_config('app.tenant_id', $1, true)`, [call.tenantId]); return work(tx); }).catch((e: unknown) => { throw known(e); });
   if (question.keep) result = question.output.parse(await writing((tx): Promise<any> => question.keep!(tx, input, result, actor, fetched)));

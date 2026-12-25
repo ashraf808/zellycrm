@@ -17,7 +17,7 @@ async function records(tx: Tx, e: Event): Promise<Ref[]> {
 }
 
 export const approvals: Module = {
-  id: 'approvals',
+  id: 'approvals', topics: ['batch.started', 'approval.reminded', 'approval.expired'],
   actions: [savePolicy, requestApproval, withdrawApproval, decide, delegate, prepareBatch, runBatch],
   questions: [listApprovals], panels,
   listeners: [

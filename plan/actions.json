@@ -3099,8 +3099,11 @@
 "undo": "yes",
 "event": "automation.changed",
 "input": {
-"words": "text",
-"automationId?": "id"
+  "words": "text",
+  "automationId?": "id",
+  "name?": "text",
+  "starts?": "map",
+  "steps?": "maps"
 }
 },
 {
@@ -3116,8 +3119,11 @@
 "days?": "int"
 },
 "gives": {
-"wouldRun": "int",
-"steps": "[step: text, record?: ref, wouldDo: text, problem?: text]"
+  "wouldRun": "int",
+  "steps": "[step: text, record?: ref, wouldDo: text, problem?: text]",
+  "version": "int",
+  "isFine": "bool",
+  "runId?": "id"
 }
 },
 {
@@ -3132,6 +3138,19 @@
 "input": {
 "automationId": "id",
 "version": "int"
+}
+},
+{
+"name": "automation.new_secret",
+"title": "Give the address of an automation a new secret",
+"module": "automation",
+"risk": "restricted",
+"work": "automations",
+"task": "14.5",
+"undo": "no: the old secret still counts for a day, and a newer one takes its place",
+"event": "automation.changed",
+"input": {
+"automationId": "id"
 }
 },
 {
@@ -3162,6 +3181,19 @@
 }
 },
 {
+"name": "automation.stop_run",
+"title": "End a run that still waits",
+"module": "automation",
+"risk": "internal",
+"work": "automations",
+"task": "14.5",
+"undo": "no: a new try lets the run go on",
+"event": "automation.stopped",
+"input": {
+"runId": "id"
+}
+},
+{
 "name": "automation.list_runs",
 "title": "Show the runs of an automation",
 "module": "automation",
@@ -3175,8 +3207,8 @@
 "after?": "text"
 },
 "gives": {
-"runs": "[runId: id, startedAt: time, state: text, record?: ref, failedAt?: text]",
-"next?": "text"
+  "runs": "[runId: id, automation: ref, version: int, startedAt: time, endedAt?: time, state: text, record?: ref, failedAt?: text, why?: text, waitsUntil?: time]",
+  "next?": "text"
 }
 },
 {

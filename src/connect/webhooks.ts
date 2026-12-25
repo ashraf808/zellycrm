@@ -6,19 +6,19 @@ import { action } from '../core/define.ts';
 import { GIVE_UP_AFTER_DAYS, waitAfter, wants } from '../core/events.ts';
 import { byItself } from '../core/itself.ts';
 import { queue, startJob } from '../core/jobs.ts';
-import { changes } from '../core/plan.ts';
+
 import type { Event, Job, Part, Runtime } from '../core/runtime.ts';
 
 interface Secret { secret: string; /** Until then an old one still counts. */ until?: string }
 const nameOf = (id: string) => `webhook/${id}`, tenantOf = async (tx: Tx) => (await tx.query<{ id: string }>('select app.tenant() as id')).rows[0]!.id;
 const read = async (tx: Tx, ref: Ref) => (await tx.query<Record<string, unknown>>('select id, address, topics, is_on, failing_since from app.webhook where id = $1', [ref.id])).rows[0] ?? { id: ref.id, deleted: true };
-const EVENTS = [...new Set(Object.values(changes).map((c) => (c as { event: string }).event))];
+
 
 export const saveWebhook = action('webhook.save', {
   description: 'Tells another address about events, such as deal.stage_changed, deal.* or * for all of them. The message names the record and holds none of its values. The secret for checking the signature is shown once, in this answer. Saving an address again makes a new secret, and the old one still counts for 24 hours. An admin has to allow the host first with place.allow.',
   touches: () => [], goesTo: (i) => i.address,
   async run(w, i) {
-    const topics = [...new Set(i.topics.map((t) => t.trim()).filter(Boolean))], unknown = topics.filter((t) => !EVENTS.some((e) => wants([t], e)));
+    const topics = [...new Set(i.topics.map((t) => t.trim()).filter(Boolean))], unknown = topics.filter((t) => ![...w.around.topics ?? []].some((e) => wants([t], e)));
     if (!topics.length) throw wrong('topics', 'name at least one event, such as deal.*');
     if (unknown.length) throw wrong('topics', `there is no event ${unknown.slice(0, 3).join(', ')}`);
     if (!i.address.startsWith('https://')) throw wrong('address', 'has to begin with https://');

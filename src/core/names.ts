@@ -2,6 +2,8 @@
 import { tables, type TableName } from './tables.ts';
 
 /** A kind that isn't a table is one that the customer added. All of those live in one table. */
+/** How a letter calls somebody: "Dr. Eva Roth" and "Roth, Eva" are both Eva. */
+export const firstName = (name: string): string => { const t = name.trim(), after = t.split(',')[1]?.trim(); return (after || t).split(/\s+/).find((x) => !/^(dr|prof|mr|mrs|ms|mx|herr|frau|dipl|ing|sir)\.?(-\w+\.?)?$/i.test(x)) ?? t; };
 export const tableOf = (type: string): TableName => (Object.hasOwn(tables, type) ? (type as TableName) : 'custom_record');
 export const isCustom = (type: string): boolean => !Object.hasOwn(tables, type);
 

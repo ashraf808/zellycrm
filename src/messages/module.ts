@@ -22,7 +22,7 @@ async function endMailboxes(tx: Tx, where: string, params: unknown[], run: strin
 const run36 = (run: string) => (/^[0-9a-f-]{36}$/.test(run) ? run : null);
 
 export const messages: Module = {
-  id: 'messages',
+  id: 'messages', topics: ['chat.copied', 'chat.ended', 'sms.planned', 'call.planned', 'mail.planned', 'mail.copied', 'mail.blocked', 'mail.unsure'],
   actions: [draftMail, sendMail, fileMail, assignThread, recordConsent, connectMailbox, disconnectMailbox, saveTemplate, takeMail, takeReport, bookMeeting, moveMeeting, cancelMeeting, savePage, takeMeeting, takeChat, replyChat, handOver, sendText, placeCall, takeCall, saveNotes],
   questions: [checkConsent, getCountryRule, findTimes],
   listeners: [

@@ -6,6 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import pg from 'pg';
 import { system, type Actor, type Change, type Db, type Outcome, type Ports, type Tx } from '../../src/core/action.ts';
+import { changes } from '../../src/core/plan.ts';
 import { Runtime } from '../../src/core/runtime.ts';
 import { settle } from '../../src/core/jobs.ts';
 import { PARSERS } from '../../src/core/values.ts';
@@ -46,7 +47,7 @@ async function onServer(url: string, ports: Partial<Ports>): Promise<World> {
   const back = new pg.Client({ connectionString: at(name), options: '-c timezone=UTC', types: { getTypeParser: (oid: number, format?: 'text' | 'binary') => PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text') } as never }); await back.connect(); await back.query('set role crm_app');
   const base = await openPostgres(at(name), { most: 6 });
   return { pg: { exec: (sql) => back.query(sql), query: (sql, params) => back.query(sql, params) as never }, db: base.db, plain: base.plain, rt: new Runtime(base.db, permissions, modules, { sanctions: LISTS, vault: sealedVault(base.plain, KEY), ...ports }),
-    async close() { await base.close(); await back.end(); await owner.query(`drop database ${name} with (force)`); await owner.end(); } };
+    async close() { await known(back as never); await base.close(); await back.end(); await owner.query(`drop database ${name} with (force)`); await owner.end(); } };
 }
 export async function world(ports: Partial<Ports> = {}): Promise<World> {
   if (SERVER) return onServer(SERVER, ports);
@@ -54,8 +55,16 @@ export async function world(ports: Partial<Ports> = {}): Promise<World> {
   await pg.exec(`set timezone to 'UTC'; set role crm_app`);
   const db: Db = { transaction: (work) => pg.transaction((tx) => work({ query: (sql, params) => tx.query(sql, params) as never })) };
   const plain = async <R>(sql: string, params: unknown[] = []): Promise<R[]> => (await pg.query<R>(sql, params)).rows;
-  return { pg, db, plain, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, vault: sealedVault(plain, KEY), ...ports }), close: () => pg.close() };
+  return { pg, db, plain, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, vault: sealedVault(plain, KEY), ...ports }), async close() { await known({ query: (sql) => pg.exec(sql).then((r) => ({ rows: r.at(-1)?.rows ?? [] })) }); await pg.close(); } };
 }
+/** Every event that was sent has to be on the list that automations and other programs choose from. */
+async function known(back: { query(sql: string): Promise<{ rows: any[] }> }): Promise<void> {
+  await back.query('reset role');
+  const sent = (await back.query('select distinct topic from app.outbox')).rows.map((r: { topic: string }) => r.topic), listed = new Set([...Object.values(changes).map((c) => (c as { event: string }).event), ...modules.flatMap((m) => m.topics ?? [])]), not = sent.filter((t) => !listed.has(t) && !t.startsWith('test.'));
+  if (not.length) throw new Error(`these events stand on no list: ${not.join(', ')}`);
+}
+/** A country where it is daytime while the test runs, so that no message waits for the morning. */
+export const awake = (): string => { const h = new Date().getUTCHours(); return h >= 8 && h < 20 ? 'GB' : h < 8 ? 'JP' : 'NZ'; };
 export const personOf = (userId: string): Actor => ({ kind: 'person', id: userId, userId, via: 'web' });
 
 /** One customer with its admin, made the way a real one is made. */

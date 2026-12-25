@@ -1,6 +1,7 @@
 // A row of messages and tasks for one person, with days between them. It stops at the first answer. SPEC.md 6.5.
 import { Refused, system, type Ref, type Tx } from '../core/action.ts';
 import { byItself } from '../core/itself.ts';
+import { firstName } from '../core/names.ts';
 import type { Event, Job, Part, Runtime } from '../core/runtime.ts';
 import type { Rows } from '../core/tables.ts';
 import type { Work } from '../core/work.ts';
@@ -135,7 +136,7 @@ async function oneStep(tx: Tx, rt: Runtime, tenantId: string, r: Run, step: Rows
   const actor = system(r.id, 'sequence', r.sender_id), key = `sequence-${r.id}-${r.next_step}`, record: Ref = { type: who.type, id: who.id };
   const t = step.template_id ? (await tx.query<Rows['template']>('select * from app.template where id = $1', [step.template_id])).rows[0] : undefined, me = (await tx.query<{ name: string }>('select name from app.app_user where id = $1', [r.sender_id])).rows[0], company = (await tx.query<{ n: string | null }>(`select settings ->> 'name' as n from app.tenant`)).rows[0]?.n;
   const account = who.type === 'lead' ? (await tx.query<{ n: string | null }>('select company as n from app.lead where id = $1', [who.id])).rows[0]?.n : (await tx.query<{ n: string }>('select a.name as n from app.account_contact x join app.account a on a.id = x.account_id where x.contact_id = $1 order by x.account_id limit 1', [who.id])).rows[0]?.n;
-  const places = { 'contact.name': who.name, 'contact.first_name': who.name.split(' ')[0], 'user.name': me?.name, 'company.name': company, 'account.name': account }, words = fill(t?.body ?? step.words ?? '', places), done = async (name: string, input: object, k: string) => rt.act(name, { tenantId, actor, input, retryKey: `${key}-${k}` }, tx);
+  const places = { 'contact.name': who.name, 'contact.first_name': firstName(who.name), 'user.name': me?.name, 'company.name': company, 'account.name': account }, words = fill(t?.body ?? step.words ?? '', places), done = async (name: string, input: object, k: string) => rt.act(name, { tenantId, actor, input, retryKey: `${key}-${k}` }, tx);
   if (step.kind === 'email') {
     const d = await done('mail.draft', { to: [who.email!], subject: fill(t!.subject ?? '', places), body: words, records: [record], ...(r.activity_id && (await tx.query('select 1 from app.mail_message where activity_id = $1', [r.activity_id])).rows.length ? { replyToId: r.activity_id } : {}) }, 'draft'), id = refOf(d);
     await done('mail.send', { draftId: id, purpose: 'sales' }, 'send'); return id;

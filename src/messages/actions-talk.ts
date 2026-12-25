@@ -1,6 +1,7 @@
 // Meetings, chats, text messages and calls.
 import { broken, notFound, Refused, wrong, type Ref, type Touched, type Tx } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
+import { firstName } from '../core/names.ts';
 import type { Rows } from '../core/tables.ts';
 import type { Work } from '../core/work.ts';
 import { addressesOf, companyName, fill, placesIn, purposeFor, writeNo } from './actions.ts';
@@ -186,7 +187,7 @@ export const replyChat = action('chat.reply', {
     const t = i.templateId ? await w.take('template', i.templateId) : undefined, person = c.contact_id ? await personBy(w.tx, c.contact_id) : undefined;
     if (t && (t.status !== 'live' || t.channel !== (whatsapp ? 'whatsapp' : line.channel === 'sms' ? 'sms' : 'chat') || (whatsapp && !t.outside_id))) throw wrong('templateId', whatsapp ? 'WhatsApp has not approved this template' : 'this template isn\'t meant for this channel');
     const first = w.actor.kind === 'agent' && !(await w.row(`select 1 from app.chat_message where chat_id = $1 and said_by = 'agent' limit 1`, [i.chatId])), company = await companyName(w.tx), me = await w.row<{ name: string }>('select name from app.app_user where id = $1', [w.by]);
-    const words = t ? (placesIn(t.body).length ? fill(t.body, { 'contact.name': person?.name, 'contact.first_name': person?.name.split(' ')[0], 'user.name': me?.name, 'company.name': company }) : t.body) : i.body!.trim(), body = first ? `This is the AI assistant of ${company}. ${words}` : words, n = await nextIn(w, i.chatId);
+    const words = t ? (placesIn(t.body).length ? fill(t.body, { 'contact.name': person?.name, 'contact.first_name': person ? firstName(person.name) : undefined, 'user.name': me?.name, 'company.name': company }) : t.body) : i.body!.trim(), body = first ? `This is the AI assistant of ${company}. ${words}` : words, n = await nextIn(w, i.chatId);
     await w.add('chat_message', { chat_id: i.chatId, n, said_by: w.actor.kind === 'agent' ? 'agent' : 'person', body, ...(t ? { template_id: t.id } : {}), at: await w.now() });
     if (w.actor.kind === 'person' && !c.owner_id) await w.set('chat', i.chatId, { owner_id: w.by, status: 'with a person' });
     // A web chat shows it by itself. Everything else goes through a provider.
