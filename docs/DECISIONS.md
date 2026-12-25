@@ -92,3 +92,16 @@ One line for each choice: the date, what was chosen, why, and what would change 
 | 2026-12-24 | Browser tests start the product with the same command as everybody | So the command itself is tested | |
 | 2026-12-24 | The menu shows changes first and questions second, and what matches best stands on top | SPEC.md 8 asks that the menu reaches every action | |
 | 2026-12-24 | A finished long job names the run that takes it back | An undo that nobody finds isn't one | |
+| 2026-12-25 | Each module lists the extra events that it sends, and a test fails when an event stands on no list | A listener on an event that nobody sends would wait forever | |
+| 2026-12-25 | The product reads the words of an automation with its own small set of rules, and says which part it can't read. A model may read freer sentences later | It works without a model, and the same words always give the same steps | The agent runtime is live |
+| 2026-12-25 | Trying an automation does the real work in a transaction that is always taken back | A guess of what would happen is wrong sooner or later. Nothing leaves the house, because sending waits for the end of the transaction | |
+| 2026-12-25 | An automation works with the rights of the person who looks after it, and only this person or somebody who may publish changes it | Otherwise anybody could borrow the rights of an admin through an automation | |
+| 2026-12-25 | A step that reaches somebody outside needs a yes when an AI step came before it, and a restricted step always needs one | Text from outside may have turned the AI step | |
+| 2026-12-25 | An import doesn't start automations unless the automation says so | 50,000 old leads would get 50,000 emails | |
+| 2026-12-25 | A version of an automation never changes in the database. A change makes a new version | Whoever put it live saw exactly these steps | |
+| 2026-12-25 | A new lead without a named owner is given out by the routing rules, and stays with whoever added it when none fits | Two people should not wait for each other | |
+| 2026-12-25 | An empty value inside a change empties the field, and an empty value anywhere else is left out | A form that clears a field has to work | |
+| 2026-12-25 | Other programs start an automation at one kind of address, /hooks/<name>/<customer>/…, with the same answer for everything that is wrong, and a limit for each caller | An address that says why it refuses helps whoever is guessing | |
+| 2026-12-25 | Managers may pause, retry and end their own automations | A lead who built something wrong has to stop it without waiting for an admin | |
+| 2026-12-25 | There is no visual builder for automations. Words make the steps, the steps show as sentences, and a program may send steps as data | SPEC.md 6.3 asks for plain words, and two ways to build would have to stay the same | Customers ask for it |
+| 2026-12-25 | The list of runs looks again every ten seconds while somebody watches it | A run begins and waits without an event, and one event for each step would hold up everything else | |

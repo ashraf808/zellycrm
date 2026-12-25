@@ -37,7 +37,7 @@ export type Step =
   | { do: 'flow'; automationId: string; record?: string | undefined }
   | { do: 'think'; words: string; gives: Record<string, 'text' | 'number' | 'yes or no' | string[]>; name: string }
   | { do: 'stop' };
-const Input = z.record(z.string().max(100), z.unknown()), Steps: z.ZodType<Step[]> = z.lazy(() => z.array(Step).min(1).max(MOST.definition));
+const Input = z.record(z.string().max(100), z.unknown()), Steps: z.ZodType<Step[]> = z.lazy(() => z.array(Step).min(1).max(MOST.definition)).meta({ id: 'AutomationSteps' });
 export const WhoSays = z.union([z.enum(['owner', 'manager']), z.strictObject({ type: z.enum(['app_user', 'role']), id: Id })]).meta({ is: 'who' }) as z.ZodType<Who>;
 /** One step. Values in double braces are filled in when the step runs: {{record.name}}, {{today + 3 days}}, {{task.id}} of a step with the name task, {{item.name}} inside a loop. */
 export const Step: z.ZodType<Step> = z.lazy(() => z.discriminatedUnion('do', [
@@ -50,10 +50,10 @@ export const Step: z.ZodType<Step> = z.lazy(() => z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('flow'), automationId: Id, record: z.string().max(200).optional() }),
   z.strictObject({ do: z.literal('think'), words: Words, gives: z.record(Name, z.union([z.enum(['text', 'number', 'yes or no']), z.array(z.string().min(1).max(100)).min(2).max(50)])), name: Name }),
   z.strictObject({ do: z.literal('stop') }),
-])) as z.ZodType<Step>;
+])).meta({ id: 'AutomationStep' }) as z.ZodType<Step>;
 export interface Plan { starts: Starts; steps: Step[] }
-/** The same rows in the description of the API and of the tools for agents. */
-export const SHAPES = { starts: Starts, steps: z.array(Step) };
+/** The same rows in the description of the API and of the tools for agents. People write words instead, so no form shows them. */
+export const SHAPES = { starts: Starts.meta({ is: 'program' }), steps: z.array(Step).meta({ is: 'program' }) };
 export { When };
 
 const MESSAGES = { email: ['mail.received'], chat: ['chat.received'], phone: ['call.received'], any: ['mail.received', 'chat.received', 'call.received'] } as const;

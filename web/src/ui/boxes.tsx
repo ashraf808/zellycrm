@@ -24,7 +24,7 @@ export function Boxes({ shape, value, onChange, scene, path = '', side }: { shap
 export const entriesOf = (o: { [k: string]: Mini }): [string, Mini, boolean][] => Object.entries(o).map(([k, t]) => [k.replace('?', ''), t, !k.endsWith('?')]);
 
 function Box({ name, type: t, needed, value, onChange, scene, path }: { name: string; type: Mini; needed: boolean; value: any; onChange(v: unknown): void; scene: Scene; path: string }) {
-  const w = useWords(), d = useDefs(), label = scene.names[path] ?? nameWords(name, w.inputs), bad = scene.bad[path], own = aboutType(scene.action, scene.values), wrap = (f: (p: any) => ReactNode, help?: string) => <Labelled label={label} needed={needed} bad={bad} help={help}>{f}</Labelled>;
+  const w = useWords(), d = useDefs(), label = scene.names[path] ?? nameWords(name, w.inputs), bad = scene.bad[path], own = aboutType(scene.action, scene.values), wrap = (f: (p: any) => ReactNode, help?: string) => <Labelled label={label} needed={needed} bad={bad} help={help ?? w.helps[`${scene.action}.${path}`]}>{f}</Labelled>;
   const group = (inside: ReactNode) => <fieldset className="field" style={{ gridColumn: '1 / -1' }}><legend className="label">{label}{!needed && <span className="soft"> · {w.common.optional}</span>}</legend>{bad && <span className="bad">{bad}</span>}{inside}</fieldset>;
   if (isRows(t)) return group(<Rows shape={entriesOf(t[0])} value={value ?? []} onChange={onChange} scene={scene} path={path} />);
   if (typeof t === 'object') return group(<div className="inset"><Boxes shape={entriesOf(t)} value={value ?? {}} onChange={(v) => onChange(Object.keys(v).length ? v : undefined)} scene={scene} path={path} side /></div>);

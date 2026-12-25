@@ -169,6 +169,9 @@ async function one(d: Desk, text: string): Promise<Step[]> {
   const verb = t.replace(/^\p{Lu}/u, (c) => c.toLowerCase()), NAME = "the owner|the manager|\\p{Lu}[\\p{L}'-]*(?: \\p{Lu}[\\p{L}'-]*)*";
   if ((m = new RegExp(`^(?:create|add|open) an? task(?: for (${NAME}))?(?:(?: to|:|,)? (.+?))?$`, 'u').exec(verb)) || (m = new RegExp(`^(?:remind|tell|notify) (${NAME})(?:(?: to|:|,| that| about)? (.+?))?$`, 'u').exec(verb))) {
     let words = m[2]?.trim(), due: string | undefined; const inn = words && new RegExp(`^(.*?),?\\s*(?:due )?(?:in|within) ${N} (working day|day|hour|week)s?$`, 'i').exec(words); if (inn) { words = inn[1]!.trim(); due = `{{now + ${count(inn[2])} ${inn[3]!.toLowerCase()}s}}`; }
+    const soon = !inn && words ? /^(.*?),?\s*(?:(?:for|by|until|due|due by) )?(today|tomorrow)$/i.exec(words) : null; if (soon) { words = soon[1]!.trim(); due = `{{now + ${/today/i.test(soon[2]!) ? 0 : 1} days at 17:00}}`; }
+    // The name of a task in quotes ends with the quotes. Words after it that nobody understood never slip into the name.
+    const named = words ? /^["“](.+?)["”]\s*(.*)$/.exec(words) : null; if (named?.[2]) throw no(named[2], 'After the name of a task comes when it is due, such as "in 2 days", "within 4 hours" or "tomorrow"');
     const to = m[1] ? await whoNamed(d, m[1]) : 'owner', id = to === 'owner' ? (d.type && KINDS[d.type]?.fields.some((f) => f.name === 'owner_id') !== false ? '{{record.owner_id}}' : undefined) : to === 'manager' ? '{{record.owner.manager_id}}' : (to as { id: string }).id;
     const subject = words ? bare(words).replace(/^(\w)/, (c) => c.toUpperCase()) : 'Please look at {{record}}'; return [{ do: 'act', action: 'task.create', input: { subject: subject.includes('{{') ? subject : d.type ? `${subject} ({{record}})` : subject, ...(id ? { ownerId: id } : {}), ...(d.type ? { records: [it] } : {}), ...(due ? { dueAt: due } : {}) } }];
   }
@@ -212,4 +215,4 @@ export async function read(tx: Tx, around: Around, words: string): Promise<Plan>
   return { starts: s.starts, steps: rename(list, new Map()) };
 }
 /** A short name for the list, taken from the sentence. */
-export const nameFrom = (words: string): string => { const t = words.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''); return t.length <= 90 ? t : `${t.slice(0, 87).replace(/\s+\S*$/, '')} …`; };
+export const nameFrom = (words: string): string => { const t = words.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''); if (t.length <= 60) return t; const cut = t.slice(0, 60), at = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf('; ')); return at > 15 ? cut.slice(0, at) : `${cut.slice(0, 57).replace(/\s+\S*$/, '')} …`; };

@@ -17,7 +17,7 @@ export const panels: Panel[] = [
     const who = await whoIs(tx, list.map((v) => ({ kind: 'person', id: v.made_by }))), counts = (await tx.query<{ status: string; n: number }>('select status, count(*)::int as n from app.automation_run where automation_id = $1 and not is_test group by status', [a.id])).rows, versions: unknown[] = [];
     for (const v of live && !list.includes(live) ? [...list, live] : list) {
       const starts = startsOf(v), steps = v.steps as Step[], s = await new Speaker(tx, aroundOf(rt), typeOf(starts)).learn(starts, steps);
-      versions.push({ version: v.version_no, words: v.words, starts: await s.starts(starts), steps: await s.lines(steps), at: v.made_at, ...(v.made_by && who.get(v.made_by) ? { by: who.get(v.made_by) } : {}), byAgent: v.made_by_agent, ...(v.tested_at ? { testedAt: v.tested_at } : {}), isLive: v.version_no === a.live_version });
+      versions.push({ version: v.version_no, words: v.words, ...(typeOf(starts) ? { about: typeOf(starts) } : {}), starts: await s.starts(starts), steps: await s.lines(steps), at: v.made_at, ...(v.made_by && who.get(v.made_by) ? { by: who.get(v.made_by) } : {}), byAgent: v.made_by_agent, ...(v.tested_at ? { testedAt: v.tested_at } : {}), isLive: v.version_no === a.live_version });
     }
     const tenant = (await tx.query<{ id: string }>('select app.tenant() as id')).rows[0]!.id;
     return { versions, more: Math.max(0, (list[0]?.all ?? 0) - list.length), runs: Object.fromEntries(counts.map((c) => [c.status, c.n])), ...(a.is_on && a.next_at ? { nextAt: a.next_at } : {}), ...(live && startsOf(live).on === 'webhook' ? { path: `/hooks/automation/${tenant}/${a.id}` } : {}) };

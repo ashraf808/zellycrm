@@ -10,7 +10,7 @@ import { NOW, tables, type TableName } from '../core/tables.ts';
 import type { Work } from '../core/work.ts';
 import { fieldsOf, formulaOf } from './fields.ts';
 import { cleanName, LINK_SECONDS } from './files.ts';
-import { changesWith, find, follow, kindOf, neighbours, scope, timeline, withMerged } from './find.ts';
+import { changesWith, find, follow, kindOf, linkFields, neighbours, scope, timeline, withMerged } from './find.ts';
 import { CAN_MERGE, cantMerge, merge } from './merge.ts';
 import { changeRecord, createRecord, remember, saved, uniqueForm } from './save.ts';
 import { forgetUses, useFields } from './uses.ts';
@@ -33,10 +33,10 @@ export const getRecord = question('record.get', {
     const table = tableOf(ref.type), t = tables[table], row = (await tx.query<Record<string, unknown>>(`select * from app."${table}" where "${t.key[0]}" = $1`, [ref.id])).rows[0];
     if (!row) throw notFound(nameOf(ref.type));
     const full = present(ref.type, row), hide = await hiderFor(tx, actor.userId, [ref]), v = await viewerFor(tx, actor.userId, 'record.get'), record: Record<string, unknown> = Object.fromEntries(Object.entries(full).filter(([f]) => !hide(ref, f)));
-    const links = await neighbours(tx, v, ref, record), names = await titles(tx, links), defs = await fieldsOf(tx, ref.type), known: Record<string, string> = {}, people: Ref[] = [];
-    for (const d of defs.values()) if (d.kind === 'link' && d.to && typeof record[d.name] === 'string') { const n = names.get(`${d.to} ${record[d.name] as string}`); if (n) known[d.name] = n; else people.push({ type: d.to, id: record[d.name] as string }); }
+    const links = await neighbours(tx, v, ref, record), names = await titles(tx, links), defs = await fieldsOf(tx, ref.type), known: Record<string, string> = {}, people: Ref[] = [], ends = (await linkFields(tx, ref.type)).filter((l) => typeof record[l.name] === 'string');
+    for (const l of ends) { const n = names.get(`${l.to} ${record[l.name] as string}`); if (n) known[l.name] = n; else people.push({ type: l.to, id: record[l.name] as string }); }
     const reach = await reachOf(tx, v, people), more = await titles(tx, people.filter((p) => reach.has(`${p.type} ${p.id}`)));
-    for (const d of defs.values()) if (d.to && typeof record[d.name] === 'string' && !(d.name in known)) { const n = more.get(`${d.to} ${record[d.name] as string}`); if (n) known[d.name] = n; }
+    for (const l of ends) if (!(l.name in known)) { const n = more.get(`${l.to} ${record[l.name] as string}`); if (n) known[l.name] = n; }
     if (Object.keys(known).length) record.$names = known;
     const change = changesWith(ref.type), mine = change && !full.deleted ? (await reachOf(tx, await viewerFor(tx, actor.userId, change), [ref])).get(`${ref.type} ${ref.id}`) === 'write' && (v.can?.(change) ?? v.seesAll) && (!actor.may || actor.may.some((m) => m === '*' || m === change || m === `${change.split('.')[0]}.*`)) : false;
     const mayChange = mine ? [...defs.values()].filter((d) => !d.fixed && !hide(ref, d.name) && (d.name !== 'owner_id' || (v.can?.('record.change_owner') ?? v.seesAll))).map((d) => d.name) : [];

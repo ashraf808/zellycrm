@@ -2,6 +2,13 @@
 
 Each session adds its notes at the top. Say what works, what does not, and the next step.
 
+## 25 December 2026: automations
+
+- Works: automations from plain words, with tests on real records, versions, runs that go on after a crash, approvals inside a run, and an address that other programs call. The screen stands under Admin, Automations.
+- Works: `npm run check` runs 459 tests, and `npm run check:screens` runs 32 in a real browser. Both passed on this day.
+- NOT DONE: service, marketing, reports, the rest of connect, govern, agents, conversation, growth, care, with the screens that belong to them. The rest of the list below still counts.
+- Next: service.
+
 ## 24 December 2026: the product itself
 
 - Works: the database runs on a real PostgreSQL 18 and in the test process. Built with all their actions: core, tenants, access, objects, records, approvals, catalog, messages, sales, quotes. Keys, webhooks and calls from outside are built from the module connect.

@@ -9,22 +9,22 @@ import { PARTS, REST, stagesOf, type Part } from '../data/setup.ts';
 import { nameWords, startFrom } from '../data/shapes.ts';
 import { useAsk } from '../data/store.ts';
 import { go, Link, usePlace } from '../route.tsx';
-import { Badge, Button, Empty, Shown, Who } from '../ui/base.tsx';
+import { Badge, Button, Empty, Loading, Shown, Who } from '../ui/base.tsx';
 import { Said, type Filter } from '../ui/filter.tsx';
 import { Choose, titleIn } from '../ui/inputs.tsx';
 import { useDo } from '../ui/toast.tsx';
 import { toneOf } from '../ui/value.tsx';
 import { useWords } from '../words/index.tsx';
 
-const ActionForm = lazy(() => import('../shell/action-form.tsx'));
+const ActionForm = lazy(() => import('../shell/action-form.tsx')), Automations = lazy(() => import('./automations.tsx'));
 type Row = Record<string, any> & { id: string };
 export default function Admin() {
   const w = useWords(), d = useDefs(), place = usePlace(), usable = PARTS.filter((p) => [p.add, p.change, p.end?.[0], ...(p.id === 'stages' ? ['pipeline.update'] : p.id === 'jobs' ? ['job.pause'] : p.id === 'bills' ? ['usage.get'] : [])].some((a) => a && d.may(a)));
-  const own = [...(d.may('usage.get') ? [{ id: 'usage' as const, group: 'company' as const }] : []), ...(d.may('place.allow') ? [{ id: 'places' as const, group: 'outside' as const }] : [])], all = [...usable, ...own], id = place.parts[1] ?? all[0]?.id, part = usable.find((p) => p.id === id);
+  const own = [...(d.may('automation.propose') || d.may('automation.publish') ? [{ id: 'automations' as const, group: 'company' as const }] : []), ...(d.may('usage.get') ? [{ id: 'usage' as const, group: 'company' as const }] : []), ...(d.may('place.allow') ? [{ id: 'places' as const, group: 'outside' as const }] : [])], all = [...usable, ...own], id = place.parts[1] ?? all[0]?.id, part = usable.find((p) => p.id === id);
   if (!all.length) return <Empty icon={Settings2} title={w.state.noWay}>{w.state.noWayHelp}</Empty>;
   return <div className="list"><div className="head"><h1>{w.admin.title}</h1></div>
     <div className="setup"><nav aria-label={w.nav.admin}>{(Object.keys(w.admin.groups) as (keyof typeof w.admin.groups)[]).map((g) => { const list = all.filter((p) => p.group === g); return list.length ? <div key={g} style={{ display: 'contents' }}><h2>{w.admin.groups[g]}</h2>{list.map((p) => <Link key={p.id} to={`/admin/${p.id}`} {...(p.id === id ? { 'aria-current': 'page' as const } : {})}>{w.admin[p.id] as string}</Link>)}</div> : null; })}</nav>
-      <section aria-label={(w.admin as Record<string, unknown>)[id ?? ''] as string}>{id === 'usage' ? <Usage /> : id === 'places' ? <Places /> : part ? <List key={part.id} p={part} /> : <Empty title={w.state.noWay}>{w.state.noWayHelp}</Empty>}</section></div></div>;
+      <section aria-label={(w.admin as Record<string, unknown>)[id ?? ''] as string}>{id === 'automations' ? <Suspense fallback={<Loading />}><Automations /></Suspense> : id === 'usage' ? <Usage /> : id === 'places' ? <Places /> : part ? <List key={part.id} p={part} /> : <Empty title={w.state.noWay}>{w.state.noWayHelp}</Empty>}</section></div></div>;
 }
 interface Open { action: string; start: Record<string, unknown>; title?: string }
 function List({ p }: { p: Part }) {

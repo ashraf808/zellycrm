@@ -19,7 +19,9 @@ function mini(s: Schema): Mini {
 }
 const head = '// Made by tools/generate/web.ts from plan/actions.json and the actions themselves. Don\'t change it by hand: run npm run generate.\n';
 const list = plan.map((a) => `  ${JSON.stringify({ name: a.name, title: a.title, module: a.module, risk: a.risk, ...(a.risk === 'read' || a.undo === 'yes' ? {} : { noUndo: a.undo.replace(/^no: /, '') }), ...(built.has(a.name) ? {} : { notYet: true }) })},`);
-const forms = plan.map((a) => { const b = built.get(a.name) as { description: string; shapes?: Record<string, never> } | undefined, rows = b ? Object.entries(rowsOf(b)) : []; return `  ${JSON.stringify(a.name)}: ${JSON.stringify({ about: b?.description ?? '', input: a.input, ...(rows.length ? { rows: Object.fromEntries(rows.map(([k, s]) => [k, mini(s)])) } : {}) })},`; });
+const forms = plan.map((a) => { const b = built.get(a.name) as { description: string; shapes?: Record<string, never> } | undefined, rows = b ? Object.entries(rowsOf(b)) : []; // What only programs and agents write, such as the steps of an automation, has no box in a form.
+  const programs = new Set(rows.filter(([, s]) => s.is === 'program').map(([k]) => k)), input = Object.fromEntries(Object.entries(a.input).filter(([k]) => !programs.has(k.replace('?', '')))), shown = rows.filter(([k]) => !programs.has(k));
+  return `  ${JSON.stringify(a.name)}: ${JSON.stringify({ about: b?.description ?? '', input, ...(shown.length ? { rows: Object.fromEntries(shown.map(([k, s]) => [k, mini(s)])) } : {}) })},`; });
 const files: Record<string, string> = {
   'web/src/data/actions.gen.ts': `${head}export type Risk = 'read' | 'internal' | 'external' | 'restricted';
 export interface ActionInfo { name: string; title: string; module: string; risk: Risk; /** Why it can't be put back. Without it, every run can be undone. */ noUndo?: string; /** It stands in the plan, and the server doesn't have it yet. */ notYet?: true }
