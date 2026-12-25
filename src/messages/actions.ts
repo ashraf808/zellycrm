@@ -1,6 +1,7 @@
 // Mail, templates, consent and mailboxes. The actions that talk to people from the outside world end in a delivery: outbound.ts.
 import { broken, notFound, Refused, wrong, type Ref, type Touched, type Tx } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
+import type { Rows } from '../core/tables.ts';
 import type { Work } from '../core/work.ts';
 import { channelOf, countryRule, fingerprint, mayContact, peopleAt, personBy, purposeOf, TOPICS, type Channel, type Person, type Purpose, type Topic } from './consent.ts';
 import { bare, newKey, placesFor, putExactly, putOn, saysNo, threadFor } from './mail.ts';
@@ -33,49 +34,55 @@ export async function purposeFor(w: Work, people: readonly Person[]): Promise<Pu
   return wrote ? 'service' : 'sales';
 }
 
+/** Writes an email and sends nothing. given is the mailbox that another module answers from. Without it, the one of the conversation or of the person counts. */
+export async function writeDraft(w: Work, i: { to: readonly string[]; cc?: readonly string[] | undefined; subject: string; body: string; replyToId?: string | undefined; records?: readonly Ref[] | undefined }, given?: Rows['mailbox']): Promise<string> {
+  const to = await addressesOf(w, 'to', i.to), cc = i.cc?.length ? (await addressesOf(w, 'cc', i.cc)).filter((a) => !to.includes(a)) : [];
+  const answers = i.replyToId ? await w.look('mail_message', i.replyToId) : undefined;
+  if (i.replyToId && !answers) throw wrong('replyToId', 'this is not an email');
+  const thread = answers && await w.look('mail_thread', answers.thread_id), shared = given ?? (thread?.mailbox_id ? await w.look('mailbox', thread.mailbox_id) : undefined);
+  const box = shared?.team_id && shared.status === 'on' ? shared : given ?? await mailboxOf(w.tx, w.by), from = box?.address ?? (await w.row<{ email: string }>('select email from app.app_user where id = $1', [w.by]))?.email;
+  if (!from) throw broken('there is no address to send from');
+  // The other side always learns that an AI had a hand in it, and the person sees this line before anything goes out.
+  const note = w.actor.kind === 'agent' ? `\n\n--\nWritten with the AI assistant of ${await companyName(w.tx)}` : '', body = note && !i.body.includes(note.trim()) ? i.body + note : i.body, subject = i.subject.trim() || 'No subject', at = await w.now();
+  // Another mailbox than the one of the conversation, such as the shared one of a queue, begins a conversation of its own. The other side still sees it as the answer to their email.
+  const threadId = answers && (!shared?.team_id || thread?.mailbox_id === shared.id) ? answers.thread_id : await threadFor(w, { subject, inReplyTo: null, at, mailboxId: shared?.team_id ? shared.id : null });
+  const id = await w.add('activity', { kind: 'email', subject, body, happened_at: at, is_private: true, owner_id: w.by });
+  await w.add('mail_message', { activity_id: id, thread_id: threadId, direction: 'out', header_id: newKey(from), from_address: from, to_addresses: to, cc_addresses: cc, ...(answers ? { reply_to_header: answers.header_id } : {}) });
+  await putOn(w, id, [...(i.records ?? []), ...await placesFor(w.tx, [...to, ...cc], threadId)]);
+  return id;
+}
 export const draftMail = action('mail.draft', {
   description: 'Writes an email as a draft and sends nothing. to takes email addresses or the numbers of people. Give replyToId to answer an email: the answer then stays in the same conversation. The draft is private until somebody sends it with mail.send.',
   touches: (i): Touched[] => [...(i.replyToId ? [{ type: 'activity', id: i.replyToId, need: 'read' as const }] : []), ...(i.records ?? []).map((r) => ({ ...r, need: 'read' as const }))],
-  async run(w, i) {
-    const to = await addressesOf(w, 'to', i.to), cc = i.cc?.length ? (await addressesOf(w, 'cc', i.cc)).filter((a) => !to.includes(a)) : [];
-    const answers = i.replyToId ? await w.look('mail_message', i.replyToId) : undefined;
-    if (i.replyToId && !answers) throw wrong('replyToId', 'this is not an email');
-    const thread = answers && await w.look('mail_thread', answers.thread_id), shared = thread?.mailbox_id ? await w.look('mailbox', thread.mailbox_id) : undefined;
-    const box = shared?.team_id && shared.status === 'on' ? shared : await mailboxOf(w.tx, w.by), from = box?.address ?? (await w.row<{ email: string }>('select email from app.app_user where id = $1', [w.by]))?.email;
-    if (!from) throw broken('there is no address to send from');
-    // The other side always learns that an AI had a hand in it, and the person sees this line before anything goes out.
-    const note = w.actor.kind === 'agent' ? `\n\n--\nWritten with the AI assistant of ${await companyName(w.tx)}` : '', body = note && !i.body.includes(note.trim()) ? i.body + note : i.body, subject = i.subject.trim() || 'No subject', at = await w.now();
-    const threadId = answers?.thread_id ?? await threadFor(w, { subject, inReplyTo: null, at, mailboxId: shared?.id ?? null });
-    const id = await w.add('activity', { kind: 'email', subject, body, happened_at: at, is_private: true, owner_id: w.by });
-    await w.add('mail_message', { activity_id: id, thread_id: threadId, direction: 'out', header_id: newKey(from), from_address: from, to_addresses: to, cc_addresses: cc, ...(answers ? { reply_to_header: answers.header_id } : {}) });
-    await putOn(w, id, [...(i.records ?? []), ...await placesFor(w.tx, [...to, ...cc], threadId)]);
-    return { type: 'activity', id };
-  },
+  run: async (w, i) => ({ type: 'activity', id: await writeDraft(w, i) }),
   differences: (i, s) => [...(s.subject === (i.subject.trim() || 'No subject') ? [] : ['subject']), ...(String(s.body ?? '').startsWith(i.body) ? [] : ['body'])],
 });
+/** Plans the sending of a draft. The mailbox is checked by whoever calls this. */
+export async function sendDraft(w: Work, draftId: string, wanted?: Purpose): Promise<void> {
+  const m = await w.look('mail_message', draftId), a = await w.take('activity', draftId);
+  if (!m || m.direction !== 'out') throw wrong('draftId', 'this is not a draft');
+  if (a.done_at || (await w.row(`select 1 from app.outbound where activity_id = $1 and status not in ('blocked', 'taken back')`, [draftId]))) throw broken('this email was sent already');
+  const all = [...m.to_addresses, ...m.cc_addresses], wrote = await theyWrote(w.tx, m.thread_id, all), inside = await colleagues(w.tx, all), people = [...(await peopleAt(w.tx, all.filter((x) => !inside.has(x)))).values()].flat();
+  const purpose = wanted ?? await purposeFor(w, people);
+  if (purpose === 'news') throw broken('news goes to a list of people: use mailing.prepare');
+  // The card shows the text itself, because the yes counts for these words.
+  w.note({ type: 'activity', id: draftId }, 'subject', null, a.subject); w.note({ type: 'activity', id: draftId }, 'body', null, a.body);
+  const ids = await plan(w, { channel: 'email', purpose, to: all, activityId: draftId, answers: (x) => wrote.has(x) });
+  await startDelivery(w, { what: 'mail', ids, activityId: draftId });
+  w.tell({ type: 'activity', id: draftId }, 'mail.planned');
+}
 export const sendMail = action('mail.send', {
   description: 'Sends a draft from the mailbox of the person. Everybody on it needs to be allowed to get it: the answer names the person and the reason when somebody isn\'t. purpose is service, contract or sales. A person may name it. Without it, the product works it out. It goes within a minute, or at a good hour for the other side when an agent sends it.',
   touches: (i) => [{ type: 'activity', id: i.draftId, need: 'write' }],
   async run(w, i) {
-    const m = await w.look('mail_message', i.draftId), a = await w.take('activity', i.draftId);
-    if (!m || m.direction !== 'out') throw wrong('draftId', 'this is not a draft');
-    if (a.done_at || (await w.row(`select 1 from app.outbound where activity_id = $1 and status not in ('blocked', 'taken back')`, [i.draftId]))) throw broken('this email was sent already');
-    if (!(await mailboxOf(w.tx, w.by, m.from_address))) throw broken(`the mailbox ${m.from_address} isn't connected. Connect it first with mailbox.connect`);
-    const all = [...m.to_addresses, ...m.cc_addresses], wrote = await theyWrote(w.tx, m.thread_id, all), inside = await colleagues(w.tx, all), people = [...(await peopleAt(w.tx, all.filter((x) => !inside.has(x)))).values()].flat();
-    const purpose = i.purpose && w.actor.kind !== 'agent' ? purposeOf(i.purpose) : await purposeFor(w, people);
-    if (purpose === 'news') throw broken('news goes to a list of people: use mailing.prepare');
-    // The card shows the text itself, because the yes counts for these words.
-    w.note({ type: 'activity', id: i.draftId }, 'subject', null, a.subject); w.note({ type: 'activity', id: i.draftId }, 'body', null, a.body);
-    const ids = await plan(w, { channel: 'email', purpose, to: all, activityId: i.draftId, answers: (x) => wrote.has(x) });
-    await startDelivery(w, { what: 'mail', ids, activityId: i.draftId });
-    w.tell({ type: 'activity', id: i.draftId }, 'mail.planned');
+    const m = await w.look('mail_message', i.draftId);
+    if (m?.direction === 'out' && !(await mailboxOf(w.tx, w.by, m.from_address))) throw broken(`the mailbox ${m.from_address} isn't connected. Connect it first with mailbox.connect`);
+    await sendDraft(w, i.draftId, i.purpose && w.actor.kind !== 'agent' ? purposeOf(i.purpose) : undefined);
     return { type: 'activity', id: i.draftId };
   },
-  // An answer in a conversation that the other side began, and nobody new on it.
-  async safeReply(tx, i) { const m = (await tx.query<{ thread_id: string; to_addresses: string[]; cc_addresses: string[] }>('select thread_id, to_addresses, cc_addresses from app.mail_message where activity_id = $1', [i.draftId])).rows[0]; return Boolean(m) && await repliesAllowed(tx) && (await theyWrote(tx, m!.thread_id, [...m!.to_addresses, ...m!.cc_addresses])).size === m!.to_addresses.length + m!.cc_addresses.length && m!.to_addresses.length === 1; },
   differences: false,
 });
-/** SPEC.md section 7: the one exception for answers without a yes, and only when the customer's admin allows it. */
+/** SPEC.md section 7: the one exception for answers without a yes, and only when the customer's admin allows it. A plain email or chat message can't prove where its words come from. So the exception only exists for case.reply, which names its articles. */
 export const repliesAllowed = async (tx: Tx): Promise<boolean> => (await tx.query<{ on: boolean }>(`select coalesce((settings ->> 'safe_replies')::boolean, false) as "on" from app.tenant`)).rows[0]?.on === true;
 
 export const fileMail = action('mail.file', {
@@ -208,7 +215,7 @@ export const takeMail = action('mail.take', {
     const threadId = await threadFor(w, { subject, inReplyTo: i.inReplyTo ?? null, at: i.sentAt, mailboxId: box.team_id ? box.id : null }), places = await placesFor(w.tx, others, threadId), thread = await w.look('mail_thread', threadId);
     if (!box.team_id && !places.length && !no && !(await w.row('select 1 from app.mail_message where thread_id = $1', [threadId]))) throw broken('nobody on this email is in the CRM, so it stays out');
     const id = await w.add('activity', { kind: 'email', subject: subject.slice(0, 1000), body: i.words ?? '', happened_at: i.sentAt, done_at: i.sentAt, is_private: i.isPrivate ?? false, from_outside: direction === 'in', source: 'mail', source_id: header.slice(0, 500), owner_id: thread?.owner_id ?? box.user_id });
-    await w.add('mail_message', { activity_id: id, thread_id: threadId, direction, header_id: header, reply_to_header: i.inReplyTo ?? null, from_address: from, to_addresses: to, cc_addresses: cc });
+    await w.add('mail_message', { activity_id: id, thread_id: threadId, direction, header_id: header, reply_to_header: i.inReplyTo ?? null, from_address: from, to_addresses: to, cc_addresses: cc, ...(i.fromName?.trim() ? { from_name: i.fromName.trim().slice(0, 200) } : {}), ...(i.isAutomatic ? { is_automatic: true } : {}) });
     await copy(id);
     await putOn(w, id, places);
     // An address that was thought dead writes again, so it works.

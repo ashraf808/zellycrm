@@ -32,7 +32,7 @@ export async function plan(w: Work, m: { channel: Channel; purpose: Purpose; to:
     const at = own ? null : goodHour(m.channel, m.answers?.(address) ? 'service' : m.purpose, people.find((p) => p.country)?.country ?? null, home, now);
     // A person who sends an email by hand decides about the hour. An agent, a list, a call and a text message wait for a good one.
     const wait = at && (m.channel !== 'email' || w.actor.kind !== 'person') ? at : null, p = people[0];
-    ids.push(await w.add('outbound', { channel: m.channel, purpose: m.purpose, ...(p ? { person_type: p.type, person_id: p.id } : {}), address, template_id: m.templateId ?? null, activity_id: m.activityId, by_user_id: w.by, by_agent: w.actor.kind === 'agent', send_after: wait }));
+    ids.push(await w.add('outbound', { channel: m.channel, purpose: m.purpose, ...(p ? { person_type: p.type, person_id: p.id } : {}), address, template_id: m.templateId ?? null, activity_id: m.activityId, by_user_id: w.by, by_agent: w.actor.kind === 'agent', send_after: wait, action_run_id: w.around.runId || null }));
   }
   return ids;
 }
@@ -67,9 +67,9 @@ export async function lastLook(w: Work, rows: readonly Out[], answers: boolean):
 interface Sending { rows: Out[]; answers: boolean; box?: Box; line?: Line; letter?: Letter; invitation?: Invitation; text?: string; template?: { outsideId: string; language: string }; goal?: string; opening?: string }
 export const boxOf = (tenantId: string, m: Rows['mailbox']): Box => ({ tenantId, id: m.id, kind: m.kind as Box['kind'], address: m.address, secret: m.secret_name });
 export const lineOf = (tenantId: string, a: Rows['channel_account']): Line => ({ tenantId, id: a.id, channel: a.channel as Line['channel'], provider: a.provider, address: a.address, secret: a.secret_name });
-/** The mailbox that this person sends from: their own, or the shared one that the conversation came to. */
-export async function mailboxOf(tx: Tx, userId: string | null, address?: string): Promise<Rows['mailbox'] | undefined> {
-  return (await tx.query<Rows['mailbox']>(`select m.* from app.mailbox m where m.status = 'on' and ($2::text is null or m.address = $2) and (m.user_id = $1 or m.team_id = (select u.team_id from app.app_user u where u.id = $1) or $1::uuid is null) order by m.user_id nulls last, m.id limit 1`, [userId, address ?? null])).rows[0];
+/** The mailbox that this person sends from: their own, or the shared one of their team. With threadId, also the shared one that this conversation came to: whoever may answer a case may answer from its address. */
+export async function mailboxOf(tx: Tx, userId: string | null, address?: string, threadId?: string): Promise<Rows['mailbox'] | undefined> {
+  return (await tx.query<Rows['mailbox']>(`select m.* from app.mailbox m where m.status = 'on' and ($2::text is null or m.address = $2) and (m.user_id = $1 or m.team_id = (select u.team_id from app.app_user u where u.id = $1) or $1::uuid is null or (m.team_id is not null and m.id = (select t.mailbox_id from app.mail_thread t where t.id = $3::uuid))) order by m.user_id nulls last, m.id limit 1`, [userId, address ?? null, threadId ?? null])).rows[0];
 }
 /** Who wrote first in this conversation? Their message makes ours an answer. */
 export const theyWrote = async (tx: Tx, threadId: string, addresses: readonly string[]): Promise<Set<string>> => new Set((await tx.query<{ a: string }>(`select distinct m.from_address as a from app.mail_message m where m.thread_id = $1 and m.direction = 'in' and m.from_address = any ($2::text[])`, [threadId, addresses.map((a) => a.toLowerCase())])).rows.map((r) => r.a));
@@ -79,7 +79,7 @@ async function load(tx: Tx, tenantId: string, p: Planned): Promise<Sending> {
   if (p.what === 'mail') {
     const m = (await tx.query<Rows['mail_message'] & { subject: string | null; body: string | null; name: string | null }>('select m.*, a.subject, a.body, u.name from app.mail_message m join app.activity a on a.id = m.activity_id left join app.app_user u on u.id = a.owner_id where m.activity_id = $1', [p.activityId])).rows[0];
     if (!m) throw notFound('email');
-    const box = await mailboxOf(tx, by, m.from_address), wrote = await theyWrote(tx, m.thread_id, rows.map((r) => r.address)), sells = rows.some((r) => r.purpose === 'sales' || r.purpose === 'news');
+    const box = await mailboxOf(tx, by, m.from_address, m.thread_id), wrote = await theyWrote(tx, m.thread_id, rows.map((r) => r.address)), sells = rows.some((r) => r.purpose === 'sales' || r.purpose === 'news');
     return { rows, answers: rows.length > 0 && rows.every((r) => wrote.has(r.address)), ...(box ? { box: boxOf(tenantId, box) } : {}), letter: { key: m.header_id, from: { address: m.from_address, name: m.name ?? m.from_address }, to: m.to_addresses, cc: m.cc_addresses, subject: m.subject ?? '', text: m.body ?? '', inReplyTo: m.reply_to_header, ...(sells ? { unsubscribe: `mailto:${m.from_address}?subject=${encodeURIComponent(`unsubscribe ${rows[0]!.id}`)}` } : {}) } };
   }
   if (p.what === 'invitation') {

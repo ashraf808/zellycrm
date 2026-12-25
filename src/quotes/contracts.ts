@@ -66,7 +66,14 @@ export function priceAndVolume(old: readonly { product_id: string; per: string; 
   return { price, volume };
 }
 
-export async function makeContract(w: Work, i: { quoteId: string; fromDay: string; toDay: string; renews: 'by itself' | 'by order' | 'no' }): Promise<string> {
+/** The service that this contract promises, such as "Gold". The module that keeps the promise knows which ones there are. */
+async function levelOf(w: Work, level: string | undefined): Promise<string | null | undefined> {
+  if (level === undefined) return undefined;
+  if (!level.trim()) return null;
+  const is = (await w.ask('service.level', { type: 'service_level', id: level.trim() })) as { level?: string };
+  return is.level ?? level.trim().slice(0, 200);
+}
+export async function makeContract(w: Work, i: { quoteId: string; fromDay: string; toDay: string; renews: 'by itself' | 'by order' | 'no'; serviceLevel?: string | undefined }): Promise<string> {
   const q = await w.take('quote', i.quoteId), v = await versionOf(w.tx, i.quoteId, q.version_no);
   if (q.status !== 'signed') throw broken(`a contract needs a signed offer, and this one is ${q.status}`);
   if (q.contract_id) throw broken('this offer changes a running contract. Use contract.amend');
@@ -77,7 +84,9 @@ export async function makeContract(w: Work, i: { quoteId: string; fromDay: strin
   if (runs && v.months && lastDay(i.fromDay, v.months) !== i.toDay) throw broken(`the signed offer runs for ${v.months} months, so a contract from ${i.fromDay} ends on ${lastDay(i.fromDay, v.months)}`, [{ field: 'toDay', why: 'differs from what was signed' }]);
   const pieces = await piecesOf(w, i.quoteId, q.version_no, i.fromDay, i.toDay), before = await w.row<{ id: string }>(`select r.contract_id as id from app.renewal r join app.contract c on c.id = r.contract_id where r.deal_id = $1 and r.status = 'open' and c.deleted_at is null`, [q.deal_id]);
   const file = await w.row<{ f: string | null }>(`select file_id as f from app.signature where quote_id = $1 and status = 'signed'`, [i.quoteId]), [part, of] = months(i.fromDay, nextDay(i.toDay)), term = Math.max(1, Math.round(Number(part) / Number(of))), currency = String(v.currency);
-  const id = await createRecord(w, 'contract', { renews: i.renews }, { columns: { number: await nextNumber(w, 'contract'), account_id: q.account_id, quote_id: i.quoteId, status: 'active', from_day: i.fromDay, to_day: i.toDay, currency, term_months: term, file_id: file?.f ?? null, ...(before ? { follows_id: before.id } : {}) } });
+  // The next contract keeps the promise of the one before, unless it names another.
+  const level = i.serviceLevel === undefined ? (before ? (await w.look('contract', before.id))?.service_level ?? null : null) : await levelOf(w, i.serviceLevel);
+  const id = await createRecord(w, 'contract', { renews: i.renews }, { columns: { service_level: level, number: await nextNumber(w, 'contract'), account_id: q.account_id, quote_id: i.quoteId, status: 'active', from_day: i.fromDay, to_day: i.toDay, currency, term_months: term, file_id: file?.f ?? null, ...(before ? { follows_id: before.id } : {}) } });
   await addPieces(w, id, i.quoteId, pieces);
   const first = pieces.filter((p) => p.from === i.fromDay);
   if (before && !(await isLost(w.tx, before.id))) {
@@ -97,7 +106,7 @@ export async function makeContract(w: Work, i: { quoteId: string; fromDay: strin
 }
 const group = (list: readonly Piece[]) => { const m = new Map<string, { product_id: string; per: string; quantity: string; a_month: string }>(); for (const p of list) { const k = `${p.product_id} ${p.per}`, x = m.get(k); m.set(k, { product_id: p.product_id, per: p.per, quantity: text(units(x?.quantity ?? '0') + units(p.quantity), 4), a_month: text(units(x?.a_month ?? '0') + p.a_month, 4) }); } return [...m.values()]; };
 
-export async function amend(w: Work, i: { contractId: string; quoteId: string; fromDay: string }): Promise<void> {
+export async function amend(w: Work, i: { contractId: string; quoteId: string; fromDay: string; serviceLevel?: string | undefined }): Promise<void> {
   const c = await w.take('contract', i.contractId), days = await contractOf(w.tx, i.contractId), q = await w.take('quote', i.quoteId);
   if (c.status !== 'active') throw broken(`only a running contract can be changed, and this one is ${c.status}`);
   if (q.status !== 'signed') throw broken(`a change needs a signed offer, and this one is ${q.status}`);
@@ -118,7 +127,8 @@ export async function amend(w: Work, i: { contractId: string; quoteId: string; f
   await bookChange(w, i.contractId, i.fromDay, 'more', up, days.currency); await bookChange(w, i.contractId, i.fromDay, 'less', down, days.currency);
   await bookSteps(w, i.contractId, pieces, i.fromDay, days.to_day, days.currency);
   if (!q.contract_id) await w.set('quote', i.quoteId, { contract_id: i.contractId });
-  await w.touch('contract', i.contractId);
+  const level = await levelOf(w, i.serviceLevel);
+  if (level !== undefined && level !== c.service_level) await w.set('contract', i.contractId, { service_level: level }); else await w.touch('contract', i.contractId);
 }
 
 export async function endContract(w: Work, i: { contractId: string; lastDay: string; why: string }): Promise<void> {

@@ -29,6 +29,8 @@ export async function everything<T>(type: string, more: object = {}): Promise<T[
 }
 /** Names that stand on the records themselves and are no fields of a form. */
 const PLAIN: Record<string, [string, string]> = { created_at: ['Created', 'time'], changed_at: ['Changed', 'time'], last_activity_at: ['Last contact', 'time'] };
+/** Names that only one kind of record has. */
+const ITS_OWN: Record<string, Record<string, [string, string]>> = { support_case: { next_due_at: ['Due', 'time'], last_reply_at: ['Our last answer', 'time'] } };
 const SET_UP = /^(field|object|layout|pipeline|label|access|role|validation_rule)\./;
 
 export function Definitions({ waiting, failed, children }: { waiting: ReactNode; failed(e: Trouble, again: () => void): ReactNode; children: ReactNode }) {
@@ -46,7 +48,7 @@ export function Definitions({ waiting, failed, children }: { waiting: ReactNode;
     const { me } = now, may = new Set(me.may), every = may.has('*'), roles = new Set(me.roles.map((r) => r.id)), hidden = new Set(me.hiddenFields), of = new Map<string, Field[]>();
     for (const f of now.fields) if (!hidden.has(`${f.object_type}.${f.name}`)) of.set(f.object_type, [...(of.get(f.object_type) ?? []), f]);
     for (const l of of.values()) l.sort((a, b) => a.place - b.place || a.label.localeCompare(b.label));
-    const field = (type: string, name: string): Field | undefined => of.get(type)?.find((f) => f.name === name) ?? (PLAIN[name] ? { id: name, object_type: type, name, label: PLAIN[name][0], kind: PLAIN[name][1], settings: {}, is_needed: false, can_filter: true, holds_personal_data: false, help: null, place: 999 } : undefined);
+    const field = (type: string, name: string): Field | undefined => { const own = of.get(type)?.find((f) => f.name === name), plain = PLAIN[name] ?? ITS_OWN[type]?.[name]; return own ?? (plain ? { id: name, object_type: type, name, label: plain[0], kind: plain[1], settings: {}, is_needed: false, can_filter: true, holds_personal_data: false, help: null, place: 999 } : undefined); };
     return {
       me, kinds: new Map(now.kinds.map((k) => [k.name, k])), stages: now.stages.filter((s) => !s.retired_at).sort((a, b) => a.position - b.position), fields: (t) => of.get(t) ?? [], field,
       layout(t) { const all = now.layouts.filter((l) => l.object_type === t); return all.find((l) => l.for_roles?.some((r) => roles.has(r))) ?? all.find((l) => !l.for_roles?.length) ?? all[0]; },

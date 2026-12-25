@@ -3,7 +3,7 @@
 export interface Box { tenantId: string; id: string; kind: 'gmail' | 'microsoft' | 'forwarding'; address: string; secret: string | null }
 /** key is the Message-ID. It is fixed before anything leaves, so the same email is recognised everywhere. */
 export interface Letter { key: string; from: { address: string; name: string }; to: string[]; cc: string[]; subject: string; text: string; inReplyTo: string | null; /** Where a no goes: the List-Unsubscribe line. */ unsubscribe?: string }
-export interface Came { outsideId: string; headerId: string; from: string; to: string[]; cc: string[]; subject: string; words: string; sentAt: string; inReplyTo: string | null; isPrivate: boolean }
+export interface Came { outsideId: string; headerId: string; /** "Eva Berg <eva@acme.example>" or the address alone. */ from: string; to: string[]; cc: string[]; subject: string; words: string; sentAt: string; inReplyTo: string | null; isPrivate: boolean; /** A machine wrote it, such as "I am out of the office": it carries the line Auto-Submitted or Precedence. */ isAutomatic?: boolean }
 export interface Invitation { key: string; outsideId: string | null; subject: string; startsAt: string; endsAt: string; timeZone: string; place: string | null; guests: string[] }
 export interface CalendarChange { outsideId: string; status: 'planned' | 'cancelled'; startsAt?: string; minutes?: number; subject?: string; place?: string; guests?: string[] }
 export interface Span { from: string; to: string }

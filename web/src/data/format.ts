@@ -25,6 +25,11 @@ export function ago(t: string, now = Date.now()): string {
   const [, unit] = STEPS[i]!, size = { second: 1, minute: 60, hour: 3600, day: 86_400 }[unit as 'second']!;
   return make('r', () => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })).format(Math.trunc(s / size), unit);
 }
+/** How long something takes: "45 min", "3 hr 20 min". Working time is counted in hours, because nobody knows how long a day is. */
+export function lasts(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes)), part = (n: number, unit: 'hour' | 'minute') => make(`l ${unit}`, () => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' })).format(n);
+  return m < 60 ? part(m, 'minute') : m % 60 && m < 1440 ? `${part(Math.floor(m / 60), 'hour')} ${part(m % 60, 'minute')}` : part(Math.round(m / 60), 'hour');
+}
 /** Full days from today to a day. Below zero means that it is over. */
 export const daysTo = (d: string): number => { const n = new Date(); return Math.round((Date.parse(`${d.slice(0, 10)}T00:00:00Z`) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86_400_000); };
 export const today = (plus = 0): string => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate() + plus)).toISOString().slice(0, 10); };

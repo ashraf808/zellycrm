@@ -78,6 +78,7 @@ export function next(steps: readonly Step[], rows: ReadonlyMap<number, Row>, rec
     for (const step of list) {
       n += 1;
       const row = rows.get(n);
+      if (row?.status === 'skipped') continue;                                   // a message to somebody who may not be contacted
       if (row?.status !== 'done') return { n, step, names, record: about, row, deep };
       const out = (row.output ?? {}) as Record<string, any>;
       if ('name' in step && step.name) names[step.name] = out;

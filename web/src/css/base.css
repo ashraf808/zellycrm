@@ -21,3 +21,4 @@ svg { flex: none; }
 .row { display: flex; align-items: center; gap: var(--s2); } .row.wide { justify-content: space-between; } .col { display: flex; flex-direction: column; gap: var(--s2); } .grow { flex: 1; } .gap3 { gap: var(--s3); } .gap4 { gap: var(--s4); } .wraps { flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .btn, .chip, .badge { border: 1px solid; } }
+details > summary { width: fit-content; margin-top: var(--s1); color: var(--act); cursor: pointer; } details > p { margin-top: var(--s1); }

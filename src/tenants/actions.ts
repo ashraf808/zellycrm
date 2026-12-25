@@ -2,8 +2,10 @@
 import { broken, isUs, Refused, wrong, type Ref } from '../core/action.ts';
 import { action, question } from '../core/define.ts';
 import { readBack } from '../core/kinds.ts';
+import { firstName } from '../core/pages.ts';
 import { NOW } from '../core/tables.ts';
 import type { Work } from '../core/work.ts';
+import { isZone } from '../core/zones.ts';
 import { FIRST_LIMITS, MONTH_DAYS, PLANS, UNITS, type Meter } from './plans.ts';
 import { areFresh, BLOCKED_COUNTRIES, checkName, type Finding } from './sanctions.ts';
 
@@ -30,16 +32,40 @@ export const createTenant = action('tenant.create', {
     if (i.country && BLOCKED_COUNTRIES.has(i.country)) throw broken('customers based in this country can\'t use the product');
     const found = await checkCustomer(w, i.name);
     if (found === 'blocked') throw broken('this name stands on a sanctions list, so this customer gets no access');
-    const settings = { name: i.name.trim(), limits: FIRST_LIMITS, ceiling: FIRST_LIMITS, ...(i.country ? { country: i.country } : {}), ...(found === 'possible match' ? { blocked_because: 'the name looks like one on a sanctions list. A person has to look at it' } : {}) };
+    const settings = { name: i.name.trim(), limits: FIRST_LIMITS, ceiling: FIRST_LIMITS, set_up: [...w.around.parts ?? []], ...(i.country ? { country: i.country } : {}), ...(found === 'possible match' ? { blocked_because: 'the name looks like one on a sanctions list. A person has to look at it' } : {}) };
     await w.add('tenant', { plan: i.plan, seats: i.seats, home_region: i.homeRegion, reporting_currency: i.currency ?? 'USD', settings, status: found === 'clear' ? 'active' : 'suspended' });
     const adminId = await w.add('app_user', { email: i.adminEmail.trim().toLowerCase(), name: i.adminName?.trim() || i.adminEmail.split('@')[0]! });
     await w.around.setUp?.(w, { adminId, name: i.name.trim(), currency: i.currency ?? 'USD', country: i.country ?? null });
-    if (!w.trying) await w.tx.query('insert into ops.tenant_here (tenant_id) values (app.tenant()) on conflict (tenant_id) do update set gone_at = null');
+    if (!w.trying) {
+      await w.tx.query('insert into ops.tenant_here (tenant_id) values (app.tenant()) on conflict (tenant_id) do update set gone_at = null');
+      await firstName(w.tx, i.name);                                              // the word in the address of its public pages
+    }
     return here(w);
   },
   read: (tx, ref) => readBack(tx, ref),
   differences: false,
-  afterUndo: async (w) => { await w.tx.query('update ops.tenant_here set gone_at = now() where tenant_id = app.tenant()'); },
+  afterUndo: async (w) => { await w.tx.query('update ops.tenant_here set gone_at = now() where tenant_id = app.tenant()'); await w.tx.query('select ops.drop_names()'); },
+});
+
+export const updateTenant = action('tenant.update', {
+  description: 'Changes what the product knows about your own company: its name in emails and on offers, its country, and the time zone of its office. repliesAlone lets your agent answer a customer without a yes in one single case: in the same conversation, and only from help articles that this customer may read. Everything else that it sends still needs a yes.',
+  touches: () => [],
+  async run(w, i) {
+    const t = await w.take('tenant', {}), name = i.name?.trim(), settings: Record<string, unknown> = {};
+    if (i.name !== undefined && !name) throw wrong('name', 'needs a name');
+    if (name && name !== t.settings.name) {
+      // A new name is looked up in the sanctions lists like the first one.
+      if (await checkCustomer(w, name) !== 'clear') throw broken('this name looks like one on a sanctions list. Ask us, and a person looks at it');
+      settings.name = name;
+    }
+    if (i.country !== undefined) { if (BLOCKED_COUNTRIES.has(i.country)) throw broken('customers based in this country can\'t use the product'); settings.country = i.country; }
+    if (i.timeZone !== undefined) { if (!isZone(i.timeZone)) throw wrong('timeZone', `"${i.timeZone.slice(0, 60)}" is not a time zone. Use a name such as Europe/Berlin`); settings.zone = i.timeZone; }
+    if (i.repliesAlone !== undefined) settings.safe_replies = i.repliesAlone;
+    if (!Object.entries(settings).some(([k, v]) => t.settings[k] !== v)) throw broken('nothing changes with this');
+    await w.set('tenant', {}, { settings }, { into: 'settings' });
+    return here(w);
+  },
+  differences: (i, s) => { const now = s.settings as Record<string, unknown>; return [...(i.name === undefined || now.name === i.name.trim() ? [] : ['name']), ...(i.country === undefined || now.country === i.country ? [] : ['country']), ...(i.timeZone === undefined || now.zone === i.timeZone ? [] : ['time zone']), ...(i.repliesAlone === undefined || now.safe_replies === i.repliesAlone ? [] : ['replies alone'])]; },
 });
 
 export const setPlan = action('tenant.set_plan', {

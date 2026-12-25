@@ -46,7 +46,7 @@ export const inviteUser = action('user.invite', {
 });
 
 export const updateUser = action('user.update', {
-  description: 'Changes the manager, the team, the roles or the skills of a colleague. The list of roles or skills replaces the old one. A skill is a word such as French or billing, and new leads and cases go to people who have it. What the person can see follows within seconds, also in conversations that are open.',
+  description: 'Changes the manager, the team, the roles or the skills of a colleague. The list of roles or skills replaces the old one. A skill is a word such as French or billing, and new leads and cases go to people who have it. A level from 1 to 5 can follow after a colon, such as French: 5, and 3 is meant without one: whoever knows a thing best gets it first. What the person can see follows within seconds, also in conversations that are open.',
   touches: () => [],
   async run(w, i) {
     await w.take('app_user', i.userId);
@@ -55,9 +55,11 @@ export const updateUser = action('user.update', {
     await w.set('app_user', i.userId, { manager_id: i.managerId, team_id: i.teamId });
     if (i.roleIds) { if (!i.roleIds.length) throw wrong('roleIds', 'name at least one role'); await setRoles(w, i.userId, i.roleIds); }
     if (i.skills) {
-      const want = new Map([...new Set(i.skills.map((s) => s.trim()).filter(Boolean))].map((s) => [s.toLowerCase(), s])), have = new Map((await w.rows<{ id: string; name: string }>('select s.id, s.name from app.user_skill u join app.skill s on s.id = u.skill_id where u.user_id = $1', [i.userId])).map((s) => [s.name.toLowerCase(), s.id]));
-      for (const [k, id] of have) if (!want.has(k)) await w.remove('user_skill', { user_id: i.userId, skill_id: id });
-      for (const [k, name] of want) if (!have.has(k)) await w.add('user_skill', { user_id: i.userId, skill_id: (await w.row<{ id: string }>('select id from app.skill where lower(name) = $1', [k]))?.id ?? await w.add('skill', { name }) });
+      const want = new Map(i.skills.map((s) => /^(.*?)\s*(?::\s*(\d+))?$/s.exec(s.trim())!).filter((m) => m[1]).map((m) => [m[1]!.toLowerCase(), { name: m[1]!, level: Number(m[2] ?? 3) }]));
+      const have = new Map((await w.rows<{ id: string; name: string; level: number }>('select s.id, s.name, u.level from app.user_skill u join app.skill s on s.id = u.skill_id where u.user_id = $1', [i.userId])).map((s) => [s.name.toLowerCase(), s]));
+      for (const s of want.values()) if (s.level < 1 || s.level > 5) throw wrong('skills', `the level of ${s.name} goes from 1 to 5`);
+      for (const [k, s] of have) if (!want.has(k)) await w.remove('user_skill', { user_id: i.userId, skill_id: s.id });
+      for (const [k, s] of want) { const old = have.get(k); if (!old) await w.add('user_skill', { user_id: i.userId, skill_id: (await w.row<{ id: string }>('select id from app.skill where lower(name) = $1', [k]))?.id ?? await w.add('skill', { name: s.name }), level: s.level }); else if (old.level !== s.level) await w.set('user_skill', { user_id: i.userId, skill_id: old.id }, { level: s.level }); }
     }
     await anAdminStays(w);
     return { type: 'app_user', id: i.userId };

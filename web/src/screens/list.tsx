@@ -30,7 +30,7 @@ export default function List({ type }: { type: string }) {
   const asked: Asked = useMemo(() => ({ type, ...(Object.keys(filter).length ? { filter } : {}), ...(words ? { words } : {}), ...(sort && !words ? { sort } : {}), columns: [...new Set(columns)], limit: 50 }), [JSON.stringify([type, filter, words, sort, columns])]);
   if (!kind) return <Empty title={w.state.noWay}>{w.state.noWayHelp}</Empty>;
   const changed = !same(filter, view.filter ?? {}) || !same(sort, view.sort ?? info.sort) || (place.kept.columns && !same(columns, own?.columns ?? built.columns ?? info.columns)), add = info.add && d.may(info.add) ? info.add : undefined;
-  const all = d.fields(type).filter((f) => f.kind !== 'long text'), columnPick = [...all, ...['last_activity_at', 'created_at', 'changed_at'].flatMap((n) => (d.field(type, n) ? [d.field(type, n)!] : []))];
+  const all = d.fields(type).filter((f) => f.kind !== 'long text'), columnPick = [...all, ...['next_due_at', 'last_reply_at', 'last_activity_at', 'created_at', 'changed_at'].flatMap((n) => (d.field(type, n) ? [d.field(type, n)!] : []))];
   return <div className="list">
     <div className="head"><h1>{type === 'activity' ? w.nav.tasks : kind.label_many}</h1><Count asked={asked} />
       <span className="grow" />
@@ -49,7 +49,7 @@ export default function List({ type }: { type: string }) {
     {board && lane ? <Board type={type} lane={lane} asked={asked} info={info} /> : <Pages asked={asked} type={type} columns={columns} picked={picked} pick={pick} onSort={(s) => keep({ sort: s })} filtered={Boolean(changed || words)} clear={() => go(`/list/${type}?view=all`)} {...(add ? { add: () => show('add') } : {})} />}
     {picked.size > 0 && !board && <Suspense><Bulk type={type} picked={[...picked.values()]} info={info} clear={() => pick(new Map())} /></Suspense>}
     <Suspense>
-      {open === 'add' && add && <ActionForm action={ACTIONS.find((a) => a.name === add)!} title={type === 'activity' ? w.log.saveTask : w.list.add(kind.label)} run={w.common.add} start={{ ...(!kind.is_standard ? { type } : {}), ...(type === 'deal' ? { stageId: d.stages.find((s) => s.kind === 'open')?.id } : {}) }} onClose={() => show('')} onDone={(r) => { if (type !== 'activity') go(`/record/${type}/${r.record.id}`); }} />}
+      {open === 'add' && add && <ActionForm action={ACTIONS.find((a) => a.name === add)!} title={type === 'activity' ? w.log.saveTask : w.list.add(kind.label)} run={w.common.add} start={{ ...(!kind.is_standard ? { type } : {}), ...(type === 'deal' ? { stageId: d.stages.find((s) => s.kind === 'open')?.id } : type === 'support_case' ? { channel: 'phone' } : {}) }} onClose={() => show('')} onDone={(r) => { if (type !== 'activity') go(`/record/${type}/${r.record.id}`); }} />}
       {open === 'import' && <Import type={type} onClose={() => show('')} />}
       {open === 'export' && <Export type={type} filter={filter} columns={columns} onClose={() => show('')} />}
     </Suspense>

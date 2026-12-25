@@ -175,7 +175,7 @@ async function step(rt: Runtime, r: Running, at: At, answers: Map<number, unknow
     const now = (await tx.query<{ status: string; at: string }>(`select status, to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at from app.automation_run where id = $1 for update`, [r.runId])).rows[0];
     if (!now || !['running', 'waiting'].includes(now.status)) return 'over';
     const have = (await tx.query<Row>('select status, output from app.automation_step where run_id = $1 and n = $2', [r.runId, n])).rows[0];
-    if (have?.status === 'done') { r.rows.set(n, have); await loadFlows(tx, r); return { output: have.output }; }
+    if (have?.status === 'done' || have?.status === 'skipped') { r.rows.set(n, have); await loadFlows(tx, r); return { output: have.output }; }
     const around: Around = { ...rt.around, permissions: rt.permissions, runId: '' }, words = await wordsOf(tx, around, r, at.step);
     const write = (status: Row['status'], did: { input?: unknown; output: unknown; run?: string }) => tx.query(`insert into app.automation_step as s (tenant_id, run_id, n, step, status, input, output, action_run_id) values (app.tenant(), $1, $2, $3, $4, $5::jsonb, $6::jsonb, $7) on conflict (tenant_id, run_id, n) do update set status = excluded.status, input = coalesce(excluded.input, s.input), output = excluded.output, action_run_id = excluded.action_run_id, at = now()`,
       [r.runId, n, words, status, did.input === undefined ? null : JSON.stringify(did.input), JSON.stringify(did.output), did.run ?? null]);
@@ -186,6 +186,8 @@ async function step(rt: Runtime, r: Running, at: At, answers: Map<number, unknow
       return did;
     } catch (e) {
       if (!(e instanceof Refused) || (PASSES.has(e.code) && tries < LAST_TRY)) throw e instanceof Refused ? new Later(e.message) : e;
+      // Somebody who may not be contacted gets nothing. That is a rule at work and no failure, so the run goes on, and the log says why.
+      if (e.code === 'no_consent') { const output = { why: e.message, code: e.code }; await write('skipped', { output }); r.rows.set(n, { status: 'skipped', output }); await tx.query(`update app.automation_run set status = 'running' where id = $1`, [r.runId]); return { output }; }
       await write('failed', { output: { why: e.message, code: e.code } });
       await end(tx, rt, r, 'failed', `${words}: ${e.message}`);
       return 'over';

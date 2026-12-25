@@ -11,6 +11,19 @@ import { changeRecord } from './save.ts';
 /** Tables whose rows stay where they are: proof, things that are worked out again, and links to other systems. The sync follows app.record_redirect instead. */
 const STAYS: ReadonlySet<string> = new Set(['audit_entry', 'field_change', 'record_access', 'record_score', 'search_entry', 'record_redirect', 'crm_link', 'sync_change', 'job', 'automation_run', 'account_territory', 'territory_move', 'account_without', 'play_result', 'privacy_request', 'legal_hold', 'forgotten_person', 'person_key', 'outbound', 'value_source', 'deal_total', 'case_total', 'activity_total', 'pipeline_snapshot']);
 const has = (t: TableName, ...columns: string[]) => columns.every((c) => c in tables[t].columns);
+/** Everything that points at one record points at another one from now on. without names links that the caller looks after itself. */
+export async function moveLinks(w: Work, type: string, from: string, to: string, without: ReadonlySet<string> = new Set()): Promise<void> {
+  const table = tableOf(type);
+  for (const [name, t] of Object.entries(tables) as [TableName, (typeof tables)[TableName]][]) {
+    if (STAYS.has(name) || without.has(name)) continue;
+    for (const [column, target] of Object.entries(t.links ?? {})) if (target === table && !(name === table && t.key.includes(column))) await w.moveAll(name, column, from, to, name === table ? { sql: 'r.id <> $1', params: [to] } : undefined);
+    if (has(name, 'record_type', 'record_id')) await w.moveAll(name, 'record_id', from, to, { sql: 'r.record_type = $1', params: [type] });
+    if (has(name, 'about_type', 'about_id')) await w.moveAll(name, 'about_id', from, to, { sql: 'r.about_type = $1', params: [type] });
+    if ((type === 'contact' || type === 'lead') && has(name, 'person_id')) await w.moveAll(name, 'person_id', from, to, has(name, 'person_type') ? { sql: 'r.person_type = $1', params: [type] } : undefined);
+  }
+  for (const [side, kind] of [['from_id', 'from_type'], ['to_id', 'to_type']] as const) await w.moveAll('link', side, from, to, { sql: `exists (select 1 from app.link_type t where t.name = r.link_type and t.${kind} = $1)`, params: [type] });
+  await w.moveAll('record_redirect', 'new_id', from, to, { sql: 'r.record_type = $1', params: [type] });
+}
 
 export async function merge(w: Work, type: string, keepId: string, otherId: string, chosen: Record<string, unknown> = {}): Promise<void> {
   if (keepId === otherId) throw wrong('otherId', 'a record can\'t be merged with itself');
@@ -28,15 +41,7 @@ export async function merge(w: Work, type: string, keepId: string, otherId: stri
   for (const d of defs.values()) if (d.kind === 'link' && d.to === type && !d.custom && keep[d.name] === otherId) await w.set(table, keepId, { [d.name]: other[d.name] === keepId ? null : other[d.name] ?? null } as never, as);
 
   // 3. Everything that points at the other record.
-  for (const [name, t] of Object.entries(tables) as [TableName, (typeof tables)[TableName]][]) {
-    if (STAYS.has(name)) continue;
-    for (const [column, to] of Object.entries(t.links ?? {})) if (to === table && !(name === table && t.key.includes(column))) await w.moveAll(name, column, otherId, keepId, name === table ? { sql: 'r.id <> $1', params: [keepId] } : undefined);
-    if (has(name, 'record_type', 'record_id')) await w.moveAll(name, 'record_id', otherId, keepId, { sql: 'r.record_type = $1', params: [type] });
-    if (has(name, 'about_type', 'about_id')) await w.moveAll(name, 'about_id', otherId, keepId, { sql: 'r.about_type = $1', params: [type] });
-    if ((type === 'contact' || type === 'lead') && has(name, 'person_id')) await w.moveAll(name, 'person_id', otherId, keepId, has(name, 'person_type') ? { sql: 'r.person_type = $1', params: [type] } : undefined);
-  }
-  for (const [side, kind] of [['from_id', 'from_type'], ['to_id', 'to_type']] as const) await w.moveAll('link', side, otherId, keepId, { sql: `exists (select 1 from app.link_type t where t.name = r.link_type and t.${kind} = $1)`, params: [type] });
-  await w.moveAll('record_redirect', 'new_id', otherId, keepId, { sql: 'r.record_type = $1', params: [type] });
+  await moveLinks(w, type, otherId, keepId);
   // 4. The customer's own fields that point at it.
   for (const f of await w.rows<{ object_type: string; name: string }>(`select object_type, name from app.field_def where kind = 'link' and settings ->> 'to' = $1 and not coalesce((settings ->> 'standard')::boolean, false)`, [type])) {
     const t = tableOf(f.object_type), own = f.object_type === t, found = await w.rows<{ id: string }>(`select id from app."${t}" where custom ->> $1 = $2 and id::text <> $2${own ? '' : ' and object_type = $3'} for update`, own ? [f.name, otherId] : [f.name, otherId, f.object_type]);

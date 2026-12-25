@@ -9,12 +9,12 @@ import { amend, endContract, makeContract } from './contracts.ts';
 import { openDeal, prepare } from './renewals.ts';
 
 export const createContract = action('contract.create', {
-  description: 'Makes a contract from a signed quote: its lines become what runs, and its recurring revenue counts from the first day. fromDay and toDay are the first and the last day. The term has to be as long as the signed one. A contract for a renewal deal follows the old one, so nothing counts twice.',
+  description: 'Makes a contract from a signed quote: its lines become what runs, and its recurring revenue counts from the first day. fromDay and toDay are the first and the last day. The term has to be as long as the signed one. A contract for a renewal deal follows the old one, so nothing counts twice. serviceLevel names the answer times that it promises, such as Gold: without it the ones of the contract before count, or the usual ones.',
   async run(w, i) { return { type: 'contract', id: await makeContract(w, i) }; },
   touches: (i) => [{ type: 'quote', id: i.quoteId, need: 'read' }],
 });
 export const amendContract = action('contract.amend', {
-  description: 'Puts a signed offer into a running contract: more seats, another product, or fewer seats. fromDay is the first day of the change. An addition ends on the same day as the contract and costs only the time that is left. Earlier days stay as they were.',
+  description: 'Puts a signed offer into a running contract: more seats, another product, or fewer seats. fromDay is the first day of the change. An addition ends on the same day as the contract and costs only the time that is left. Earlier days stay as they were. serviceLevel changes the answer times that it promises.',
   touches: (i) => [{ type: 'contract', id: i.contractId, need: 'write' }, { type: 'quote', id: i.quoteId, need: 'read' }],
   async run(w, i) { await amend(w, i); return { type: 'contract', id: i.contractId }; },
   differences: false,

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { MadeUp } from '../../tools/dev/identity.ts';
 import { inMemory } from '../../src/limits.ts';
 import { site, type Browser, type Site } from './server.ts';
-import { store, customer, world, type Customer, type World } from './world.ts';
+import { store, customer, spoiled, world, type Customer, type World } from './world.ts';
 
 let w: World, s: Site, c: Customer, key: string, vera: Browser; const files = store(); let still: number | undefined;
 const PROGRAM = { client: 'outside-program', redirects: ['http://127.0.0.1/done'] };
@@ -39,7 +39,7 @@ describe('a program with a key', () => {
     expect(await raw('{"name": ')).toMatchObject({ code: 'input_wrong' }); expect(await raw('name=x', 'text/plain')).toMatchObject({ code: 'input_wrong' }); expect(await raw(JSON.stringify({ name: 'x'.repeat(2_100_000) }))).toMatchObject({ code: 'too_large', status: 413 });
   });
   it('lets nobody in without a valid key', async () => {
-    for (const auth of [undefined, { key: 'crm_wrong' }, { key: `${key.slice(0, -2)}xx` }, { key: 'eyJhbGciOiJub25lIn0.e30.' }]) expect(await s.call('record.get', { type: 'account', id: c.id }, auth)).toMatchObject({ status: 401, body: { code: 'not_signed_in' } });
+    for (const auth of [undefined, { key: 'crm_wrong' }, { key: spoiled(key) }, { key: 'eyJhbGciOiJub25lIn0.e30.' }]) expect(await s.call('record.get', { type: 'account', id: c.id }, auth)).toMatchObject({ status: 401, body: { code: 'not_signed_in' } });
     expect((await fetch(`${s.base}/v1/account/create`)).status, 'only POST').toBe(404);
   });
   it('keeps every call within its limits, and says how long to wait', async () => {

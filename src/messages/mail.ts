@@ -40,6 +40,8 @@ export async function putExactly(w: Work, activityId: string, places: readonly R
 }
 /** "Eva Berg <eva@acme.example>" becomes the address alone. */
 export const bare = (s: string): string => (/<([^<>\s]+@[^<>\s]+)>/.exec(s)?.[1] ?? s).trim().toLowerCase();
+/** "Eva Berg <eva@acme.example>" is from Eva Berg. */
+export const nameIn = (s: string): string | undefined => /^\s*"?([^"<>]*[^"<>\s])"?\s*<[^<>\s]+@[^<>\s]+>/.exec(s)?.[1]?.trim() || undefined;
 /** A reader of mail that answers the line "unsubscribe" of our own message: the number of that message. */
 export const saysNo = (subject: string): string | undefined => /^\s*unsubscribe\s+([0-9a-f-]{36})\s*$/i.exec(subject)?.[1];
 
@@ -63,7 +65,7 @@ export async function readMailbox(job: Job, rt: Runtime, tenantId: string): Prom
       const kept = await relevant(tx, row, page.letters);
       // One strange email doesn't stop the others. It stands in the list of problems with its reason.
       const problems: unknown[] = [], take = async (name: string, key: string, input: object) => { try { await rt.act(name, { tenantId, actor: system(mailboxId, 'connection'), retryKey: key.slice(0, 200), input }, tx); } catch (e) { if (!(e instanceof Refused)) throw e; if (e.code !== 'rule_broken') problems.push({ key: key.slice(0, 200), why: e.message.slice(0, 300) }); } };
-      for (const m of kept) await take('mail.take', `mail-${m.outsideId}`, { mailboxId, outsideId: m.outsideId, headerId: m.headerId, from: bare(m.from), to: m.to.map(bare), cc: m.cc.map(bare), subject: m.subject, words: m.words.slice(0, 100_000), sentAt: m.sentAt, ...(m.inReplyTo ? { inReplyTo: m.inReplyTo } : {}), ...(m.isPrivate ? { isPrivate: true } : {}) });
+      for (const m of kept) await take('mail.take', `mail-${m.outsideId}`, { mailboxId, outsideId: m.outsideId, headerId: m.headerId, from: bare(m.from), to: m.to.map(bare), cc: m.cc.map(bare), subject: m.subject, words: m.words.slice(0, 100_000), sentAt: m.sentAt, ...(m.inReplyTo ? { inReplyTo: m.inReplyTo } : {}), ...(m.isPrivate ? { isPrivate: true } : {}), ...(m.isAutomatic ? { isAutomatic: true } : {}), ...(nameIn(m.from) ? { fromName: nameIn(m.from)!.slice(0, 200) } : {}) });
       for (const c of dates.changes) if (c.startsAt || (await tx.query('select 1 from app.meeting where outside_id = $1', [c.outsideId])).rows.length) await take('meeting.take', `meeting-${c.outsideId}-${c.status}-${c.startsAt ?? ''}-${c.minutes ?? ''}`, { mailboxId, outsideId: c.outsideId, status: c.status, ...(c.startsAt ? { startsAt: c.startsAt } : {}), ...(c.minutes ? { minutes: c.minutes } : {}), ...(c.subject ? { subject: c.subject } : {}), ...(c.guests ? { guests: c.guests } : {}), ...(c.place ? { place: c.place } : {}) });
       await tx.query('update app.mailbox set cursor = $2, meetings_cursor = $3, looked_at = now(), error = null, synced_to = case when $4 then $5::timestamptz else synced_to end where id = $1', [mailboxId, page.cursor, dates.cursor, !page.more, began]);
       return { did: kept.length, problems, cursor: { page: page.cursor }, ...(page.more ? { wait: PAGE_WAIT } : { finished: true }) };

@@ -12,7 +12,8 @@ import { quotes } from './quotes/module.ts';
 import { sales } from './sales/module.ts';
 import { objects } from './objects/module.ts';
 import { records } from './records/module.ts';
+import { service } from './service/module.ts';
 import { tenants } from './tenants/module.ts';
 
-export const modules: readonly Module[] = [core, tenants, access, objects, records, approvals, catalog, messages, sales, quotes, automation, connect];
+export const modules: readonly Module[] = [core, tenants, access, objects, records, approvals, catalog, messages, sales, quotes, automation, service, connect];
 export { permissions };

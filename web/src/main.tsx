@@ -26,7 +26,7 @@ import { Toasts } from './ui/toast.tsx';
 import { Language, useWords } from './words/index.tsx';
 import { Shell, theme, usePlaces } from './shell/shell.tsx';
 
-const List = lazy(() => import('./screens/list.tsx')), RecordScreen = lazy(() => import('./screens/record.tsx')), Approvals = lazy(() => import('./screens/approvals.tsx')), Audit = lazy(() => import('./screens/audit.tsx')), Admin = lazy(() => import('./screens/admin.tsx')), ActionForm = lazy(() => import('./shell/action-form.tsx'));
+const List = lazy(() => import('./screens/list.tsx')), RecordScreen = lazy(() => import('./screens/record.tsx')), Approvals = lazy(() => import('./screens/approvals.tsx')), Audit = lazy(() => import('./screens/audit.tsx')), Admin = lazy(() => import('./screens/admin.tsx')), Article = lazy(() => import('./screens/article.tsx')), Articles = lazy(() => import('./screens/article.tsx').then((m) => ({ default: m.Articles }))), ActionForm = lazy(() => import('./shell/action-form.tsx'));
 
 /** The empty address leads to the first screen of this person. */
 function Home() { const { screens, records } = usePlaces(), to = screens.find((s) => s.to === '/ask')?.to ?? records[0]?.to ?? '/approvals'; useEffect(() => go(to, { replace: true }), []); return null; }
@@ -37,6 +37,8 @@ function Screen() {
     case undefined: return <Home />;
     case 'list': return type && d.kinds.has(type) ? <List key={type} type={type} /> : <Nowhere />;
     case 'record': return type && id && d.kinds.has(type) ? <RecordScreen key={id} type={type} id={id} /> : <Nowhere />;
+    case 'articles': return d.may('article.find') ? <Articles /> : <Nowhere />;
+    case 'article': return type && d.may('article.find') ? <Article key={type} id={type} /> : <Nowhere />;
     case 'approvals': return <Approvals />;
     case 'audit': return d.may('audit.search') ? <Audit /> : <Nowhere />;
     case 'admin': return <Admin />;

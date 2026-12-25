@@ -4,7 +4,7 @@ import { lazy, Suspense, useState } from 'react';
 import { ACTIONS } from '../data/actions.gen.ts';
 import type { Done } from '../data/api.ts';
 import { useDefs } from '../data/defs.tsx';
-import { day, isMoney, money, number, percent, time } from '../data/format.ts';
+import { country, day, isMoney, lasts, money, number, percent, time } from '../data/format.ts';
 import { PARTS, REST, stagesOf, type Part } from '../data/setup.ts';
 import { nameWords, startFrom } from '../data/shapes.ts';
 import { useAsk } from '../data/store.ts';
@@ -20,11 +20,11 @@ const ActionForm = lazy(() => import('../shell/action-form.tsx')), Automations =
 type Row = Record<string, any> & { id: string };
 export default function Admin() {
   const w = useWords(), d = useDefs(), place = usePlace(), usable = PARTS.filter((p) => [p.add, p.change, p.end?.[0], ...(p.id === 'stages' ? ['pipeline.update'] : p.id === 'jobs' ? ['job.pause'] : p.id === 'bills' ? ['usage.get'] : [])].some((a) => a && d.may(a)));
-  const own = [...(d.may('automation.propose') || d.may('automation.publish') ? [{ id: 'automations' as const, group: 'company' as const }] : []), ...(d.may('usage.get') ? [{ id: 'usage' as const, group: 'company' as const }] : []), ...(d.may('place.allow') ? [{ id: 'places' as const, group: 'outside' as const }] : [])], all = [...usable, ...own], id = place.parts[1] ?? all[0]?.id, part = usable.find((p) => p.id === id);
+  const own = [...(d.may('tenant.update') ? [{ id: 'companyOf' as const, group: 'company' as const }] : []), ...(d.may('automation.propose') || d.may('automation.publish') ? [{ id: 'automations' as const, group: 'company' as const }] : []), ...(d.may('usage.get') ? [{ id: 'usage' as const, group: 'company' as const }] : []), ...(d.may('place.allow') ? [{ id: 'places' as const, group: 'outside' as const }] : [])], all = [...usable, ...own], id = place.parts[1] ?? all[0]?.id, part = usable.find((p) => p.id === id);
   if (!all.length) return <Empty icon={Settings2} title={w.state.noWay}>{w.state.noWayHelp}</Empty>;
   return <div className="list"><div className="head"><h1>{w.admin.title}</h1></div>
     <div className="setup"><nav aria-label={w.nav.admin}>{(Object.keys(w.admin.groups) as (keyof typeof w.admin.groups)[]).map((g) => { const list = all.filter((p) => p.group === g); return list.length ? <div key={g} style={{ display: 'contents' }}><h2>{w.admin.groups[g]}</h2>{list.map((p) => <Link key={p.id} to={`/admin/${p.id}`} {...(p.id === id ? { 'aria-current': 'page' as const } : {})}>{w.admin[p.id] as string}</Link>)}</div> : null; })}</nav>
-      <section aria-label={(w.admin as Record<string, unknown>)[id ?? ''] as string}>{id === 'automations' ? <Suspense fallback={<Loading />}><Automations /></Suspense> : id === 'usage' ? <Usage /> : id === 'places' ? <Places /> : part ? <List key={part.id} p={part} /> : <Empty title={w.state.noWay}>{w.state.noWayHelp}</Empty>}</section></div></div>;
+      <section aria-label={(w.admin as Record<string, unknown>)[id ?? ''] as string}>{id === 'automations' ? <Suspense fallback={<Loading />}><Automations /></Suspense> : id === 'companyOf' ? <Company /> : id === 'usage' ? <Usage /> : id === 'places' ? <Places /> : part ? <List key={part.id} p={part} /> : <Empty title={w.state.noWay}>{w.state.noWayHelp}</Empty>}</section></div></div>;
 }
 interface Open { action: string; start: Record<string, unknown>; title?: string }
 function List({ p }: { p: Part }) {
@@ -45,6 +45,14 @@ function List({ p }: { p: Part }) {
         {p.end && may(p.end[0]) && !row.ended_at && row.status !== 'deactivated' && !fixed(row) && (p.type !== 'app_user' || d.may('user.update') || below(v.rows, row)) && <Button only look="plain" icon={CircleOff} onClick={() => set({ action: p.end![0], start: { [p.end![1]]: p.end![1] === 'type' ? row.name : row.id }, title: `${ACTIONS.find((a) => a.name === p.end![0])!.title}: ${titleIn(row)}` })}>{`${ACTIONS.find((a) => a.name === p.end![0])!.title}: ${titleIn(row)}`}</Button>}</td></tr>)}</tbody></table>)}</Shown>
     <Suspense>{open && chosen && <ActionForm action={chosen} start={open.start} {...(open.title ? { title: open.title } : {})} onClose={() => set(undefined)} onDone={done} />}</Suspense></>;
 }
+/** What a list of IDs is called. */
+function Names({ type, ids }: { type: string; ids: string[] }) { const r = useAsk<{ rows: Row[] }>('record.find', { type, filter: { field: 'id', is: 'in', value: ids }, limit: 200 }); return <>{r.value?.rows.map(titleIn).join(', ') ?? '…'}</>; }
+/** "Monday – Friday 09:00–18:00". Days with the same hours stand together. */
+function weekWords(week: Record<string, [string, string][]>, days: readonly string[]): string {
+  const said = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => (week[d] ?? []).map(([a, b]) => `${a}–${b}`).join(', ')), out: string[] = [];
+  for (let i = 0; i < 7;) { let j = i; while (j < 6 && said[j + 1] === said[i]) j += 1; if (said[i]) out.push(`${days[i]}${j > i ? ` – ${days[j]}` : ''} ${said[i]}`); i = j + 1; }
+  return out.join('; ');
+}
 const DAY = /^\d{4}-\d{2}-\d{2}$/, MOMENT = /^\d{4}-\d{2}-\d{2}T/;
 function Cell({ p, c, row }: { p: Part; c: string; row: Row }) {
   const w = useWords(), d = useDefs(), v = row[c], name = row.$names?.[c] as string | undefined, about = row.object_type ?? row.record_type ?? p.about ?? 'account';
@@ -55,7 +63,12 @@ function Cell({ p, c, row }: { p: Part; c: string; row: Row }) {
   if (c === 'reach') return <>{w.reach[v] ?? v}</>;
   if (c === 'actions' || c === 'may') return <>{v.includes('*') ? w.admin.everything : w.admin.rightsCount(v.length)}</>;
   if (c === 'share_with' || c === 'give_to') { const k = row[`${c}_kind`]; return <><span className="soft">{w.setKinds[k] ?? k}</span> {name ?? ''}</>; }
-  if (c === 'highest_discount' || c === 'lowest_margin') return <>{percent(v)}</>;
+  if (c === 'highest_discount' || c === 'lowest_margin' || c === 'warn_at') return <>{percent(v)}</>;
+  if (c === 'minutes' && p.type === 'service_target') return <>{lasts(v)}</>;
+  if (c === 'week') return <>{weekWords(v, w.week)}</>;
+  if (c === 'needs_skills') return v.length ? <Names type="skill" ids={v} /> : <span className="soft">–</span>;
+  if (c === 'steps' && p.type === 'macro') return <>{(v as { do: string }[]).map((s) => w.form.sorts[s.do] ?? s.do).join(', ')}</>;
+  if (c === 'escalate_to' && name) return <Who by={{ type: 'app_user', id: v, name }} />;
   if ((c === 'amount' || c === 'net' || c === 'cost') && row.currency) return <span className="num">{money({ amount: String(v), currency: row.currency })}</span>;
   if (isMoney(v)) return <span className="num">{money(v)}</span>;
   if (c === 'status' || c === 'state') return <Badge tone={toneOf(v)}>{v}</Badge>;
@@ -65,6 +78,13 @@ function Cell({ p, c, row }: { p: Part; c: string; row: Row }) {
   if (typeof v === 'object') return <span className="small">{Object.entries(v).map(([k, x]) => `${nameWords(k)}: ${String(x)}`).join(', ')}</span>;
   const s = String(v); if (MOMENT.test(s)) return <span className="num">{time(s)}</span>; if (DAY.test(s)) return <span className="num">{day(s)}</span>;
   return typeof v === 'number' || /^-?\d+\.\d+$/.test(s) ? <span className="num">{number(s)}</span> : <span className="wrap">{s}</span>;
+}
+interface Tenant { plan: string; seats: number; home_region: string; reporting_currency: string; status: string; settings: { name?: string; country?: string; zone?: string; safe_replies?: boolean } }
+function Company() {
+  const w = useWords(), d = useDefs(), r = useAsk<{ rows: Tenant[] }>('record.find', { type: 'tenant', limit: 1 }, ['tenant']), [open, set] = useState('');
+  return <Shown of={r}>{({ rows: [t] }) => { const s = t!.settings; return <><div className="bar"><h2>{w.admin.companyOf}</h2><span className="grow" />{d.may('tenant.set_plan') && <Button onClick={() => set('tenant.set_plan')}>{w.admin.plan}</Button>}<Button look="main" icon={Pencil} onClick={() => set('tenant.update')}>{w.common.change}</Button></div>
+    <dl className="pairs" style={{ padding: '0 20px', maxWidth: 620 }}><dt>{w.setCols.name}</dt><dd className="strong">{s.name}</dd><dt>{nameWords('country')}</dt><dd>{s.country ? country(s.country) : '–'}</dd><dt>{w.setCols.time_zone}</dt><dd>{s.zone ?? '–'}</dd><dt>{nameWords('currency')}</dt><dd>{t!.reporting_currency}</dd><dt>{w.record.stage && nameWords('plan')}</dt><dd>{t!.plan}, {number(t!.seats)} {nameWords('seats').toLowerCase()}</dd><dt>{w.inputs.repliesAlone}</dt><dd><Badge tone={s.safe_replies ? 'good' : ''}>{s.safe_replies ? w.admin.isOn : w.admin.isOff}</Badge></dd></dl>
+    <Suspense>{open && <ActionForm action={ACTIONS.find((a) => a.name === open)!} start={open === 'tenant.update' ? { name: s.name, country: s.country, timeZone: s.zone, repliesAlone: s.safe_replies === true } : { plan: t!.plan, seats: t!.seats }} onClose={() => set('')} onDone={() => { r.again(); d.again(); }} />}</Suspense></>; }}</Shown>;
 }
 function Usage() {
   const w = useWords(), r = useAsk<{ meters: { meter: string; used: number; limit?: number; unit: string }[] }>('usage.get');

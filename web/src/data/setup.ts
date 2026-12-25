@@ -32,6 +32,11 @@ export const PARTS: Part[] = [
   { id: 'sequences', group: 'selling', type: 'sequence', columns: ['name', 'version_no', 'most_a_day', 'is_on'], add: 'sequence.save', change: 'sequence.save' },
   { id: 'territories', group: 'selling', type: 'territory', columns: ['name', 'parent_id', 'when_true', 'plan_id'], add: 'territory.draft', about: 'account' },
   { id: 'quotas', group: 'selling', type: 'quota', columns: ['user_id', 'metric', 'from_day', 'to_day', 'amount'], sort: { field: 'from_day', down: true }, add: 'quota.set', change: 'quota.set' },
+  { id: 'queues', group: 'helping', type: 'queue', columns: ['name', 'when_true', 'needs_skills', 'work_hours_id', 'is_on'], sort: { field: 'name' }, add: 'queue.save', change: 'queue.save', about: 'support_case' },
+  { id: 'targets', group: 'helping', type: 'service_target', columns: ['name', 'priority', 'kind', 'minutes', 'work_hours_id', 'warn_at', 'escalate_to', 'is_on'], sort: { field: 'name' }, add: 'service_target.save', change: 'service_target.save' },
+  { id: 'hours', group: 'helping', type: 'work_hours', columns: ['name', 'time_zone', 'week'], sort: { field: 'name' }, add: 'work_hours.save', change: 'work_hours.save' },
+  { id: 'macros', group: 'helping', type: 'macro', columns: ['name', 'steps', 'is_on'], sort: { field: 'name' }, add: 'macro.save', change: 'macro.save', about: 'support_case' },
+  { id: 'helpSites', group: 'helping', type: 'help_site', columns: ['name', 'languages', 'is_on'], add: 'help_site.save', change: 'help_site.save' },
   { id: 'templates', group: 'talking', type: 'template', columns: ['name', 'channel', 'language', 'subject', 'status'], add: 'template.save', change: 'template.save' },
   { id: 'mailboxes', group: 'talking', type: 'mailbox', columns: ['address', 'kind', 'user_id', 'team_id', 'status', 'synced_to', 'error'], add: 'mailbox.connect', end: ['mailbox.disconnect', 'mailboxId'] },
   { id: 'booking', group: 'talking', type: 'meeting_page', columns: ['slug', 'user_id', 'minutes', 'days_ahead', 'is_on'], add: 'meeting_page.save', change: 'meeting_page.save' },
@@ -46,13 +51,15 @@ const kept = (o: Row): Row => Object.fromEntries(Object.entries(o).filter(([, v]
 /** Parts of a setting that stand in tables of their own. A form needs all of them, because saving replaces the whole list. */
 export const REST: Record<string, (row: Row) => Promise<Row>> = {
   'team.save': async (r) => ({ memberIds: (await of('app_user', 'team_id', r.id)).map((u) => u.id) }),
-  'user.update': async (r) => { const [roles, skills] = await Promise.all([of('user_role', 'user_id', r.id), of('user_skill', 'user_id', r.id)]); return { roleIds: roles.map((x) => x.role_id), skills: skills.map((x) => x.$names?.skill_id ?? x.skill_id) }; },
+  'user.update': async (r) => { const [roles, skills] = await Promise.all([of('user_role', 'user_id', r.id), of('user_skill', 'user_id', r.id)]); return { roleIds: roles.map((x) => x.role_id), skills: skills.map((x) => `${x.$names?.skill_id ?? x.skill_id}: ${x.level}`) }; },
   'playbook.save': async (r) => ({ steps: (await of('playbook_step', 'playbook_id', r.id)).sort((a, b) => a.n - b.n).map((s) => kept({ title: s.title, doneWhen: s.done_when, help: s.help })) }),
   'sequence.save': async (r) => ({ steps: (await of('sequence_step', 'sequence_id', r.id, { version_no: r.version_no })).sort((a, b) => a.n - b.n).map((s) => kept({ kind: s.kind, waitDays: s.wait_days, templateId: s.template_id, words: s.words })) }),
   'price.set': async (r) => (r.tiers === 'none' ? { tiers: undefined, tierMode: undefined } : { tiers: (await of('price_tier', 'price_id', r.id)).sort((a, b) => Number(a.from_quantity) - Number(b.from_quantity)).map((t) => ({ from: Number(t.from_quantity), amount: Number(t.amount) })), tierMode: r.tiers }),
   'routing_rule.save': async (r) => (r.skill_id ? { skill: r.$names?.skill_id } : {}),
   'quota.set': async (r) => ({ period: { from: r.from_day, to: r.to_day }, amount: Number(r.amount) }),
   'user.deactivate': async () => ({}),
+  'queue.save': async (r) => { const [people, from] = await Promise.all([of('queue_member', 'queue_id', r.id), of('queue_source', 'queue_id', r.id)]), ids = (type: string) => from.filter((x) => x.source_type === type).map((x) => x.source_id); return { memberIds: people.map((x) => x.user_id), ...(people[0] ? { atOnce: people[0].at_once } : {}), fromMailboxes: ids('mailbox'), fromChannels: ids('channel_account') }; },
+  'work_hours.save': async (r) => ({ holidays: (await of('holiday', 'work_hours_id', r.id)).sort((a, b) => (a.day < b.day ? -1 : 1)).map((h) => ({ day: h.day, name: h.name })) }),
 };
 /** The stages as the action takes them: all of them, in their order. */
 export const stagesOf = (rows: readonly Row[]): Row[] => rows.map((s) => kept({ stageId: s.id, name: s.name, kind: s.kind, needsFields: s.needs_fields, forecast: s.forecast, chance: s.chance === null ? undefined : Number(s.chance) }));

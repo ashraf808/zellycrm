@@ -5,12 +5,13 @@ import { FORMS, type Mini } from './forms.gen.ts';
 const IDS: Record<string, string> = {
   owner: 'app_user', user: 'app_user', manager: 'app_user', newOwner: 'app_user', member: 'app_user', standIn: 'app_user', toUser: 'app_user', toUsers: 'app_user', actsAs: 'app_user', forRoles: 'role', role: 'role', case: 'support_case', task: 'activity', activity: 'activity', draft: 'activity', replyTo: 'activity',
   client: 'api_client', view: 'saved_view', field: 'field_def', grant: 'support_grant', group: 'directory_group', sharedWith: 'team', queue: 'queue', record: '', policy: 'approval_policy', book: 'price_book', pair: 'duplicate_pair', batch: 'approval', needsSkills: 'skill', person: 'contact',
+  follows: 'support_case', fromMailboxes: 'mailbox', fromChannels: 'channel_account', target: 'service_target', escalateTo: 'app_user',
   actor: 'app_user', change: 'sync_change', test: 'play_test', session: 'user_session', bundle: 'product', thread: 'mail_thread', site: 'help_site', review: 'review_request', personRun: 'sequence_person',
 };
 /** Which record an ID in an action points at. "parentId" and "ruleId" depend on the action. */
 export function typeOfId(action: string, name: string, values: Record<string, any>): string {
   const own = action.split('.')[0]!, bare = name.replace(/Ids?$/, ''), at = OWN[own] ?? own;
-  if (bare === 'keep' || bare === 'other') return values.type ?? 'account';
+  if (bare === 'keep' || bare === 'other') return own === 'case' ? 'support_case' : values.type ?? 'account';
   if (bare === 'from' || bare === 'to') return values[`${bare}Type`] ?? 'account';
   if (['parent', 'rule', 'plan', 'request', 'model', 'version'].includes(bare)) return ({ 'territory.plan': 'territory_plan', 'plan.plan': 'growth_plan', 'privacy.request': 'privacy_request', 'approval.request': 'approval_request' } as Record<string, string>)[`${own}.${bare}`] ?? at;
   if (bare === 'page') return own === 'page' ? 'landing_page' : own === 'fact' ? 'web_page' : 'meeting_page';
@@ -51,4 +52,6 @@ export function startFrom(action: string, row: Record<string, any>): Record<stri
   }
   return out;
 }
+/** Which version of an article, a form or an automation goes live is a choice. Everywhere else "version" says which state of the record somebody looked at, and no form asks for that. */
+export const picksVersion = (action: string): boolean => action.endsWith('.publish');
 export const inputOf = (action: string): [string, Mini, boolean][] => { const f = FORMS[action]; return Object.entries(f?.input ?? {}).map(([k, t]) => { const name = k.replace('?', ''); return [name, f?.rows?.[name] ?? t, !k.endsWith('?')]; }); };

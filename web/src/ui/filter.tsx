@@ -23,7 +23,7 @@ const BY_KIND: Record<string, string[]> = {
 const comparisons = (f: Field): string[] => (f.name === 'country' ? ['in', '!=', 'empty', 'filled'] : BY_KIND[f.kind] ?? (f.kind === 'formula' || f.kind === 'roll-up' ? BY_KIND.number! : ['has', '=', 'starts', '!=', 'empty', 'filled']));
 /** Fields that a condition can use: those of the record, and the stage's kind for a deal. */
 export function filterFields(d: Defs, type: string): Field[] {
-  const extra = ['last_activity_at', 'created_at', 'changed_at'].flatMap((n) => { const f = d.field(type, n); return f ? [f] : []; });
+  const extra = ['next_due_at', 'last_reply_at', 'last_activity_at', 'created_at', 'changed_at'].flatMap((n) => { const f = d.field(type, n); return f ? [f] : []; });
   return [...d.fields(type).filter((f) => f.kind !== 'long text' && !(f.kind === 'roll-up' && !f.can_filter)), ...extra];
 }
 export function useNamesOf(type: string | undefined, ids: readonly string[]): Record<string, string> {

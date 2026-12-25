@@ -90,9 +90,10 @@ export function receivers() {
 }
 /** An identity server and the DNS, as far as the product talks to them. */
 export function identityServer() {
-  const invited: { email: string; name: string }[] = [], connected = new Map<string, Provider>(), entries = new Map<string, string[]>();
+  const invited: { email: string; name: string; to?: string }[] = [], connected = new Map<string, Provider>(), entries = new Map<string, string[]>();
   const identity: Identity = {
     async invite(p) { if (!invited.some((x) => x.email === p.email)) invited.push(p); },
+    async forget(p) { const at = invited.findIndex((x) => x.email === p.email); if (at >= 0) invited.splice(at, 1); },
     async connect(p) { connected.set(p.providerId, p); },
     async disconnect(p) { connected.delete(p.providerId); },
   };

@@ -91,7 +91,7 @@ Who uses the product, where their data lives, and what they pay. SPEC.md 6.1, 6.
 
 - **Uses:** Action layer
 - **Tables:** tenant, tenant_flag, usage_day, customer_check, bill, bill_line
-- **Actions:** tenant.create, tenant.set_plan, tenant.suspend, tenant.close, tenant.set_flag, place.allow, usage.get, bill.prepare, bill.send
+- **Actions:** tenant.create, tenant.update, tenant.set_plan, tenant.suspend, tenant.close, tenant.set_flag, place.allow, usage.get, bill.prepare, bill.send
 - **When something happens elsewhere:**
   - user.changed, user.deactivated: Counts the seats again (60 s)
   - tenant.closing: Stops the bills after the last day and books the deletion for 30 days later (60 s)
@@ -257,13 +257,16 @@ Work that starts by itself when something happens. SPEC.md 6.3.
 
 Questions and problems of customers, on time. SPEC.md 6.7.
 
-- **Uses:** Action layer, People and access, Objects and fields, Companies, people and activities, Mail, calendar, chat and phone, Quotes, contracts and renewals
-- **Tables:** support_case, case_clock, service_target, work_hours, holiday, queue, queue_member, macro, survey_answer, help_site, article, article_version, article_use, portal_user
-- **Actions:** case.create, case.update, case.assign, case.reply, case.solve, case.reopen, case.merge, case.escalate, case.propose_goodwill, queue.save, service_target.save, work_hours.save, macro.save, macro.run, survey.send, article.find, article.draft, article.publish, portal_user.invite
+- **Uses:** Action layer, People and access, Objects and fields, Companies, people and activities, Approvals, Mail, calendar, chat and phone, Quotes, contracts and renewals
+- **Tables:** support_case, case_clock, service_target, work_hours, holiday, queue, queue_member, queue_source, macro, survey_answer, help_site, article, article_version, article_use, portal_user
+- **Actions:** case.create, case.update, case.assign, case.reply, case.solve, case.reopen, case.merge, case.escalate, case.propose_goodwill, case.take_message, queue.save, service_target.save, work_hours.save, macro.save, macro.run, survey.send, survey.take_answer, help_site.save, article.find, article.draft, article.publish, portal_user.invite, portal_user.switch_off
 - **When something happens elsewhere:**
   - mail.received, chat.received, call.received: Opens a case, or adds the message to the open one (5 s)
-  - case.created, case.answered, case.changed, case.assigned, case.solved, service.changed: Starts, pauses or sets the clocks (5 s)
+  - mail.sent, chat.replied, activity.logged: Counts an answer that somebody gave past the case, such as from the mailbox itself (5 s)
+  - case.created, case.answered, case.changed, case.assigned, case.solved, case.merged, case.escalated, case.message_received, record.owner_changed, service.changed: Starts, pauses or sets the clocks (5 s)
   - contract.created, contract.changed, contract.ended: Sets the promised answer times of the customer (60 s)
+  - contact.created, contact.changed: Puts the open cases of an unknown sender on the new person (60 s)
+  - approval.decided: Writes the answer to a refund on the case, and gives its owner the task (60 s)
   - person.forgotten: Ends the person's access to the portal (60 s)
 - **Rules that must hold:**
   - Four working hours from Friday 17:50 end on Monday at 12:50

@@ -40,7 +40,7 @@
 "gives": {
   "record": "map",
   "version": "int",
-  "timeline": "[at: time, kind: text, words: text, by: ref, source?: ref]",
+  "timeline": "[at: time, kind: text, words: text, by: ref, source?: ref, change?: map]",
   "links": "refs",
   "mayChange": "list",
   "panels": "map"
@@ -1698,6 +1698,22 @@
 }
 },
 {
+"name": "tenant.update",
+"title": "Change the settings of your company",
+"module": "tenants",
+"risk": "restricted",
+"work": "product-setup",
+"task": "1.10",
+"undo": "yes",
+"event": "tenant.changed",
+"input": {
+"name?": "text",
+"country?": "country",
+"timeZone?": "text",
+"repliesAlone?": "bool"
+}
+},
+{
 "name": "tenant.set_plan",
 "title": "Change the plan, the seats or a limit",
 "module": "tenants",
@@ -3010,10 +3026,11 @@
 "undo": "yes",
 "event": "contract.created",
 "input": {
-"quoteId": "id",
-"fromDay": "date",
-"toDay": "date",
-"renews": "by itself|by order|no"
+  "quoteId": "id",
+  "fromDay": "date",
+  "toDay": "date",
+  "renews": "by itself|by order|no",
+  "serviceLevel?": "text"
 }
 },
 {
@@ -3026,9 +3043,10 @@
 "undo": "yes",
 "event": "contract.changed",
 "input": {
-"contractId": "id",
-"quoteId": "id",
-"fromDay": "date"
+  "contractId": "id",
+  "quoteId": "id",
+  "fromDay": "date",
+  "serviceLevel?": "text"
 }
 },
 {
@@ -3222,12 +3240,16 @@
 "event": "case.created",
 "direct": true,
 "input": {
-"subject": "text",
-"channel": "text",
-"contactId?": "id",
-"accountId?": "id",
-"priority?": "low|normal|high|urgent",
-"body?": "text"
+  "subject": "text",
+  "channel": "email|web|chat|whatsapp|phone|api|portal",
+  "contactId?": "id",
+  "accountId?": "id",
+  "priority?": "low|normal|high|urgent",
+  "body?": "text",
+  "fromEmail?": "email",
+  "fromName?": "text",
+  "followsId?": "id",
+  "activityId?": "id"
 }
 },
 {
@@ -3347,6 +3369,30 @@
 }
 },
 {
+"name": "case.take_message",
+"title": "Put a message of a customer on its case",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.1",
+"undo": "no: the message was written",
+"event": "case.message_received",
+"connection_only": true,
+"input": {
+  "channel": "email|web|chat|whatsapp|phone|api|portal",
+  "outsideId?": "text",
+  "caseId?": "id",
+  "contactId?": "id",
+  "from?": "email",
+  "name?": "text",
+  "subject?": "text",
+  "body?": "text",
+  "at?": "time",
+  "activityId?": "id",
+  "chatId?": "id"
+}
+},
+{
 "name": "queue.save",
 "title": "Set up a queue and its people",
 "module": "service",
@@ -3356,11 +3402,16 @@
 "undo": "yes",
 "event": "service.changed",
 "input": {
-"queueId?": "id",
-"name": "text",
-"when?": "filter",
-"memberIds": "ids",
-"needsSkills?": "ids"
+  "queueId?": "id",
+  "name": "text",
+  "when?": "filter",
+  "memberIds": "ids",
+  "needsSkills?": "ids",
+  "workHoursId?": "id",
+  "atOnce?": "int",
+  "isOn?": "bool",
+  "fromMailboxes?": "ids",
+  "fromChannels?": "ids"
 }
 },
 {
@@ -3373,11 +3424,16 @@
 "undo": "yes",
 "event": "service.changed",
 "input": {
-"name": "text",
-"priority": "text",
-"kind": "first answer|solved",
-"minutes": "int",
-"workHoursId": "id"
+  "name": "text",
+  "priority": "low|normal|high|urgent",
+  "kind": "first answer|solved",
+  "minutes": "int",
+  "workHoursId": "id",
+  "targetId?": "id",
+  "warnAt?": "number",
+  "stopsWhile?": "list",
+  "escalateTo?": "id",
+  "isOn?": "bool"
 }
 },
 {
@@ -3407,9 +3463,10 @@
 "undo": "yes",
 "event": "service.changed",
 "input": {
-"macroId?": "id",
-"name": "text",
-"steps": "maps"
+  "macroId?": "id",
+  "name": "text",
+  "steps": "maps",
+  "isOn?": "bool"
 }
 },
 {
@@ -3440,6 +3497,39 @@
 }
 },
 {
+"name": "survey.take_answer",
+"title": "Save how a customer rated a case",
+"module": "service",
+"risk": "internal",
+"work": "cases-every-channel",
+"task": "12.3",
+"undo": "no: the customer gave the answer",
+"event": "survey.answered",
+"connection_only": true,
+"input": {
+"caseId": "id",
+"score": "int",
+"words?": "text"
+}
+},
+{
+"name": "help_site.save",
+"title": "Set up a help centre",
+"module": "service",
+"risk": "restricted",
+"work": "help-centre-portal",
+"task": "12.5",
+"undo": "yes",
+"event": "service.changed",
+"input": {
+"siteId?": "id",
+"name": "text",
+"host?": "text",
+"languages?": "list",
+"isOn?": "bool"
+}
+},
+{
 "name": "article.find",
 "title": "Find help articles",
 "module": "service",
@@ -3453,7 +3543,7 @@
 "limit?": "int"
 },
 "gives": {
-"articles": "[id: id, title: text, words: text, link: address, sureness: number]"
+  "articles": "[id: id, title: text, words: text, link: address, sureness: number, language: text, forWhom: text, owner?: ref]"
 }
 },
 {
@@ -3500,6 +3590,19 @@
 "event": "portal_user.invited",
 "input": {
 "contactId": "id"
+}
+},
+{
+"name": "portal_user.switch_off",
+"title": "End a customer's access to the portal",
+"module": "service",
+"risk": "internal",
+"work": "help-centre-portal",
+"task": "12.5",
+"undo": "yes",
+"event": "portal_user.changed",
+"input": {
+"portalUserId": "id"
 }
 },
 {
@@ -4331,7 +4434,9 @@
   "inReplyTo?": "text",
   "cc?": "list",
   "headerId?": "text",
-  "isPrivate?": "bool"
+  "isPrivate?": "bool",
+  "isAutomatic?": "bool",
+  "fromName?": "text"
 }
 },
 {

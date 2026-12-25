@@ -9,6 +9,7 @@ const CASES: Record<string, Case> = {
   'job.pause': async (s) => ({ input: { jobId: await s.c.tx((tx) => queue(tx, 'nothing.at.all', {}, { forUser: s.id('rina'), at: '2099-01-01T00:00:00Z' })), isPaused: true }, who: 'rina' }),
   // tenants
   'tenant.create': () => ({ tenantId: randomUUID(), who: system(), input: { name: 'New customer', homeRegion: 'eu-central', plan: 'standard', seats: 5, adminEmail: 'new@example.test' } }),
+  'tenant.update': (s) => ({ input: { name: `Brighter Software ${s.n}`, country: 'DE', timeZone: 'Europe/Berlin', repliesAlone: true } }),
   'tenant.set_plan': () => ({ input: { seats: 210 } }), 'tenant.suspend': () => ({ input: { isSuspended: true, why: 'A test' }, who: system() }), 'tenant.set_flag': (s) => ({ input: { flag: `new_thing_${s.n}`, isOn: true }, who: system() }),
   'tenant.close': () => ({ input: { why: 'A test', lastDay: '2027-12-31' } }), 'place.allow': (s) => ({ input: { host: `hooks${s.n}.example.test`, isAllowed: true } }),
   'bill.prepare': () => ({ input: { period: { from: '2026-11-01', to: '2026-11-30' } }, who: system() }),

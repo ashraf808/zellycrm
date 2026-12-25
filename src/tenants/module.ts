@@ -1,7 +1,8 @@
 import { Refused, system, type Tx } from '../core/action.ts';
+import { byItself } from '../core/itself.ts';
 import { queue } from '../core/jobs.ts';
 import type { Module } from '../core/runtime.ts';
-import { allowPlace, closeTenant, createTenant, getUsage, prepareBill, sendBill, setFlag, setPlan, suspendTenant } from './actions.ts';
+import { allowPlace, closeTenant, createTenant, getUsage, prepareBill, sendBill, setFlag, updateTenant, setPlan, suspendTenant } from './actions.ts';
 import { areFresh, checkName } from './sanctions.ts';
 
 /** Adds to what a customer used today. Every module that costs something calls this. */
@@ -19,7 +20,7 @@ const countSeats = async (tx: Tx) => setMeter(tx, 'seats', (await tx.query<{ n: 
 
 export const tenants: Module = {
   id: 'tenants',
-  actions: [createTenant, setPlan, suspendTenant, closeTenant, setFlag, prepareBill, sendBill, allowPlace],
+  actions: [createTenant, updateTenant, setPlan, suspendTenant, closeTenant, setFlag, prepareBill, sendBill, allowPlace],
   questions: [getUsage],
   guards: [{ name: 'tenants: the emails of this month', module: 'tenants', on: ['email.leaves'], async check(w, refs) {
     if (await isUsedUp(w.tx, 'emails', refs.length)) throw new Refused('the emails of this month are used up', 'limit_reached', { why: 'emails of this month' });
@@ -49,5 +50,13 @@ export const tenants: Module = {
       await rt.act('tenant.suspend', { tenantId, actor: system(), input: { isSuspended: true, why: `the name looks like one on a sanctions list: ${bad.map((b) => b.list).join(', ')}` }, retryKey: `sanctions-${tenantId}-${t.today}` });
     } },
     { name: 'count seats', module: 'tenants', every: 86_400, run: countSeats },
+    // An update may bring a new module. Customers who are here already get what a new customer would start with.
+    { name: 'tenants: set up what is new', module: 'tenants', every: 3600, async run(tx, rt) {
+      const t = (await tx.query<{ settings: { name?: string; country?: string; set_up?: string[] }; currency: string; status: string }>('select settings, reporting_currency as currency, status from app.tenant for update')).rows[0], had = t?.settings.set_up, parts = had ? rt.around.parts.filter((p) => !had.includes(p)) : [];
+      if (!t || !had || !parts.length || !['active', 'suspended'].includes(t.status)) return;
+      const admin = (await tx.query<{ id: string }>(`select u.id from app.app_user u join app.user_role ur on ur.user_id = u.id join app.role r on r.id = ur.role_id where u.status = 'active' and '*' = any (r.actions) order by u.id limit 1`)).rows[0];
+      if (!admin) return;
+      await byItself(tx, rt, 'duty', async (w) => { await rt.around.setUp(w, { adminId: admin.id, name: t.settings.name ?? '', currency: t.currency, country: t.settings.country ?? null }, parts); await w.set('tenant', {}, { settings: { ...t.settings, set_up: [...had, ...parts] } }, { quiet: true }); });
+    } },
   ],
 };

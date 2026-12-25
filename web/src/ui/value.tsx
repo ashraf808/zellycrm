@@ -19,12 +19,13 @@ export function plainValue(w: Words, v: unknown, f?: Pick<Field, 'kind' | 'name'
   if (isMoney(v)) return money(v);
   if (typeof v === 'boolean') return v ? w.common.yes : w.common.no;
   if (Array.isArray(v)) return v.map((x) => plainValue(w, x, f)).join(', ');
-  if (typeof v === 'object') return String((v as { name?: string }).name ?? JSON.stringify(v));
+  if (typeof v === 'object') return 'name' in v ? String(v.name) : Object.keys(v).join() === 'type' ? w.common.unseen : JSON.stringify(v);
   const s = String(v);
   if (f?.name === 'country' && /^[A-Z]{2}$/.test(s)) return country(s);
   if (f && isShare(f) && Number.isFinite(Number(s))) return percent(s);
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return time(s);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return day(s);
+  if (f?.name === 'number') return s;                                            // the number of a case or a quote is a name and no amount
   if (/^-?\d+(\.\d+)?$/.test(s) && (typeof v === 'number' || f?.kind === 'number' || f?.kind === 'money')) return number(s);
   return s;
 }
@@ -34,7 +35,7 @@ export function Value({ field: f, value: v, name, dense }: { field: Field; value
   switch (f.kind) {
     case 'money': case 'roll-up': return isMoney(v) ? <span className="num">{money(v)}</span> : <span className="num">{plainValue(w, v, f)}</span>;
     case 'date': return <span className="num">{day(v)}</span>;
-    case 'time': return <time dateTime={v} title={time(v)} className="num">{ago(v)}</time>;
+    case 'time': return <time dateTime={v} title={time(v)} className={f.name === 'next_due_at' && new Date(v) <= new Date() ? 'num hot' : 'num'}>{ago(v)}</time>;
     case 'choice': return toneOf(v) || dense ? <Badge tone={toneOf(v)}>{v}</Badge> : v;
     case 'choices': return <span className="row wraps">{(v as string[]).map((x) => <Badge key={x}>{x}</Badge>)}</span>;
     case 'link': { const to = f.settings.to ?? '', words = name ?? '…'; return to === 'app_user' ? <Who by={{ type: 'app_user', id: v, name: words }} /> : d.kinds.has(to) ? <Link className="in cut" to={recordTo(to, v)}>{words}</Link> : <span className="cut">{words}</span>; }

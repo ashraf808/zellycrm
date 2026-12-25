@@ -174,35 +174,35 @@ export const takeChat = action('chat.take', {
 const personPlaces = async (w: Work, p: Person): Promise<Ref[]> => { const all = p.type === 'contact' ? await w.rows<{ id: string }>('select x.account_id as id from app.account_contact x join app.account a on a.id = x.account_id where x.contact_id = $1 and a.deleted_at is null', [p.id]) : []; return [{ type: p.type, id: p.id }, ...all.map((a) => ({ type: 'account', id: a.id }))]; };
 export const replyChat = action('chat.reply', {
   description: 'Answers in a chat with a text of your own, or with a template. On WhatsApp a free text is possible for 24 hours after the last message of the other side. After that only an approved template goes: the answer then names the templates that fit. An AI says at the start that it is one.',
-  async run(w, i) {
-    const c = await w.take('chat', i.chatId), line = await w.look('channel_account', c.channel_account_id), last = await w.row<{ at: string }>(`select at from app.chat_message where chat_id = $1 and said_by = 'visitor' order by n desc limit 1`, [i.chatId]);
-    if (c.status === 'ended') throw broken('this chat is over');
-    if (!line?.is_on) throw broken('this channel is switched off');
-    if (Boolean(i.body?.trim()) === Boolean(i.templateId)) throw wrong('body', 'give either a text or a template');
-    const whatsapp = line.channel === 'whatsapp', late = whatsapp && (!c.reply_until || new Date(c.reply_until) < await w.now());
-    if (late && !i.templateId) {
-      const fits = await w.rows<{ id: string; name: string }>(`select id, name from app.template where channel = 'whatsapp' and status = 'live' and outside_id is not null and deleted_at is null order by name limit 10`);
-      throw broken(`the 24 hours for a free reply are over, so WhatsApp takes only an approved template. ${fits.length ? `These are ready: ${fits.map((t) => t.name).join(', ')}` : 'There is none yet: write one with template.save'}`, fits.map((t) => ({ field: 'templateId', why: `${t.name}: ${t.id}` })));
-    }
-    const t = i.templateId ? await w.take('template', i.templateId) : undefined, person = c.contact_id ? await personBy(w.tx, c.contact_id) : undefined;
-    if (t && (t.status !== 'live' || t.channel !== (whatsapp ? 'whatsapp' : line.channel === 'sms' ? 'sms' : 'chat') || (whatsapp && !t.outside_id))) throw wrong('templateId', whatsapp ? 'WhatsApp has not approved this template' : 'this template isn\'t meant for this channel');
-    const first = w.actor.kind === 'agent' && !(await w.row(`select 1 from app.chat_message where chat_id = $1 and said_by = 'agent' limit 1`, [i.chatId])), company = await companyName(w.tx), me = await w.row<{ name: string }>('select name from app.app_user where id = $1', [w.by]);
-    const words = t ? (placesIn(t.body).length ? fill(t.body, { 'contact.name': person?.name, 'contact.first_name': person ? firstName(person.name) : undefined, 'user.name': me?.name, 'company.name': company }) : t.body) : i.body!.trim(), body = first ? `This is the AI assistant of ${company}. ${words}` : words, n = await nextIn(w, i.chatId);
-    await w.add('chat_message', { chat_id: i.chatId, n, said_by: w.actor.kind === 'agent' ? 'agent' : 'person', body, ...(t ? { template_id: t.id } : {}), at: await w.now() });
-    if (w.actor.kind === 'person' && !c.owner_id) await w.set('chat', i.chatId, { owner_id: w.by, status: 'with a person' });
-    // A web chat shows it by itself. Everything else goes through a provider.
-    if (line.channel !== 'web chat') {
-      const address = c.visitor ?? person?.phone; if (!address) throw broken('there is no number to answer to');
-      const entry = c.activity_id ?? await w.add('activity', { kind: 'message', subject: 'Message', happened_at: await w.now(), owner_id: w.by });
-      if (!c.activity_id) await w.set('chat', i.chatId, { activity_id: entry }, { quiet: true });
-      const ids = await plan(w, { channel: whatsapp ? 'whatsapp' : 'sms', purpose: 'service', to: [address], activityId: entry, templateId: t?.id ?? null, person, answers: () => Boolean(last) });
-      await startDelivery(w, { what: 'text', ids, activityId: entry, chat: { id: i.chatId, n } });
-    }
-    return { type: 'chat', id: i.chatId };
-  },
-  async safeReply(tx, i) { return i.templateId === undefined && (await tx.query<{ on: boolean }>(`select coalesce((settings ->> 'safe_replies')::boolean, false) as "on" from app.tenant`)).rows[0]?.on === true && (await tx.query(`select 1 from app.chat_message where chat_id = $1 and said_by = 'visitor'`, [i.chatId])).rows.length > 0; },
+  async run(w, i) { await sayInChat(w, i); return { type: 'chat', id: i.chatId }; },
   differences: false,
 });
+/** Writes into a chat, and sends it on when the chat runs over a provider. Other modules answer in a chat with this as well. */
+export async function sayInChat(w: Work, i: { chatId: string; body?: string | undefined; templateId?: string | undefined }): Promise<void> {
+  const c = await w.take('chat', i.chatId), line = await w.look('channel_account', c.channel_account_id), last = await w.row<{ at: string }>(`select at from app.chat_message where chat_id = $1 and said_by = 'visitor' order by n desc limit 1`, [i.chatId]);
+  if (c.status === 'ended') throw broken('this chat is over');
+  if (!line?.is_on) throw broken('this channel is switched off');
+  if (Boolean(i.body?.trim()) === Boolean(i.templateId)) throw wrong('body', 'give either a text or a template');
+  const whatsapp = line.channel === 'whatsapp', late = whatsapp && (!c.reply_until || new Date(c.reply_until) < await w.now());
+  if (late && !i.templateId) {
+    const fits = await w.rows<{ id: string; name: string }>(`select id, name from app.template where channel = 'whatsapp' and status = 'live' and outside_id is not null and deleted_at is null order by name limit 10`);
+    throw broken(`the 24 hours for a free reply are over, so WhatsApp takes only an approved template. ${fits.length ? `These are ready: ${fits.map((t) => t.name).join(', ')}` : 'There is none yet: write one with template.save'}`, fits.map((t) => ({ field: 'templateId', why: `${t.name}: ${t.id}` })));
+  }
+  const t = i.templateId ? await w.take('template', i.templateId) : undefined, person = c.contact_id ? await personBy(w.tx, c.contact_id) : undefined;
+  if (t && (t.status !== 'live' || t.channel !== (whatsapp ? 'whatsapp' : line.channel === 'sms' ? 'sms' : 'chat') || (whatsapp && !t.outside_id))) throw wrong('templateId', whatsapp ? 'WhatsApp has not approved this template' : 'this template isn\'t meant for this channel');
+  const first = w.actor.kind === 'agent' && !(await w.row(`select 1 from app.chat_message where chat_id = $1 and said_by = 'agent' limit 1`, [i.chatId])), company = await companyName(w.tx), me = await w.row<{ name: string }>('select name from app.app_user where id = $1', [w.by]);
+  const words = t ? (placesIn(t.body).length ? fill(t.body, { 'contact.name': person?.name, 'contact.first_name': person ? firstName(person.name) : undefined, 'user.name': me?.name, 'company.name': company }) : t.body) : i.body!.trim(), body = first ? `This is the AI assistant of ${company}. ${words}` : words, n = await nextIn(w, i.chatId);
+  await w.add('chat_message', { chat_id: i.chatId, n, said_by: w.actor.kind === 'agent' ? 'agent' : 'person', body, ...(t ? { template_id: t.id } : {}), at: await w.now() });
+  if (w.actor.kind === 'person' && !c.owner_id) await w.set('chat', i.chatId, { owner_id: w.by, status: 'with a person' });
+  // A web chat shows it by itself. Everything else goes through a provider.
+  if (line.channel !== 'web chat') {
+    const address = c.visitor ?? person?.phone; if (!address) throw broken('there is no number to answer to');
+    const entry = c.activity_id ?? await w.add('activity', { kind: 'message', subject: 'Message', happened_at: await w.now(), owner_id: w.by });
+    if (!c.activity_id) await w.set('chat', i.chatId, { activity_id: entry }, { quiet: true });
+    const ids = await plan(w, { channel: whatsapp ? 'whatsapp' : 'sms', purpose: 'service', to: [address], activityId: entry, templateId: t?.id ?? null, person, answers: () => Boolean(last) });
+    await startDelivery(w, { what: 'text', ids, activityId: entry, chat: { id: i.chatId, n } });
+  }
+}
 export const handOver = action('chat.hand_over', {
   description: 'Hands a chat to a person, with a short summary of what was asked and what was tried. Do this at once when somebody asks for a person. Without userId the chat waits for the next person who is free.',
   async run(w, i) {

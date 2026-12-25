@@ -2,6 +2,17 @@
 
 Each session adds its notes at the top. Say what works, what does not, and the next step.
 
+## 25 December 2026: customer service
+
+- Works: cases from email, web, chat, WhatsApp, phone, the portal and the API. Queues with skills, macros, merging, surveys, answer times with working hours, holidays, time zones, pauses and escalation, and service levels from the contract.
+- Works: help articles with versions in several languages, and answers of the agent without a yes only inside the one exception of SPEC.md section 7.
+- Works: the case screen, the article screens, and the set-up for queues, answer times, working hours, macros and help centres. The made-up company of `npm start` has a service desk with cases and articles.
+- Works: `npm run check` runs 532 tests, and `npm run check:screens` runs 39 in a real browser. Both passed on this day.
+- NOT DONE: the pages for customers (help centre, portal, the page of the survey). Their data and rules are ready, and the pages come with the public pages.
+- NOT DONE: own host names for a help centre. They need certificates and a proof of the domain.
+- NOT DONE: marketing, reports, the rest of connect, govern, agents, conversation, growth, care, with the screens that belong to them. The rest of the lists below still counts.
+- Next: marketing.
+
 ## 25 December 2026: automations
 
 - Works: automations from plain words, with tests on real records, versions, runs that go on after a crash, approvals inside a run, and an address that other programs call. The screen stands under Admin, Automations.

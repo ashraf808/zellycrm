@@ -29,7 +29,10 @@ export function keycloak(admin: Admin, home: URL, ask: typeof fetch = fetch): Id
       const r = await call('POST', '/users', { username: p.email, email: p.email, firstName: p.name.split(' ')[0], lastName: p.name.split(' ').slice(1).join(' ') || p.name, enabled: true, emailVerified: false, requiredActions: ['VERIFY_EMAIL', 'webauthn-register-passwordless'] }, [409]);
       if (r.status === 409) return;                                               // this address has an account already, for another customer or from an earlier try
       const id = r.headers.get('location')?.split('/').pop();
-      if (id) await call('PUT', `/users/${id}/execute-actions-email?lifespan=604800&client_id=crm&redirect_uri=${encodeURIComponent(home.href)}`, ['VERIFY_EMAIL', 'webauthn-register-passwordless']);
+      if (id) await call('PUT', `/users/${id}/execute-actions-email?lifespan=604800&client_id=${p.to ? 'crm-pages' : 'crm'}&redirect_uri=${encodeURIComponent(p.to ?? home.href)}`, ['VERIFY_EMAIL', 'webauthn-register-passwordless']);
+    },
+    async forget(p) {
+      for (const u of await (await call('GET', `/users?email=${encodeURIComponent(p.email)}&exact=true`)).json() as { id: string; email?: string }[]) if (u.email?.toLowerCase() === p.email.toLowerCase()) await call('DELETE', `/users/${u.id}`, undefined, [404]);
     },
     async connect(p) {
       const alias = aliasOf(p), config = configOf(p);

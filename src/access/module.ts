@@ -31,6 +31,10 @@ async function workOut(tx: Tx, e: Event): Promise<void> {
   const kinds = new Set(of('sharing_rule').flatMap((c) => (c.field === 'record_type' ? [c.from, c.to] : c.field === 'removed' ? [(c.from as { record_type?: string }).record_type] : [])).filter((x): x is string => typeof x === 'string'));
   for (const id of new Set(of('sharing_rule').map((c) => c.record.id))) { const r = (await tx.query<{ record_type: string }>('select record_type from app.sharing_rule where id::text = $1', [id])).rows[0]; if (r) kinds.add(r.record_type); }
   for (const kind of kinds) await wholeKind(tx, kind, e.run);
+  // Somebody joined or left a queue, or a role may answer cases from now on.
+  const queues = [...new Set(of('queue_member').map((c) => c.record.id.split('/')[0]!))], byRole = of('role').some((c) => c.field === 'actions');
+  const cases = queues.length || byRole ? (await tx.query<{ id: string }>(`select c.id from app.support_case c where c.queue_id = any ($1::uuid[])${byRole ? ' or (c.queue_id is not null and not exists (select 1 from app.queue_member m where m.queue_id = c.queue_id))' : ''} limit ${MANY + 1}`, [queues])).rows.map((r) => r.id) : [];
+  if (cases.length > MANY) for (const kind of ['support_case', 'account']) await wholeKind(tx, kind, e.run); else if (cases.length) await refresh(tx, 'support_case', cases);
   // Records whose owner, company or team changed. A company that a deal left has to be worked out too.
   const touched = new Map<string, Set<string>>(), before = new Set<string>(), add = (type: string, id: string) => touched.set(type, (touched.get(type) ?? new Set()).add(id));
   for (const c of list) {
@@ -40,7 +44,7 @@ async function workOut(tx: Tx, e: Event): Promise<void> {
     if (c.record.type === 'account_contact') add('contact', parts[1]!);
     if (c.record.type === 'account_territory') add('account', parts[0]!);
     if ((REACHED.has(c.record.type) || (isCustom(c.record.type) && c.record.id.length === 36)) && MATTERS(c)) add(c.record.type, c.record.id);
-    if (c.field === 'account_id' && (c.record.type === 'deal' || c.record.type === 'support_case')) for (const a of uuids(c.from)) before.add(a);
+    if (c.field === 'account_id' && (c.record.type === 'deal' || c.record.type === 'support_case') || c.field === 'contact_id' && c.record.type === 'support_case') for (const a of uuids(c.from)) before.add(a);
   }
   if (e.record && (REACHED.has(e.record.type) || isCustom(e.record.type))) add(e.record.type, e.record.id);
   for (const [type, ids] of touched) await refresh(tx, type, [...ids], type === 'deal' || type === 'support_case' ? [...before] : []);
@@ -49,7 +53,10 @@ async function workOut(tx: Tx, e: Event): Promise<void> {
 const MATTERS = (c: Change) => !c.quiet || c.field === 'owner_id';
 async function wholeKind(tx: Tx, kind: string, run: string): Promise<void> {
   const n = (await tx.query<{ n: number }>(`select count(*)::int as n from (select 1 from app."${tableOf(kind)}" ${isCustom(kind) ? 'where object_type = $1' : ''} limit ${MANY + 1}) x`, isCustom(kind) ? [kind] : [])).rows[0]!.n;
-  if (n > MANY) await queue(tx, 'access.rebuild', { kind }, { run: run.length === 36 ? run : null }); else await rebuildAccess(tx, kind, null);
+  if (n > MANY) { await queue(tx, 'access.rebuild', { kind }, { run: run.length === 36 ? run : null }); return; }
+  await rebuildAccess(tx, kind, null);
+  // Whoever reaches a company reaches its people.
+  if (kind === 'account') await wholeKind(tx, 'contact', run);
 }
 
 /** Looks into the DNS of each domain. Every ten minutes on the first day, then every hour, for two weeks. */
@@ -83,7 +90,7 @@ export const access: Module = {
   actions: [inviteUser, updateUser, deactivateUser, createRole, updateRole, shareRecord, unshareRecord, saveSharingRule, deleteSharingRule, saveTeam, mapGroup, setProvider, setSignInRules, endSession, askSupport, allowSupport, endSupport],
   questions: [explainAccess, whoAmI],
   listeners: [
-    { name: 'access: work out who sees what', module: 'access', on: ['record.owner_changed', 'access.changed', 'user.changed', 'territory.applied', 'record.merged', 'deal.created', 'deal.changed', 'tenant.created', 'account.*', 'contact.*', 'lead.*', 'case.*', 'record.*'], within: 5, run: workOut },
+    { name: 'access: work out who sees what', module: 'access', on: ['record.owner_changed', 'access.changed', 'user.changed', 'territory.applied', 'record.merged', 'deal.created', 'deal.changed', 'tenant.created', 'account.*', 'contact.*', 'lead.*', 'case.*', 'record.*', 'service.changed'], within: 5, run: workOut },
     { name: 'access: apply a block', module: 'access', on: ['tenant.changed', 'tenant.closing'], within: 5, run: (tx) => noticeChange(tx, null) },
     { name: 'access: end sessions of somebody who left', module: 'access', on: ['user.deactivated'], within: 5, async run(tx, e) {
       if (!e.record) return;
@@ -105,7 +112,7 @@ export const access: Module = {
     { kind: 'access.rebuild', module: 'access', async part(tx, job) {
       const { kind } = job.input as { kind: string }, after = (job.cursor as { after?: string }).after ?? '00000000-0000-0000-0000-000000000000';
       const ids = (await tx.query<{ id: string }>(`select id from app."${tableOf(kind)}" where id > $1 ${isCustom(kind) ? 'and object_type = $2' : ''} order by id limit 5000`, isCustom(kind) ? [after, kind] : [after])).rows.map((r) => r.id);
-      if (!ids.length) return { finished: true };
+      if (!ids.length) { if (kind === 'account') await wholeKind(tx, 'contact', ''); return { finished: true }; }
       await rebuildAccess(tx, kind, ids);
       return { did: ids.length, cursor: { after: ids.at(-1) } };
     } },

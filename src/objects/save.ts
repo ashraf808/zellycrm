@@ -16,6 +16,8 @@ export interface SaveOptions {
   source?: { name: string; id?: string };
   /** Values that come in from outside may miss a field that the admin wants. The record is saved, and the gap shows up in the list of things to repair. */
   lenient?: boolean;
+  /** Somebody outside waits for an answer, such as a customer who wrote. No rule of the admin may stop the record. */
+  always?: boolean;
 }
 type Values = Record<string, unknown>;
 
@@ -135,7 +137,7 @@ export async function createRecord(w: Work, type: string, values: Values, opt: S
   const table = tableOf(type), defs = await fieldsOf(w.tx, type), has = tables[table].columns;
   const given = await read(w, type, null, values, defs, (values.country as string | undefined) ?? null);
   const missing = [...defs.values()].filter((d) => d.needed && !d.fixed && !opt.columns?.[d.name] && (given.get(d) === null || given.get(d) === undefined) && !(d.name === 'owner_id' && w.by));
-  const must = missing.filter((d) => !opt.lenient || KINDS[type]?.fields.some((f) => f.name === d.name && f.needed) || d.name === 'name');
+  const must = missing.filter((d) => !(opt.lenient || opt.always) || KINDS[type]?.fields.some((f) => f.name === d.name && f.needed) || d.name === 'name');
   if (must.length) throw broken(`${must.map((d) => d.label).join(', ')}: needed for a new ${nameOf(type)}`, must.map((d) => ({ field: d.name, why: 'is needed' })));
   const { columns, custom } = toColumns(type, given, values);
   if ('owner_id' in has && !('owner_id' in columns)) columns.owner_id = w.by;
@@ -145,7 +147,7 @@ export async function createRecord(w: Work, type: string, values: Values, opt: S
   const row = await saved(w.tx, type, id), again = formulas(defs, row, now), late = Object.fromEntries(Object.entries(again).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(row[k] ?? null)));
   if (Object.keys(late).length) await w.set(table, id, { custom: late } as Partial<Tables[typeof table]>, { into: 'custom', quiet: true, ...(isCustom(type) ? { as: type } : {}) });
   await sideRows(w, type, id, defs, null, { ...row, ...late }, opt);
-  await rules(w, type, id);
+  if (!opt.always) await rules(w, type, id);
   return id;
 }
 /** The record as everybody sees it, inside this transaction. */
@@ -163,7 +165,7 @@ export async function changeRecord(w: Work, type: string, id: string, change: Va
   const put = { ...columns, ...opt.columns, ...(Object.keys(custom).length ? { custom } : {}) };
   await w.set(table, id, put as Partial<Tables[typeof table]>, { version: opt.version, ...(Object.keys(custom).length ? { into: 'custom' } : {}), ...as });
   await sideRows(w, type, id, defs, was, await saved(w.tx, type, id), opt);
-  await rules(w, type, id);
+  if (!opt.always) await rules(w, type, id);
 }
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), nothing = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 /** Fields of a request that the saved record doesn't have, or has although they should be empty. The journal compares the values themselves in the database. */

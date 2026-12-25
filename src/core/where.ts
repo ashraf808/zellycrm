@@ -20,6 +20,8 @@ const ofType = (t: string): Sort => (t === 'uuid' ? 'id' : t.endsWith('[]') ? 'l
 const kindOf = (is: Sort): FieldKind => ({ text: 'text', number: 'number', date: 'date', time: 'time', bool: 'yes or no', id: 'link', list: 'choices' } as const)[is];
 const HIDDEN = new Set(['tenant_id', 'key_hash', 'secret_hash', 'wrapped', 'wrapped_key', 'secret_name', 'sealed', 'custom']);
 const LAST = new Set(['account', 'contact', 'lead', 'deal', 'support_case']);
+/** Fields that are worked out while a list is read. They stand in no column. */
+export const COMPUTED: ReadonlySet<string> = new Set(['last_activity_at', 'last_reply_at', 'next_due_at']);
 
 /** What a person may see of a linked record, as a condition over the row that it names. Without it nothing is filtered. */
 export type Guard = (type: string, row: string) => string;
@@ -36,6 +38,8 @@ export function columnOf(type: string, name: string, extra: ReadonlyMap<string, 
   if (name === 'last_activity_at' && LAST.has(type) && row === 'r') return { sql: `(select max(a.happened_at) from app.activity_link l join app.activity a on a.tenant_id = l.tenant_id and a.id = l.activity_id where l.record_type = '${type}' and l.record_id = r.id and a.happened_at <= now())`, is: 'time', label: 'Last contact', kind: 'time' };
   // Our side wrote, called or met them. A draft that nobody sent and an entry in the diary for next week don't count.
   if (name === 'last_reply_at' && LAST.has(type) && row === 'r') return { sql: `(select max(a.happened_at) from app.activity_link l join app.activity a on a.tenant_id = l.tenant_id and a.id = l.activity_id where l.record_type = '${type}' and l.record_id = r.id and not a.from_outside and a.kind in ('email', 'call', 'meeting', 'message') and (a.kind <> 'email' or a.done_at is not null) and a.happened_at <= now())`, is: 'time', label: 'Last answer', kind: 'time' };
+  // The next moment by which a case needs something: the first answer, or the solution. Empty while its clocks stand still.
+  if (name === 'next_due_at' && type === 'support_case' && row === 'r') return { sql: `(select min(k.due_at) from app.case_clock k where k.tenant_id = r.tenant_id and k.case_id = r.id and k.met_at is null and k.running_since is not null)`, is: 'time', label: 'Due', kind: 'time' };
   const i = name.indexOf('.');
   if (i < 0 || row !== 'r') return undefined;
   const head = name.slice(0, i), rest = name.slice(i + 1), link = KINDS[type]?.fields.find((f) => f.kind === 'link' && (f.name === `${head}_id` || f.name === head)), to = link?.to;

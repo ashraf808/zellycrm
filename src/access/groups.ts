@@ -36,11 +36,17 @@ const REASONS: Readonly<Record<string, readonly string[]>> = {
     `select d.account_id, d.owner_id, 'read', 'has a deal there' from app.deal d where d.deleted_at is null and d.owner_id is not null and ($1::uuid[] is null or d.account_id = any ($1))`,
     `select d.account_id, m.user_id, 'read', 'works on a deal there' from app.deal d join app.deal_member m on m.deal_id = d.id where d.deleted_at is null and ($1::uuid[] is null or d.account_id = any ($1))`,
     `select c.account_id, c.owner_id, 'read', 'has a case there' from app.support_case c where c.deleted_at is null and c.owner_id is not null and c.account_id is not null and ($1::uuid[] is null or c.account_id = any ($1))`,
+    // Whoever may take a case out of a queue has to know whose case it is, for as long as it isn't closed.
+    `select c.account_id, m.user_id, 'read', 'works on a case there' from app.support_case c join app.queue_member m on m.queue_id = c.queue_id where c.deleted_at is null and c.status <> 'closed' and c.account_id is not null and ($1::uuid[] is null or c.account_id = any ($1))`,
+    `select c.account_id, r.id, 'read', 'works on a case there' from app.support_case c join app.role r on r.actions && array['*', 'case.*', 'case.reply'] where c.deleted_at is null and c.status <> 'closed' and c.queue_id is not null and c.account_id is not null and not exists (select 1 from app.queue_member m where m.queue_id = c.queue_id) and ($1::uuid[] is null or c.account_id = any ($1))`,
     `select t.account_id, t.territory_id, 'write', 'territory' from app.account_territory t where (t.to_day is null or t.to_day >= current_date) and t.from_day <= current_date and ($1::uuid[] is null or t.account_id = any ($1))`,
   ],
   contact: [
     `select l.contact_id, a.owner_id, 'write', 'works at a company of theirs' from app.account_contact l join app.account a on a.id = l.account_id where a.deleted_at is null and a.owner_id is not null and ($1::uuid[] is null or l.contact_id = any ($1))`,
     `select l.contact_id, x.group_id, x.access, 'company: ' || x.why from app.account_contact l join app.record_access x on x.record_type = 'account' and x.record_id = l.account_id where $1::uuid[] is null or l.contact_id = any ($1)`,
+    `select c.contact_id, c.owner_id, 'read', 'has a case of theirs' from app.support_case c where c.deleted_at is null and c.owner_id is not null and c.contact_id is not null and ($1::uuid[] is null or c.contact_id = any ($1))`,
+    `select c.contact_id, m.user_id, 'read', 'works on a case of theirs' from app.support_case c join app.queue_member m on m.queue_id = c.queue_id where c.deleted_at is null and c.status <> 'closed' and c.contact_id is not null and ($1::uuid[] is null or c.contact_id = any ($1))`,
+    `select c.contact_id, r.id, 'read', 'works on a case of theirs' from app.support_case c join app.role r on r.actions && array['*', 'case.*', 'case.reply'] where c.deleted_at is null and c.status <> 'closed' and c.queue_id is not null and c.contact_id is not null and not exists (select 1 from app.queue_member m where m.queue_id = c.queue_id) and ($1::uuid[] is null or c.contact_id = any ($1))`,
   ],
   deal: [
     `select m.deal_id, m.user_id, m.access, 'team of the deal' from app.deal_member m where $1::uuid[] is null or m.deal_id = any ($1)`,
@@ -50,6 +56,8 @@ const REASONS: Readonly<Record<string, readonly string[]>> = {
   support_case: [
     `select c.id, a.owner_id, 'read', 'owns the company' from app.support_case c join app.account a on a.id = c.account_id where a.owner_id is not null and a.deleted_at is null and ($1::uuid[] is null or c.id = any ($1))`,
     `select c.id, m.user_id, 'write', 'works in the queue' from app.support_case c join app.queue_member m on m.queue_id = c.queue_id where $1::uuid[] is null or c.id = any ($1)`,
+    // A queue where nobody is named belongs to everybody who may answer cases.
+    `select c.id, r.id, 'write', 'works in the queue' from app.support_case c join app.role r on r.actions && array['*', 'case.*', 'case.reply'] where c.queue_id is not null and not exists (select 1 from app.queue_member m where m.queue_id = c.queue_id) and ($1::uuid[] is null or c.id = any ($1))`,
   ],
 };
 /** Works out for these records which groups reach them, or for all records of the kind. Gives back how many entries went and came. */
@@ -71,8 +79,13 @@ async function dependents(tx: Tx, type: string, ids: readonly string[]): Promise
 const accountsOf = async (tx: Tx, type: 'deal' | 'support_case', ids: readonly string[]): Promise<string[]> => (await tx.query<{ id: string }>(`select distinct account_id as id from app."${type}" where id = any ($1::uuid[]) and account_id is not null`, [ids])).rows.map((r) => r.id);
 
 
-/** Brings everything up to date that these records touch. before: companies that a record belonged to until now. */
+/** Brings everything up to date that these records touch. before: companies and people that a record belonged to until now. */
 export async function refresh(tx: Tx, type: string, ids: readonly string[], before: readonly string[] = []): Promise<void> {
+  await reach(tx, type, ids, before);
+  // A person can write to us without any company, so the people of a case are looked at by themselves.
+  if (type === 'support_case') await rebuildAccess(tx, 'contact', (await tx.query<{ id: string }>('select distinct contact_id as id from app.support_case where id = any ($1::uuid[]) and contact_id is not null union select id from app.contact where id = any ($2::uuid[])', [ids, before])).rows.map((r) => r.id));
+}
+async function reach(tx: Tx, type: string, ids: readonly string[], before: readonly string[]): Promise<void> {
   if (ALSO_GIVEN.has(type)) { await rebuildAccess(tx, type, ids); return; }
   if (!REACHED.has(type) && !isCustom(type)) return;
   const accounts = new Set(type === 'account' ? ids : type === 'deal' || type === 'support_case' ? [...(await accountsOf(tx, type, ids)), ...before] : []);

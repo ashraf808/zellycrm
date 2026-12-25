@@ -11,6 +11,7 @@ import { Runtime } from '../../src/core/runtime.ts';
 import { settle } from '../../src/core/jobs.ts';
 import { PARSERS } from '../../src/core/values.ts';
 import { migratePostgres, openPostgres } from '../../src/database.ts';
+import { links } from '../../src/links.ts';
 import { modules, permissions } from '../../src/registry.ts';
 import { sealedVault } from '../../src/vault.ts';
 
@@ -35,6 +36,9 @@ export interface Back { exec(sql: string): Promise<unknown>; query<R = any>(sql:
 export interface World { pg: Back; db: Db; rt: Runtime; /** Questions outside of every customer, as the sign-in asks them. */ plain<R>(sql: string, params?: unknown[]): Promise<R[]>; close(): Promise<void> }
 /** The main key of the tests. */
 const KEY = Buffer.alloc(32, 7).toString('base64');
+/** The same text with one letter changed, for keys and links that have to be refused. It never stays the same by chance: the last letter of such a text may carry bits that nobody reads, so it is one further inside. */
+export const spoiled = (text: string): string => `${text.slice(0, -4)}${text.at(-4) === 'x' ? 'y' : 'x'}${text.slice(-3)}`;
+export const pages = links('https://pages.example.test', 'https://crm.example.test', KEY);
 
 /** The same tests against a real server: CRM_TEST_DATABASE_URL names its owner. Each test file gets a database of its own. */
 const SERVER = process.env.CRM_TEST_DATABASE_URL;
@@ -46,7 +50,7 @@ async function onServer(url: string, ports: Partial<Ports>): Promise<World> {
   await owner.query(`create database ${name} template ${pattern}`); await owner.query('select pg_advisory_unlock(724050)');
   const back = new pg.Client({ connectionString: at(name), options: '-c timezone=UTC', types: { getTypeParser: (oid: number, format?: 'text' | 'binary') => PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text') } as never }); await back.connect(); await back.query('set role crm_app');
   const base = await openPostgres(at(name), { most: 6 });
-  return { pg: { exec: (sql) => back.query(sql), query: (sql, params) => back.query(sql, params) as never }, db: base.db, plain: base.plain, rt: new Runtime(base.db, permissions, modules, { sanctions: LISTS, vault: sealedVault(base.plain, KEY), ...ports }),
+  return { pg: { exec: (sql) => back.query(sql), query: (sql, params) => back.query(sql, params) as never }, db: base.db, plain: base.plain, rt: new Runtime(base.db, permissions, modules, { sanctions: LISTS, vault: sealedVault(base.plain, KEY), pages, ...ports }),
     async close() { await known(back as never); await base.close(); await back.end(); await owner.query(`drop database ${name} with (force)`); await owner.end(); } };
 }
 export async function world(ports: Partial<Ports> = {}): Promise<World> {
@@ -55,7 +59,7 @@ export async function world(ports: Partial<Ports> = {}): Promise<World> {
   await pg.exec(`set timezone to 'UTC'; set role crm_app`);
   const db: Db = { transaction: (work) => pg.transaction((tx) => work({ query: (sql, params) => tx.query(sql, params) as never })) };
   const plain = async <R>(sql: string, params: unknown[] = []): Promise<R[]> => (await pg.query<R>(sql, params)).rows;
-  return { pg, db, plain, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, vault: sealedVault(plain, KEY), ...ports }), async close() { await known({ query: (sql) => pg.exec(sql).then((r) => ({ rows: r.at(-1)?.rows ?? [] })) }); await pg.close(); } };
+  return { pg, db, plain, rt: new Runtime(db, permissions, modules, { sanctions: LISTS, vault: sealedVault(plain, KEY), pages, ...ports }), async close() { await known({ query: (sql) => pg.exec(sql).then((r) => ({ rows: r.at(-1)?.rows ?? [] })) }); await pg.close(); } };
 }
 /** Every event that was sent has to be on the list that automations and other programs choose from. */
 async function known(back: { query(sql: string): Promise<{ rows: any[] }> }): Promise<void> {

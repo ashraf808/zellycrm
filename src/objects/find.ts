@@ -9,7 +9,7 @@ import { fieldsOf as named, type Filter, type MaybeFilter } from '../core/filter
 import { columnsOf, KINDS, present, titles, whoIs } from '../core/kinds.ts';
 import { isCustom, nameOf, tableOf } from '../core/names.ts';
 import { tables } from '../core/tables.ts';
-import { alive, columnOf, dense, extraFields, where, type Column, type Extra, type Guard, type Sort } from '../core/where.ts';
+import { alive, columnOf, COMPUTED, dense, extraFields, where, type Column, type Extra, type Guard, type Sort } from '../core/where.ts';
 import { fieldsOf, type Def } from './fields.ts';
 import { canBeFound, search } from './search.ts';
 
@@ -108,12 +108,12 @@ export async function find(tx: Tx, userId: string, q: Find, action = 'record.fin
       select r.*, top.k::text as "#k", r.id::text as "#i" from top join app."${s.table}" r on r.id = top.id ${order('top.k', 'top.id')}`;
   } else sql = `select r.*, (${col.sql})::text as "#k", (${tieSql})::text as "#i" from app."${s.table}" r where ${cond}${more} and ${s.may} ${order(col.sql, tieSql)} limit ${n}`;
   const rows = (await tx.query<Row>(...dense(sql, s.params))).rows, page = rows.slice(0, limit), end = rows.length > limit ? page.at(-1) : undefined;
-  const wide = (q.columns ?? []).filter((c) => c.includes('.') || c === 'last_activity_at').map((c) => ({ name: c, col: s.open(c, 'columns') })), far = new Map<string, Row>();
+  const wide = (q.columns ?? []).filter((c) => c.includes('.') || COMPUTED.has(c)).map((c) => ({ name: c, col: s.open(c, 'columns') })), far = new Map<string, Row>();
   if (wide.length && page.length) {
     const sql2 = `select r.id::text as id${wide.map((w, i) => `, ${w.col.is === 'date' ? `(${w.col.sql})::text` : w.col.sql} as "c${i}"`).join('')} from app."${s.table}" r where r.id = any (${s.p(page.map((r) => r['#i']))}::uuid[])`;
     for (const r of (await tx.query<Row>(...dense(sql2, s.params))).rows) far.set(String(r.id), Object.fromEntries(wide.map((w, i) => [w.name, r[`c${i}`] ?? null])));
   }
-  for (const c of q.columns ?? []) if (!c.includes('.') && c !== 'last_activity_at' && c !== 'version') s.column(c, 'columns');
+  for (const c of q.columns ?? []) if (!c.includes('.') && !COMPUTED.has(c) && c !== 'version') s.column(c, 'columns');
   const shown = await showRows(tx, userId, s.v, s.type, page.map((r) => { const { '#k': _k, '#i': i, ...row } = r; return { id: String(i), row: { ...present(s.type, row), ...far.get(String(i)) } }; }), q.columns);
   return { rows: shown, ...(end ? { next: pageAfter([end['#k'] ?? null, end['#i']]) } : {}), ...count };
 }
@@ -185,7 +185,7 @@ export async function follow(tx: Tx, ref: Ref): Promise<Ref> {
   for (let i = 0; i < 10; i += 1) { const r = (await tx.query<{ id: string }>('select new_id as id from app.record_redirect where record_type = $1 and old_id = $2', [at.type, at.id])).rows[0]; if (!r) return at; at = { type: at.type, id: r.id }; }
   return at;
 }
-export interface Moment { at: string; kind: string; words: string; by: Ref; source?: Ref }
+export interface Moment { at: string; kind: string; words: string; by: Ref; source?: Ref; /** What changed, so that a screen can show it in the language and the time zone of its reader. */ change?: { field: string; label: string; from: unknown; to: unknown } }
 const show = (v: unknown): string => (v === null || v === undefined || v === '' ? 'nothing' : typeof v === 'object' ? ('amount' in v ? `${(v as { amount: string }).amount} ${(v as { currency?: string }).currency ?? ''}`.trim() : JSON.stringify(v)) : String(v));
 
 export interface Said { record: Ref; field: string; label: string; from: string; to: string }
@@ -211,11 +211,13 @@ export async function timeline(tx: Tx, userId: string, ref: Ref, limit = 50): Pr
   const hide = await hiderFor(tx, userId, [ref]), defs = await fieldsOf(tx, ref.type), open = changes.filter((c) => !hide(ref, c.field)), linked: Ref[] = [];
   for (const c of open) { const d = defs.get(c.field); if (d?.kind === 'link' && d.to) for (const x of [c.was, c.is_now]) if (typeof x === 'string') linked.push({ type: d.to, id: x }); }
   const reach = await reachOf(tx, v, linked), names = await titles(tx, linked.filter((x) => reach.has(`${x.type} ${x.id}`)));
-  const word = (field: string, x: unknown) => { const d = defs.get(field); return d?.kind === 'link' && typeof x === 'string' ? names.get(`${d.to ?? ''} ${x}`) ?? 'a record you can\'t see' : show(x); };
+  const link = (field: string, x: unknown): string | undefined => { const d = defs.get(field); return d?.kind === 'link' && d.to && typeof x === 'string' ? d.to : undefined; };
+  const word = (field: string, x: unknown) => { const to = link(field, x); return to ? names.get(`${to} ${x as string}`) ?? 'a record you can\'t see' : show(x); };
+  const value = (field: string, x: unknown) => { const to = link(field, x), name = to && names.get(`${to} ${x as string}`); return to ? (name ? { type: to, id: x, name } : { type: to }) : typeof x === 'string' ? x.slice(0, 500) : x ?? null; };
   const who = await whoIs(tx, [...entries.map((e) => ({ kind: 'person', id: e.owner })), ...open.map((c) => ({ kind: c.by_kind, id: c.by_id })), ...files.map((f) => ({ kind: 'person', id: f.made_by }))]), nobody: Ref = { type: 'system', id: '00000000-0000-0000-0000-000000000000', name: 'The product' };
   return [
     ...entries.map((e): Moment => ({ at: e.at, kind: e.kind, words: [e.subject, e.body].filter(Boolean).join('\n').slice(0, 500) || e.kind, by: (e.owner && who.get(e.owner)) || nobody, source: { type: 'activity', id: e.id } })),
-    ...open.map((c): Moment => ({ at: c.at, kind: 'change', words: `${defs.get(c.field)?.label ?? c.field}: ${word(c.field, c.was)} → ${word(c.field, c.is_now)}`.slice(0, 500), by: (c.by_id && who.get(c.by_id)) || nobody })),
+    ...open.map((c): Moment => ({ at: c.at, kind: 'change', words: `${defs.get(c.field)?.label ?? c.field}: ${word(c.field, c.was)} → ${word(c.field, c.is_now)}`.slice(0, 500), by: (c.by_id && who.get(c.by_id)) || nobody, change: { field: c.field, label: defs.get(c.field)?.label ?? c.field, from: value(c.field, c.was), to: value(c.field, c.is_now) } })),
     ...files.map((f): Moment => ({ at: f.at, kind: 'file', words: f.name, by: (f.made_by && who.get(f.made_by)) || nobody, source: { type: 'file', id: f.id } })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
 }

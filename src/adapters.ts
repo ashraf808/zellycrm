@@ -7,6 +7,7 @@ import type { Ports } from './core/action.ts';
 import { outward } from './core/outward.ts';
 import { clamav, folderStore } from './files.ts';
 import { keycloak } from './keycloak.ts';
+import { links } from './links.ts';
 import type { Rates } from './sales/module.ts';
 import type { NameList } from './tenants/sanctions.ts';
 import { sealedVault } from './vault.ts';
@@ -38,7 +39,7 @@ export const names = { async txt(name: string): Promise<string[]> { try { return
 
 export interface Adapters { ports: Partial<Ports>; /** The server for files in a folder, when there is one. */ files?: ReturnType<typeof folderStore>['answer'] }
 export async function adapters(c: Config, plain: Plain, env: Readonly<Record<string, string | undefined>> = process.env): Promise<Adapters> {
-  const ports: Partial<Ports> = { vault: sealedVault(plain, c.mainKey), outward: outward(c.openHosts), names, rates: ecbRates() };
+  const ports: Partial<Ports> = { vault: sealedVault(plain, c.mainKey), outward: outward(c.openHosts), names, rates: ecbRates(), pages: links(c.publicAddress.href, c.address.href, c.mainKey) };
   let files: Adapters['files'];
   if (c.files.startsWith('folder:')) { const f = folderStore(c.files.slice(7), c.filesAddress, c.mainKey); ports.files = f.store; files = f.answer; }
   else if (c.files.startsWith('s3:')) ports.files = await (await import('./s3.ts')).s3Store(c.files, env);

@@ -103,6 +103,12 @@ describe('people and roles', () => {
     const log = await c.ask('audit.search', { from: '2020-01-01T00:00:00Z', to: '2100-01-01T00:00:00Z', action: 'team.save' });
     expect(log.entries[0]).toMatchObject({ outcome: 'refused', by: { id: c.people.rina, name: 'Rina' } });
   });
+  it('lets a rule about companies reach their people as well, and takes both away again', async () => {
+    const c = await customer(w, { ben: 'Service' }), firm = await c.make('account.create', { name: 'Berlin Boats', country: 'DE' }), eva = await c.make('contact.create', { name: 'Eva', email: 'eva@boats.example', accountIds: [firm] }), service = (await c.sql<{ id: string }>(`select id from app.role where name = 'Service'`))[0]!.id; await c.settle();
+    const sees = () => Promise.all(([['account', firm], ['contact', eva]] as const).map(async ([type, id]) => { try { return Boolean((await c.ask('record.get', { type, id }, 'ben')).record.id); } catch { return false; } })); expect(await sees()).toEqual([false, false]);
+    const rule = await c.make('sharing_rule.save', { type: 'account', name: 'Germany', when: { field: 'country', is: '=', value: 'DE' }, shareWith: { type: 'role', id: service }, access: 'read' }); await c.settle(); expect(await sees()).toEqual([true, true]);
+    await c.act('sharing_rule.delete', { ruleId: rule }); await c.settle(); expect(await sees()).toEqual([false, false]);
+  });
   it('never puts a secret into the sign-in settings', async () => {
     const c = await customer(w);
     expect(await refused(c.act('sign_in.set_provider', { kind: 'oidc', name: 'Company', domains: ['example.test'], settings: { issuer: 'https://id.example.test', clientId: 'crm', clientSecret: 'abc' } }))).toMatchObject({ code: 'input_wrong' });

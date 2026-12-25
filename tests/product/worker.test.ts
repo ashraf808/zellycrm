@@ -9,11 +9,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { folderStore } from '../../src/files.ts';
 import type { Ports } from '../../src/core/action.ts';
 import { worker, type Worker } from '../../src/worker.ts';
-import { customer, world, type World } from './world.ts';
+import { customer, spoiled, world, type World } from './world.ts';
 
 const invited: Parameters<Ports['identity']['invite']>[0][] = []; let down = false, slow = 0;
 let w: World; const running: Worker[] = [], lines: string[] = [];
-beforeAll(async () => { w = await world({ identity: { async invite(p) { if (down) throw new Error('away'); if (slow) await new Promise((ok) => setTimeout(ok, slow)); invited.push(p); }, async connect() {}, async disconnect() {} } }); });
+beforeAll(async () => { w = await world({ identity: { async invite(p) { if (down) throw new Error('away'); if (slow) await new Promise((ok) => setTimeout(ok, slow)); invited.push(p); }, async forget() {}, async connect() {}, async disconnect() {} } }); });
 afterEach(async () => { await Promise.all(running.splice(0).map((x) => x.stop())); invited.length = 0; down = false; slow = 0; lines.length = 0; });
 afterAll(() => w.close());
 const begin = (sweepSeconds = 0.2): Worker => { const x = worker({ rt: w.rt, plain: w.plain, sweepSeconds, log: (level, what, more) => { if (level !== 'info') lines.push(`${what} ${JSON.stringify(more)}`); } }); running.push(x); return x; };
@@ -64,7 +64,7 @@ describe('files in a folder', () => {
     expect(Buffer.from(await f.store.get(at)).toString()).toBe('a small file'); expect(Buffer.from(await f.store.get(at, 2, 7)).toString()).toBe('small'); expect((await f.store.get(at, 100, 200)).length).toBe(0);
     const link = await f.store.link(at, 'Größe "1".txt', 'text/plain', 60), r = await fetch(link); expect(r.status).toBe(200); expect(await r.text()).toBe('a small file');
     expect(r.headers.get('content-disposition')).toBe(`inline; filename*=UTF-8''Gr%C3%B6%C3%9Fe%20%221%22.txt`); expect(r.headers.get('x-content-type-options')).toBe('nosniff'); expect(r.headers.get('content-security-policy')).toContain('sandbox');
-    expect((await fetch(await f.store.link(at, 'x.txt', 'text/plain', -1))).status).toBe(404); expect((await fetch(`${link.slice(0, -3)}abc`)).status).toBe(404); expect((await fetch(new URL('/file/', address))).status).toBe(404);
+    expect((await fetch(await f.store.link(at, 'x.txt', 'text/plain', -1))).status).toBe(404); expect((await fetch(spoiled(link))).status).toBe(404); expect((await fetch(new URL('/file/', address))).status).toBe(404);
     await f.store.remove(at); expect((await fetch(link)).status).toBe(404); await f.store.remove(at);
   });
   it('never lets a page or a script run', async () => {

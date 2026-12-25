@@ -12,8 +12,14 @@ type Mini = string | { [k: string]: Mini } | [{ [k: string]: Mini }];
 function mini(s: Schema): Mini {
   if (typeof s.is === 'string') return s.is;
   if (s.enum) return (s.enum as string[]).join('|');
-  const any = (s.anyOf ?? s.oneOf) as Schema[] | undefined; if (any) return mini(any.find((x) => x.type !== 'null') ?? any[0]!);
-  if (s.type === 'array') { const inner = mini(s.items ?? {}); return typeof inner === 'object' && !Array.isArray(inner) ? [inner] : inner === 'id' ? 'ids' : 'list'; }
+  const any = (s.anyOf ?? s.oneOf) as Schema[] | undefined;
+  if (any) {
+    // Rows of several sorts, such as the steps of a macro: {"|": "do", "note": {…}, "task": {…}}. The word in "|" says which field holds the sort.
+    const sorts = any.filter((x) => x.type !== 'null'), of = (x: Schema) => (x.properties ?? {}) as Record<string, Schema>, key = sorts.length > 1 ? Object.keys(of(sorts[0]!)).find((k) => sorts.every((x) => of(x)[k]?.const !== undefined)) : undefined;
+    if (key) return { '|': key, ...Object.fromEntries(sorts.map((x) => { const { [key]: sort, ...rest } = of(x); return [String(sort!.const), mini({ ...x, properties: rest })]; })) };
+    return mini(sorts[0] ?? any[0]!);
+  }
+  if (s.type === 'array') { const inner = mini(s.items ?? {}); return typeof inner === 'object' && !Array.isArray(inner) ? [inner] : inner === 'id' ? 'ids' : typeof inner === 'string' && inner.includes('|') ? `${inner}[]` : 'list'; }
   if (s.type === 'object' && s.properties) return Object.fromEntries(Object.entries(s.properties as Record<string, Schema>).map(([k, v]) => [s.required?.includes(k) ? k : `${k}?`, mini(v)]));
   return s.type === 'string' ? (s.format === 'uuid' ? 'id' : s.format === 'date' ? 'date' : 'text') : s.type === 'integer' ? 'int' : s.type === 'number' ? 'number' : s.type === 'boolean' ? 'bool' : 'map';
 }

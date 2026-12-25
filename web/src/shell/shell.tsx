@@ -1,5 +1,5 @@
 // The frame around every screen: where to go on the left, find and do at the top, and the screen itself.
-import { Bot, ChartNoAxesColumn, CircleCheckBig, CloudOff, ListTodo, LogOut, Menu as Lines, MessageSquareText, ScrollText, Search, Settings2, Sprout } from 'lucide-react';
+import { BookOpen, Bot, ChartNoAxesColumn, CircleCheckBig, CloudOff, ListTodo, LogOut, Menu as Lines, MessageSquareText, ScrollText, Search, Settings2, Sprout } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { signOut } from '../data/api.ts';
 import { useDefs } from '../data/defs.tsx';
@@ -16,11 +16,11 @@ export const theme = { now: (): Theme => (localStorage.getItem('theme') as Theme
 export const useWaiting = (): number => useAsk<{ waiting: unknown[] }>('approval.list', { limit: 100 }, ['approval', 'approval_request']).value?.waiting.length ?? 0;
 /** Where this person can go. A kind of record that the role never shows isn't in the list. */
 export function usePlaces(): { screens: { to: string; words: string; icon: Icon; count?: number }[]; records: { to: string; words: string; icon: Icon }[]; admin: boolean } {
-  const w = useWords(), d = useDefs(), waiting = useWaiting(), can = (l: string[]) => l.some((a) => d.may(a)), admin = can(['user.invite', 'field.create', 'role.update', 'price.set', 'routing_rule.save', 'team.save', 'webhook.save']);
+  const w = useWords(), d = useDefs(), waiting = useWaiting(), can = (l: string[]) => l.some((a) => d.may(a)), admin = can(['user.invite', 'field.create', 'role.update', 'price.set', 'routing_rule.save', 'team.save', 'webhook.save', 'queue.save', 'macro.save', 'work_hours.save']);
   const kinds = [...ORDER.filter((k) => d.kinds.has(k)), ...[...d.kinds.values()].filter((k) => !k.is_standard).map((k) => k.name)];
   return {
     screens: [...(d.may('agent.start') ? [{ to: '/ask', words: w.nav.conversation, icon: MessageSquareText }] : []), ...(d.may('goal.plan') ? [{ to: '/growth', words: w.nav.growth, icon: Sprout }] : []), { to: '/approvals', words: w.nav.approvals, icon: CircleCheckBig, count: waiting }, { to: '/list/activity', words: w.nav.tasks, icon: ListTodo }, ...(d.may('report.run') ? [{ to: '/reports', words: w.nav.reports, icon: ChartNoAxesColumn }] : []), ...(d.may('run.get') ? [{ to: '/agents', words: w.nav.agents, icon: Bot }] : []), ...(d.may('audit.search') ? [{ to: '/audit', words: w.nav.audit, icon: ScrollText }] : []), ...(admin ? [{ to: '/admin', words: w.nav.admin, icon: Settings2 }] : [])],
-    records: kinds.map((k) => ({ to: `/list/${k}`, words: d.kinds.get(k)!.label_many, icon: iconOf(k) })), admin,
+    records: [...kinds.map((k) => ({ to: `/list/${k}`, words: d.kinds.get(k)!.label_many, icon: iconOf(k) })), ...(d.may('article.draft') ? [{ to: '/articles', words: w.help.title, icon: BookOpen }] : [])], admin,
   };
 }
 export function Shell({ children }: { children: ReactNode }) {
@@ -33,7 +33,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   // Somebody who opens the menu starts to type at once, so it has to be there before they need it.
   useEffect(() => { const t = setTimeout(() => void import('./command.tsx').then(() => import('./action-form.tsx')), 1500); return () => clearTimeout(t); }, []);
-  const at = place.parts[0] === 'record' ? `/list/${place.parts[1]}` : `/${place.parts.slice(0, place.parts[0] === 'list' ? 2 : 1).join('/')}`, here = (to: string) => (at === to ? { 'aria-current': 'page' as const } : {});
+  const at = place.parts[0] === 'record' ? `/list/${place.parts[1]}` : place.parts[0] === 'article' ? '/articles' : `/${place.parts.slice(0, place.parts[0] === 'list' ? 2 : 1).join('/')}`, here = (to: string) => (at === to ? { 'aria-current': 'page' as const } : {});
   useEffect(() => { const f = [...screens, ...records].find((s) => s.to === at); document.title = `${f ? `${f.words} · ` : ''}${d.me.tenant}`; }, [at]);
   const colours = (['light', 'dark', 'system'] as const).map((t) => ({ words: w.top[t], on: look === t, run: () => { theme.set(t); setLook(t); } })), person: Items = [{ head: `${d.me.user.name} · ${d.me.email}` }, '-', { head: w.top.theme }, ...colours, '-', { head: w.top.language }, ...Object.entries(LANGUAGES).map(([k, l]) => ({ words: l.name, on: k === language, run: () => choose(k) })), '-', { words: w.top.signOut, icon: LogOut, run: () => void signOut() }];
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgent), item = (s: { to: string; words: string; icon: Icon; count?: number }) => <Link key={s.to} to={s.to} {...here(s.to)}><s.icon size={17} strokeWidth={1.75} aria-hidden /><span className="cut">{s.words}</span>{s.count ? <span className="count" aria-label={w.nav.waiting(s.count)}>{s.count}</span> : null}</Link>;

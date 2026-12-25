@@ -1135,6 +1135,7 @@
     "access",
     "objects",
     "records",
+    "approvals",
     "messages",
     "quotes"
    ],
@@ -1170,6 +1171,10 @@
     "queue_member": {
      "for": "Who takes cases from a queue",
      "personal": "id"
+    },
+    "queue_source": {
+     "for": "Which mailbox or channel feeds a queue",
+     "personal": "none"
     },
     "macro": {
      "for": "Several steps in one click",
@@ -1217,11 +1222,24 @@
     },
     {
      "on": [
+      "mail.sent",
+      "chat.replied",
+      "activity.logged"
+     ],
+     "does": "Counts an answer that somebody gave past the case, such as from the mailbox itself",
+     "within": 5
+    },
+    {
+     "on": [
       "case.created",
       "case.answered",
       "case.changed",
       "case.assigned",
       "case.solved",
+      "case.merged",
+      "case.escalated",
+      "case.message_received",
+      "record.owner_changed",
       "service.changed"
      ],
      "does": "Starts, pauses or sets the clocks",
@@ -1234,6 +1252,21 @@
       "contract.ended"
      ],
      "does": "Sets the promised answer times of the customer",
+     "within": 60
+    },
+    {
+     "on": [
+      "contact.created",
+      "contact.changed"
+     ],
+     "does": "Puts the open cases of an unknown sender on the new person",
+     "within": 60
+    },
+    {
+     "on": [
+      "approval.decided"
+     ],
+     "does": "Writes the answer to a refund on the case, and gives its owner the task",
      "within": 60
     },
     {
